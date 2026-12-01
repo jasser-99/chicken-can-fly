@@ -43,6 +43,7 @@ const ACH=[
  ['bounce','Bouncy Castle','Bounce off a hot-air balloon',1200,1,r=>r.bounces>=1],
  ['dust','Dust Bunny','Fly through a cosmic dust cloud',8000,2,r=>r.dust>=1],
  ['tier','Top of the Line','Own a top-tier part',10000,2,()=>CATS.some(c=>(save.own[c]||[]).length>=ITEMS[c].length)],
+ ['style1','Dressed Up','Equip a hat',500,1,()=>!!(save.cos&&save.cos.hat)],
  ['maxup','Fully Tuned','Fully upgrade a part',300,1,()=>CATS.some(c=>(save.own[c]||[]).some(l=>l>=3))],
  ['st4','Four Stages','Fit 4 rocket stages',20000,3,()=>save.stages>=4],
  ['res','Lab Chicken','Max out any research',2000,2,()=>Object.keys(RESEARCH).some(k=>(save.rs[k]||0)>=RESEARCH[k].max)],
@@ -58,6 +59,14 @@ const CHAPTERS=[['Treetops',200,'Pip clears the barn roof. The hens gasp.'],['Cl
 function newSave(){return{cash:0,rp:0,day:1,own:{launcher:[0],body:[0],fins:[0],engine:[],boost:[]},stages:1,rs:{},best:{alt:0,dist:0,spd:0,time:0},miles:{alt:0,dist:0,spd:0,time:0},chap:0,ach:{},space:0,tut:{},mute:false,st:{flights:0,coins:0}}}
 const act=c=>{const o=save.own[c];return o&&o.length?o.length-1:-1};
 function gearOf(){const g={stages:save.stages};for(const c of CATS){const i=act(c);g[c]=i<0?null:[i,save.own[c][i]]}return g}
+/* ===== cosmetics (#2): [name, price, unlocking achievement]; index 0 = none. Looks only: no stat changes ===== */
+const COS={
+  hat:[['No hat',0],['Party Hat',5000],['Propeller Beanie',12000],['Chef Hat',20000],['Cowboy Hat',35000],['Viking Helmet',60000],['Crown',150000],['Space Helmet',0,'a20k'],['Halo',0,'space']],
+  trail:[['Plain exhaust',0],['Feathers',5000],['Bubbles',15000],['Confetti',30000],['Sparkles',60000],['Rainbow',120000],['Comet',0,'sonic']],
+  paint:[['Factory',0],['Fire Truck',8000],['Mint',18000],['Tiger',40000],['Midnight',90000],['Gold Rush',0,'ctot']]};
+const COS_N={hat:'Hats',trail:'Trails',paint:'Paint'};
+function cosOf(){let c=save.cos;if(!c||typeof c!=='object')c=save.cos={};c.own=c.own||{};for(const k in COS){c.own[k]=c.own[k]||{};if(!(c[k]>=0&&c[k]<COS[k].length))c[k]=0}return c}
+const cosHas=(k,i)=>i===0||!!cosOf().own[k][i]||!!(COS[k][i][2]&&save.ach[COS[k][i][2]]);
 
 /* ===================== UI helpers ===================== */
 const ic=(n,c='')=>`<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -174,7 +183,7 @@ function affordCount(){let n=0;for(const c of CATS){const i=act(c),l=i>=0?save.o
   if(save.stages<4&&act('engine')>=0&&save.cash>=itemCost('stages',save.stages))n++;return n}
 function renderTabs(){const T=$('tabs'),na=Object.keys(save.ach).length;if(achSeen===null)achSeen=na;if(tab==='ach')achSeen=na;
   const nAff=affordCount(),nRes=Object.keys(RESEARCH).filter(k=>(save.rs[k]||0)<RESEARCH[k].max&&save.rp>=rpCost(k,save.rs[k]||0)).length;
-  const D=[['parts','Parts','wrench',nAff?`<span class="bdg">${nAff}</span>`:''],['lab','Research','rp',nRes?`<span class="bdg rp">${nRes}</span>`:''],['ach','Awards','trophy',na>achSeen?`<span class="bdg">${na-achSeen}</span>`:`<span class="bdg mute">${na}/${ACH.length}</span>`],['log','Log','ladder','']];
+  const D=[['parts','Parts','wrench',nAff?`<span class="bdg">${nAff}</span>`:''],['lab','Research','rp',nRes?`<span class="bdg rp">${nRes}</span>`:''],['style','Style','star',''],['ach','Awards','trophy',na>achSeen?`<span class="bdg">${na-achSeen}</span>`:`<span class="bdg mute">${na}/${ACH.length}</span>`],['log','Log','ladder','']];
   T.innerHTML=D.map(([k,n,i,b])=>`<button class="tabb ${k==='log'?'log':''} ${tab===k?'on':''}" data-tab="${k}" role="tab" aria-selected="${tab===k}" aria-label="${n}">${ic(i)}<span class="tl">${n}</span>${b}</button>`).join('');
   T.querySelectorAll('.tabb').forEach(b=>b.onclick=()=>{SND.click();tab=b.dataset.tab;renderHangar();if(matchMedia('(max-width:760px)').matches){const Hs=$('sHangar'),cb=document.querySelector('.colB'),off=cb.getBoundingClientRect().top-document.querySelector('.hTop').getBoundingClientRect().bottom-14;if(off>innerHeight*.3||off<-4)Hs.scrollTo({top:Hs.scrollTop+off,behavior:rm()?'auto':'smooth'})}})}
 const RIC={aero:'wind',fuel:'fuel',thrust:'flame',hull:'hull',launch:'sling',magnet:'magnet',cash:'coin',boost:'boost'};
@@ -185,6 +194,17 @@ function renderLab(P){
     if(l<R.max){const c=rpCost(k,l);el.appendChild(buyBtn({t:'Research',s:`Level ${l+1}`,cost:c,rp:1,gain:gainOf((g,r)=>{r[k]=(r[k]||0)+1}),fn:()=>{save.rs[k]=l+1},key:'rs-'+k}))}
     else el.insertAdjacentHTML('beforeend',`<div class="buy max">${ic('star')} MAXED</div>`);
     P.appendChild(el)}}
+function renderStyle(P){const C=cosOf();
+  P.insertAdjacentHTML('beforeend',`<div class="labHead panel">${ic('star')}<div class="hs"><b>Style</b>Hats, exhaust trails and paint for Pip's rocket. Looks only: they never change how you fly.</div></div>`);
+  for(const k in COS){P.insertAdjacentHTML('beforeend',`<h3 class="cosH">${COS_N[k]}</h3>`);
+    COS[k].forEach((it,i)=>{const own=cosHas(k,i),on=C[k]===i,el=document.createElement('div');el.className='part cos'+(on?' on':'');el.dataset.key=`cos-${k}-${i}`;
+      el.innerHTML=`<div class="cpic"><canvas width="144" height="144"></canvas></div><div class="nm">${it[0]}</div>`;
+      try{const g=el.querySelector('canvas').getContext('2d');g.setTransform(2,0,0,2,36,40);ART.drawCosIcon(g,k,i,64,1)}catch(e){}
+      if(on)el.insertAdjacentHTML('beforeend',`<div class="buy max">${ic('check')} Equipped</div>`);
+      else if(own){const b=document.createElement('button');b.className='buy eq';b.innerHTML=`<span class="bl"><span class="bt">Equip</span></span>`;b.onclick=()=>{unlockAudio();SND.click();C[k]=i;checkAch(null);persist();renderHangar()};el.appendChild(b)}
+      else if(it[2]){const a=ACH.find(x=>x[0]===it[2]);el.insertAdjacentHTML('beforeend',`<div class="buy lock">${ic('lock')} Award: ${a?a[1]:it[2]}</div>`)}
+      else el.appendChild(buyBtn({t:'Buy',s:'',cost:it[1],gain:0,key:`cos-${k}-${i}`,fn:()=>{C.own[k][i]=1;C[k]=i}}));
+      P.appendChild(el)})}}
 const MEDAL=r=>r>=5?'#c4a6ff':r>=3?'#ffcf33':r>=2?'#d5dde8':'#e9a26a';
 function achProg(id){const s=save,b=s.best,f=s.st.flights,T={first:[f,1],f10:[f,10],f50:[f,50],f150:[f,150],a100:[b.alt,100],a1k:[b.alt,1000],a5k:[b.alt,5000],a10k:[b.alt,10000],a20k:[b.alt,20000],space:[b.alt,SPACE],d1k:[b.dist,1000],d10k:[b.dist,1e4],d50k:[b.dist,5e4],d100k:[b.dist,1e5],s300:[b.spd,300],sonic:[b.spd,1235],s3k:[b.spd,3000],t60:[b.time,60],t300:[b.time,300],ctot:[s.st.coins,20000],st4:[s.stages,4],classicAll:[s.cl||0,CLASSIC.length],streak5:[s.dStreak||0,5],resall:[Object.keys(RESEARCH).filter(k=>(s.rs[k]||0)>=RESEARCH[k].max).length,Object.keys(RESEARCH).length]};return T[id]||null}
 function renderAch(P){const n=Object.keys(save.ach).length;
@@ -206,6 +226,7 @@ function renderHangar(){
     const aff=acts.filter(b=>b._ok&&b._gain>0);if(aff.length){const best=aff.reduce((x,y)=>y._gain/Math.max(1,y._cost)>x._gain/Math.max(1,x._cost)?y:x);best.classList.add('best');best.insertAdjacentHTML('afterbegin','<span class="bvTag">BEST VALUE</span>');best.closest('.part').classList.add('hasBest')}}
   else if(tab==='lab')renderLab(P);
   else if(tab==='ach')renderAch(P);
+  else if(tab==='style')renderStyle(P);
   else P.innerHTML=`<div class="logWrap panel"><div class="goals" style="display:block;padding:0;border:0;box-shadow:none;background:none"><h3>${ic('ladder')}Mission log</h3>${ladderHtml()}<div class="recs">${recsHtml()}</div></div></div>`;
   $('sHangar').scrollTop=st;if(cb)cb.scrollTop=cst;
   $('goals').innerHTML=ladderHtml();$('recs').innerHTML=recsHtml();
@@ -220,7 +241,7 @@ function renderHangar(){
 const TIPS=['Empty stages drop off and make you lighter. More stages beat a bigger engine late on.','Fly through coin arcs: a little steering pays.','Save a boost for the top of your climb: boost when you are barely moving up for a PERFECT kick.','A red ! means something is coming. Nudge left or right.','Research is permanent. Aerodynamics and Thrust pay off the most.','The green +m on each button shows how much higher it should take you.','Air gets thin up high: drag drops, so speed keeps climbing.','Upgrading the part you own can beat buying the next one.'];
 function tipHtml(){return `<div class="tip"><b>TIP</b><span>${TIPS[(save.day+Math.floor(Date.now()/20000))%TIPS.length]}</span></div>`}
 function drawPreview(){const c=$('pv'),r=c.getBoundingClientRect();if(!r.width)return;c.width=r.width*DPR;c.height=r.height*DPR;const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,r.width,r.height);
-  try{const gg=gearOf(),st={stagesLeft:gg.engine?save.stages:0,flame:0,hpFrac:1,speed:0,payload:mode==='payload'?plTier:0};const px=ART.fitPx?Math.min(ART.fitPx(gg,Math.PI*.12,r.width*.66,r.height*.6,st),300):Math.min(r.width*.5,220);ART.drawShip(g,r.width/2,r.height*.47,Math.PI*.12,gg,px,st)}catch(e){}}
+  try{const gg=gearOf(),cs=cosOf(),st={stagesLeft:gg.engine?save.stages:0,flame:0,hpFrac:1,speed:0,payload:mode==='payload'?plTier:0,hat:cs.hat,paint:cs.paint};const px=ART.fitPx?Math.min(ART.fitPx(gg,Math.PI*.12,r.width*.66,r.height*.6,st),300):Math.min(r.width*.5,220);ART.drawShip(g,r.width/2,r.height*.47,Math.PI*.12,gg,px,st)}catch(e){}}
 
 /* ===================== flight ===================== */
 function startFlight(){
@@ -488,7 +509,7 @@ function drawOverlay(t){const vw=W-50;
 }
 function draw(t){
   cx.setTransform(DPR,0,0,DPR,0,0);
-  if(screen==='fly'&&S){try{ART.drawScene(cx,W,H,cam,S,Wd,gearOf(),t,{aimAng,aiming,warp,shake,mode,payload:mode==='payload'?plTier:0})}catch(e){console.error(e);cx.fillStyle='#7cc7ff';cx.fillRect(0,0,W,H)}
+  if(screen==='fly'&&S){try{ART.drawScene(cx,W,H,cam,S,Wd,gearOf(),t,{aimAng,aiming,warp,shake,mode,payload:mode==='payload'?plTier:0,cos:cosOf()})}catch(e){console.error(e);cx.fillStyle='#7cc7ff';cx.fillRect(0,0,W,H)}
     drawOverlay(t)}
   else if(screen!=='hangar'){try{ART.drawTitleBg(cx,W,H,t)}catch(e){cx.fillStyle='#7cc7ff';cx.fillRect(0,0,W,H)}}
 }
