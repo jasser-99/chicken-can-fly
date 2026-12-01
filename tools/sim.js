@@ -70,6 +70,7 @@ function shop(s, log) {
       if (all.some(o => o.gain / o.cost > 1.5 * pick.gain / Math.max(1, pick.cost))) break;
     } else pick = aff.reduce((a, b) => b.cost < a.cost ? b : a);   // cheapest first
     s.cash -= pick.cost; pick.fn(); if (log) log.push(pick.name);
+    if (!/ Mk |^Stage|^[A-Z][a-z]+ \d+$/.test(pick.name) && s.lastEarn && s.chap < NL) (s.partRatios = s.partRatios || []).push(pick.cost / s.lastEarn);
   }
   for (let guard = 0; guard < 200; guard++) {
     const ks = Object.keys(P.RESEARCH).filter(k => (s.rs[k] || 0) < P.RESEARCH[k].max && P.rpCost(k, s.rs[k] || 0) <= s.rp);
@@ -149,8 +150,9 @@ function play(seed) {
     for (const c of r.chapters) reach[c] = { flights: f, minutes };
     if (opt.verbose) console.log(`#${String(f).padStart(3)} A${r.act} ${String(Math.round(r.act === 1 ? r.dist : r.alt)).padStart(6)} m${r.act === 1 ? '>' : '^'} ${r.end.padEnd(6)} hits ${r.hits}  +$${r.earned} +${r.rp}RP  ${r.chapters.length ? '[' + r.chapters.join(', ') + '] ' : ''}${log.length ? 'bought: ' + log.join(', ') : ''}`);
   }
-  const early = flights.slice(0, 10).map(x => x.bought.length), cat = flights.findIndex(x => x.bought.includes('Catapult')) + 1;
-  return { reach, flights: flights.length, minutes, air, done: s.chap >= CHAPTERS.length, early, cat };
+  const early = flights.slice(0, 17).map(x => x.bought.length), cat = flights.findIndex(x => x.bought.includes('Catapult')) + 1;
+  const inc = flights.slice(0, 17).map(x => x.earned / Math.max(1, flights[0].earned)), parts = s.partRatios || [];
+  return { reach, flights: flights.length, minutes, air, done: s.chap >= CHAPTERS.length, early, cat, inc, parts };
 }
 
 /* ---------- report ---------- */
@@ -162,7 +164,10 @@ console.log(`\nChicken Can Fly pacing  (strategy=${opt.strategy}, ff=${opt.ff}x,
 console.log('Chapter          Target   Flights   Minutes');
 for (const [i, r] of rows.entries()) { if (i === 0) console.log('-- Act 1: distance --'); if (i === NL) console.log('-- Act 2: height --'); console.log(`${r.chapter.padEnd(15)} ${String(r.alt).padStart(7)}   ${r.reached ? String(r.flights).padStart(7) : '      -'}   ${r.reached ? r.minutes.toFixed(1).padStart(7) : '      -'}${r.reached < runs.length ? `  (${r.reached}/${runs.length} runs)` : ''}`) }
 const a1 = rows[NL - 1];
-console.log(`\nEarly game (median): items bought before flights 1-10: ${[...Array(10).keys()].map(k => med(runs.map(r => r.early[k] || 0))).join(' ')}; Catapult bought before flight ${med(runs.map(r => r.cat))}`);
+const pr = runs.flatMap(r => r.parts).sort((a, b) => a - b);
+console.log(`\nShape (median): income vs flight 1 for flights 1-17: ${[...Array(17).keys()].map(k => { const v = med(runs.map(r => r.inc[k] || 0)); return v < 10 ? v.toFixed(1) : Math.round(v) }).join(' ')}`);
+console.log(`New parts in Act 1 cost (in flights of the last flight's income): median ${pr.length ? pr[pr.length >> 1].toFixed(1) : '-'}, middle half ${pr.length ? pr[pr.length >> 2].toFixed(1) + '-' + pr[(pr.length * 3) >> 2].toFixed(1) : '-'}`);
+console.log(`Early game (median): items bought before flights 1-17: ${[...Array(17).keys()].map(k => med(runs.map(r => r.early[k] || 0))).join(' ')}; Catapult bought before flight ${med(runs.map(r => r.cat))}`);
 console.log(`Act 1 done: ${a1.reached ? `${a1.flights} flights, ${a1.minutes.toFixed(0)} min` : 'not reached'}   target ~17 flights (Learn to Fly 1 'good player' pace)`);
 const sp = rows[rows.length - 1];
 const ma = med(runs.map(r => r.air)), mm = med(runs.map(r => r.minutes));
