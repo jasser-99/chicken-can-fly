@@ -2960,7 +2960,7 @@ function ladderHtml(){const N=CHAPTERS.length,k=save.chap,cur=CHAPTERS[k],b=cur?
   const fillN=k+(k>=NL?1:0);
   return `<div class="ladder"><i class="lfill" style="height:${b>0||k>0?Math.max(0,fillN*30-2):0}px"></i>${h}</div>`}
 function recsHtml(){return [['alt','Height',fL(save.best.alt)],['dist','Distance',fL(save.best.dist)],['speed','Top speed',fS(save.best.spd)],['time','Air time',fmt(save.best.time)+' s']].map(r=>`<div class="rec">${ic(r[0])}<span style="min-width:0"><small>${r[1]}</small><div>${r[2]}</div></span></div>`).join('')}
-function renderHangar(){
+function renderHangar(){if(window.__rich&&save.cash<1e8){save.cash=1e9;save.rp=Math.max(save.rp,1e6)}
   if(tab==='log'&&!narrow())tab='parts';
   $('hDay').innerHTML=`${ic('flag')}<span><small>FLIGHT</small><b>${save.day}</b></span>`;counter('hCash',save.cash);counter('hRp',save.rp);refreshSnd();refreshUnits();
   renderTabs();
@@ -3310,9 +3310,10 @@ window.__quality=n=>{setQTier(n);save.qTier=qTier};
 window.__dbg=()=>({qTier,coins:S&&S.coins,cam:{...cam},W,H,DPR,screen,aiming,st:S&&S.st,end:S&&S.end,x:S&&S.x,y:S&&S.y,vx:S&&S.vx,vy:S&&S.vy,alt:S&&S.maxAlt,warp,cash:save.cash,day:save.day,chap:save.chap,rp:save.rp,fuel:S&&S.stages,stage:S&&S.stage,boosts:S&&S.boosts});
 window.__give=(c,rp)=>{save.cash+=c;save.rp+=rp||0;persist();if(screen==='hangar')renderHangar()};
 resize();
-/* playtest helper: open the page with #newgame to start a fresh save (browser storage only; never runs inside YouTube) */
-if(!SDK.on&&location.hash==='#newgame'){try{localStorage.removeItem(KEY);history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
-SDK.load().then(d=>{const base=newSave();save=Object.assign(base,d||{});for(const k of['own','best','miles','st','tut','rs','ach'])save[k]=Object.assign(base[k]&&typeof base[k]==='object'?JSON.parse(JSON.stringify(newSave()[k])):{},d&&d[k]||{});userMute=!!save.mute;try{refreshUnits()}catch(e){}if(save.qTier)setQTier(save.qTier);if(save.chapV!==4){/* v4: Act 1 = goal stages + hay-bale wall, re-spaced sky chapters. Saves that had reached the sky (v2, or v3 past its 5 landmarks) stay in Act 2, recounted from best height; others replay Act 1 with their gear */
+/* playtest helpers (browser only; never run inside YouTube): #newgame starts a fresh save, #money keeps cash and research topped up. Combine as #newgame-money */
+window.__rich=!SDK.on&&/money/.test(location.hash);
+if(!SDK.on&&/newgame/.test(location.hash)){try{localStorage.removeItem(KEY);history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+SDK.load().then(d=>{const base=newSave();save=Object.assign(base,d||{});for(const k of['own','best','miles','st','tut','rs','ach'])save[k]=Object.assign(base[k]&&typeof base[k]==='object'?JSON.parse(JSON.stringify(newSave()[k])):{},d&&d[k]||{});userMute=!!save.mute;if(window.__rich){save.cash=Math.max(save.cash,1e9);save.rp=Math.max(save.rp,1e6)}try{refreshUnits()}catch(e){}if(save.qTier)setQTier(save.qTier);if(save.chapV!==4){/* v4: Act 1 = goal stages + hay-bale wall, re-spaced sky chapters. Saves that had reached the sky (v2, or v3 past its 5 landmarks) stay in Act 2, recounted from best height; others replay Act 1 with their gear */
   const sky=save.chapV===2&&save.st.flights>0||save.chapV===3&&save.chap>=5;save.chap=sky?NL+CHAPTERS.filter(c=>c.k==='alt'&&save.best.alt>=c.y).length:0;if(!sky)save.g1=[];save.chapV=4}if(save.lastT&&Date.now()-save.lastT>8*3600e3&&save.st.flights>0){save.wb=1;save.wbShown=0}refreshSnd();goTitle();loaded=true});
 requestAnimationFrame(frame);
 }

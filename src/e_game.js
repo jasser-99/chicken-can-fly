@@ -263,7 +263,7 @@ function ladderHtml(){const N=CHAPTERS.length,k=save.chap,cur=CHAPTERS[k],b=cur?
   const fillN=k+(k>=NL?1:0);
   return `<div class="ladder"><i class="lfill" style="height:${b>0||k>0?Math.max(0,fillN*30-2):0}px"></i>${h}</div>`}
 function recsHtml(){return [['alt','Height',fL(save.best.alt)],['dist','Distance',fL(save.best.dist)],['speed','Top speed',fS(save.best.spd)],['time','Air time',fmt(save.best.time)+' s']].map(r=>`<div class="rec">${ic(r[0])}<span style="min-width:0"><small>${r[1]}</small><div>${r[2]}</div></span></div>`).join('')}
-function renderHangar(){
+function renderHangar(){if(window.__rich&&save.cash<1e8){save.cash=1e9;save.rp=Math.max(save.rp,1e6)}
   if(tab==='log'&&!narrow())tab='parts';
   $('hDay').innerHTML=`${ic('flag')}<span><small>FLIGHT</small><b>${save.day}</b></span>`;counter('hCash',save.cash);counter('hRp',save.rp);refreshSnd();refreshUnits();
   renderTabs();
