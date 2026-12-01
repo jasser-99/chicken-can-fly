@@ -339,6 +339,7 @@ function handleEv(e){
   else if(k==='smash'){try{ART.setWall({knock:1,broken:true})}catch(_){}SND.boom();shake=30;try{ART.spawnFx('boom',S.x,S.y);ART.spawnFx('balloon',S.x,S.y+4)}catch(_){}banner('SMASH!','The hay-bale wall is down!')}
   else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fmt(wallNeed(save.wallKnock))} km/h to smash it`,'speed')}
   else if(k==='wallover'){toast('Fly INTO the wall to smash it!','flag')}
+  else if(k==='skip'){SND.bounce();shake=6;run.skips=(run.skips||0)+1;try{ART.spawnFx('land',S.x,0)}catch(_){}if(run.skips===1)toast('Skip! Land fast and level to bounce on','alt')}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}

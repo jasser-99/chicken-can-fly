@@ -68,7 +68,7 @@ The bot uses the real physics, costs, payouts, milestones, chapters and achievem
 `--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
 Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
-Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules, `node tools/sim.js`, 15 seeds): **Act 1 in 18 flights (goals per flight 1 2 2 1 2 3 2 1 0 0 1 1 1 2, then the hay-bale wall); space in 81 flights / ~62 min** (spread 69–90). One run in 15 stalls up to 20 flights before the wall. Act 1 economy rules and every ported number are documented in `docs/ECONOMY_PROVENANCE.md`; the sim prints goals per flight and the longest no-progress run.
+Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules **and physics**, `node tools/sim.js`, 15 seeds): **Act 1 in 28 flights; space in 90 flights / ~72 min** (spread 84–102). Longest Act 1 run without a goal: 12 flights. Act 1 flights use `motionA1()` (reference glide model, skip, slide); Act 2 uses our own model. Sources in `docs/ECONOMY_PROVENANCE.md`.
 
 ## Feature notes (so you don't break them)
 - **Save fields** (all optional, old saves must keep working): `equip`/`sp` (part equip + special parts), `cos` (cosmetics), `daily`/`dStreak`/`dLast` (Daily), `qTier` (quality tier), `cl`/`pl` (Classic/Payload).

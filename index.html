@@ -840,6 +840,7 @@ const CAT={launcher:'Launcher',body:'Body',engine:'Engine',stages:'Stages',fins:
 
 /* ===== world + flight physics (no DOM). Units: meters, seconds. y up. ===== */
 const G=9.8,PAD_Y=6,SPACE=30000,HSCALE=4200;
+const A1U=.6;   /* one reference px/frame in m/s (1 m = 1 reference foot, 30 fps) */
 const LAYERS=[{y:0,n:'Low Sky'},{y:600,n:'Cloud Deck'},{y:1500,n:'High Sky'},{y:4000,n:'Jet Stream'},{y:8000,n:'Upper Sky'},{y:13000,n:'Stratosphere'},{y:20000,n:'Mesosphere'},{y:26000,n:'Edge of Space'},{y:SPACE,n:'SPACE'}];
 /* parts: each item has a tier i; owned items can be upgraded 0..3 */
 const ITEMS={
@@ -901,6 +902,7 @@ function statsOf(gear,rs={}){
     mag:1+.35*r('magnet'),cash:1+.06*r('cash'),payload:0,cannon:cannon?1:0,chute:chute?1:0
   };
   if(glider){K.kl*=1.6;K.rot=1.7+.32*1+.08*F[1];K.aoa*=.8}
+  K.a1=a1Stats(gear,rs);if(cannon)K.a1.rp=K.a1.rp;if(glider)K.a1.gl=A1P.GL[6];
   return K;
 }
 /* Charge Cannon: charge 0..1 scales launch speed CHARGE_MIN..CHARGE_MAX (perfect = near 1) */
@@ -918,8 +920,54 @@ function launch(S,ang){const v=S.K.v0;S.th=ang;S.lastTh=ang;S.vx=Math.cos(ang)*v
 const fuelLeft=S=>S.stages.slice(S.stage).reduce((a,b)=>a+b,0);
 const mass=S=>S.K.m+.12*(S.stages.length-S.stage)+S.K.payload;
 function useBoost(S){if(S.st!=='fly'||S.boosts<=0)return false;S.boosts--;S.vx+=Math.cos(S.th)*S.K.bp;S.vy+=Math.sin(S.th)*S.K.bp;return true}
+/* ===== Act 1 flight model: Learn to Fly 1's glide formulas and tuning values (permission: docs/PERMISSIONS.md; sources: docs/ECONOMY_PROVENANCE.md), our own code.
+   Internally it works in the reference units (px and frames at 30 fps, 50 px = 1 unit). One of our metres is one reference foot, so 1 px/frame = 0.6 m/s.
+   State: heading S.th, glide speed S.a1.vm along the heading, a thrown-object part (S.a1.bx, S.a1.by) and a glide amount S.a1.gr (0 = thrown, 1 = gliding). ===== */
+const A1P={G:.4,SPIN:1,GADJ:.05,U:A1U,SKIP_V:20,SKIP_ANG:15,SKIP_LOSS:.8,SKIP_POW:.18,SKIP_MAX:18,SKIP_TH:20,SLIDE:.91,
+  AF:[.065,.061,.057,.053,.049,.046,.043,.04,.038,.036,.034],              /* air friction by body step */
+  ROCKET:[.45,.9,1.5,2.1,2.8,3.6,4.5,5.5],                                   /* rocket push per frame by engine tier (first three from the reference) */
+  /* gliders by fins tier: s = sink slope (tan), f = speed where gliding starts, g = speed of full glide, m = glider top speed. Tiers 1, 3, 5 are the reference gliders; 0, 2, 4, 6 are ours */
+  GL:[{s:.12,f:25,g:45,m:45},{s:.0833,f:0,g:5,m:55},{s:.06,f:0,g:5.5,m:75},{s:.0417,f:0,g:6,m:100},{s:.034,f:0,g:6.5,m:150},{s:.0278,f:0,g:7,m:200},{s:.02,f:0,g:7,m:260}]};
+/* the Act 1 numbers for a gear set: glider (with Mk upgrades moving 25% toward the next tier), air friction, rocket push */
+function a1Stats(g,rs){const r=k=>(rs&&rs[k])||0,F=g.fins||[0,0],fi=Math.min(A1P.GL.length-1,F[0]),nx=A1P.GL[Math.min(A1P.GL.length-1,fi+1)],t=F[1]*.25,c=A1P.GL[fi];
+  const gl={s:c.s+(nx.s-c.s)*t,f:c.f+(nx.f-c.f)*t,g:c.g+(nx.g-c.g)*t,m:c.m+(nx.m-c.m)*t};
+  const B=g.body||[0,0],bn=B[0]*4+B[1],af=(bn<A1P.AF.length?A1P.AF[bn]:A1P.AF[A1P.AF.length-1]*Math.pow(.96,bn-A1P.AF.length+1))*(1-.025*r('aero'));
+  const E=g.engine,rp=E?A1P.ROCKET[Math.min(7,E[0])]*(1+.05*E[1])*(1+.02*r('thrust')):0;
+  return{gl,af,rp}}
+function motionA1(S,inp,dt,ev){
+  const K=S.K,P=A1P,f=dt*30,U=P.U,X=K.a1;
+  /* start: the launch speed is both the glide speed and the thrown-object motion (as in the reference jump) */
+  const A=S.a1||(S.a1={vm:Math.hypot(S.vx,S.vy)/U,bx:S.vx/U,by:S.vy/U,gr:0,lvx:S.vx,lvy:S.vy});
+  /* outside pushes (bounces, hits, boosts) since last tick land on the thrown-object part */
+  if(A.lvx===A.lvx){A.bx+=(S.vx-A.lvx)/U;A.by+=(S.vy-A.lvy)/U}
+  let hd=S.th*180/Math.PI;
+  if(inp.pitch){const tspin=Math.max(0,1.5-3*A.vm/X.gl.m);hd=Math.max(-85,Math.min(85,hd+inp.pitch*(P.SPIN+tspin)*f))}
+  const c=Math.cos(hd*Math.PI/180),sn=Math.sin(hd*Math.PI/180);
+  S.thrusting=false;S.ign=(S.ign||0)+dt;
+  if(S.ign>.3&&S.stage<S.stages.length){S.thrusting=true;A.vm+=X.rp*f;A.bx+=c*X.rp*f;A.by+=sn*X.rp*f;if(!S.infFuel)S.stages[S.stage]-=dt;
+    if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
+  const sinkDeg=Math.atan(X.gl.s)*180/Math.PI,spd=Math.hypot(S.vx,S.vy)/U;
+  let dg=(sinkDeg+hd)/90;if(spd>X.gl.m)dg+=(spd-X.gl.m)/X.gl.m*1.5;
+  A.vm*=Math.pow(Math.max(0,1-X.af*dg*A.gr),f);A.vm=Math.max(0,A.vm-P.G*dg*f);
+  const span=X.gl.g-X.gl.f,tgt=span>0?(A.vm-X.gl.f)/span:-1;A.gr=Math.max(0,Math.min(1,A.gr+Math.max(-P.GADJ*f,Math.min(P.GADJ*f,tgt-A.gr))));
+  A.by-=P.G*f;A.by*=Math.pow(1-.1*A.gr,f)*Math.pow(1-X.af/15,f);A.bx*=Math.pow(A.bx>A.vm?1-X.af:1-X.af/10,f);
+  if(S.chuteT>0){S.chuteT-=dt;if(A.by<-5/U)A.by=Math.max(A.by,-5/U)}
+  S.th=hd*Math.PI/180;
+  const ex=c*A.vm*A.gr+A.bx*(1-A.gr),ey=sn*A.vm*A.gr+A.by;
+  S.vx=ex*U;S.vy=ey*U;S.x+=S.vx*dt;S.y+=S.vy*dt;A.lvx=S.vx;A.lvy=S.vy;
+  /* ground contact: fast and nearly level skips; otherwise the flight ends in a short slide */
+  if(S.y<=0&&!S.sliding){const hdv=Math.atan2(S.vy,S.vx)*180/Math.PI,sp2=Math.hypot(ex,ey);
+    if(sp2>=P.SKIP_V&&Math.abs(hd)<=P.SKIP_ANG&&hdv>-60){A.bx*=P.SKIP_LOSS;A.vm*=P.SKIP_LOSS;A.by=Math.min(P.SKIP_MAX,(A.bx+A.vm)/2*P.SKIP_POW);S.th=P.SKIP_TH*Math.PI/180;S.y=.01;
+      S.vx=(Math.cos(S.th)*A.vm*A.gr+A.bx*(1-A.gr))*U;S.vy=A.by*U;A.lvx=S.vx;A.lvy=S.vy;S.skips=(S.skips||0)+1;ev.push(['skip',sp2*U])}
+    else{S.y=0;S.sliding=1;S.slideV=Math.max(0,ex)}}
+}
 function flyStep(S,inp,dt,W,ev){
   const K=S.K;
+  if(S.act===1){/* Act 1 */
+    if(S.sliding){S.slideV*=Math.pow(A1P.SLIDE,dt*30);S.x+=S.slideV*A1P.U*dt;S.vx=S.slideV*A1P.U;S.vy=0;S.y=0;S.t+=dt;S.dist=Math.max(S.dist,S.x);
+      if(S.slideV<.4){S.end=S.x>40?'ground':'pad';ev.push(['land',S.vx])}return}
+    motionA1(S,inp,dt,ev);
+  }else{
   const sp=Math.hypot(S.vx,S.vy)||.001,va=Math.atan2(S.vy,S.vx),rho=rhoAt(S.y);
   const a=wrap(S.th-va),aa=Math.abs(a),stalled=aa>.36&&aa<Math.PI-.36;
   let cl=3*Math.sin(2*a);if(stalled)cl*=.35;
@@ -932,13 +980,14 @@ function flyStep(S,inp,dt,W,ev){
     if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
   if(S.chuteT>0){S.chuteT-=dt;if(S.vy<-5)ay+=Math.min(60,(-5-S.vy)*3);const gv=S.vx<0?-1:1;if(Math.abs(S.vx)<30)ax+=gv*4}   /* float down at ~5 m/s, gliding forward */
   if(W)for(const j of W.jets)if(S.y>j.y0&&S.y<j.y1)ax+=j.f*rho;
+  S.vx+=ax*dt;S.vy+=ay*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;
+  const rot=K.rot*(rho>.05?1:.6+8*rho);
+  if(inp.pitch)S.th+=inp.pitch*rot*dt;else if(sp>6)S.th+=wrap(va-S.th)*Math.min(1,dt*(.4+1.6*rho));
+  }
   if(W&&W.wall&&!S.wallDone&&S.x>=W.wall.x){const wl=W.wall,kmh=Math.hypot(S.vx,S.vy)*3.6;S.wallDone=1;
     if(S.y>wl.h){S.wallDone=0;if(!S.overT){S.overT=1;ev.push(['wallover'])}}
     else if(kmh>=wl.v){S.wallBroken=1;S.vx*=.75;S.vy=Math.max(S.vy,4);ev.push(['smash',kmh])}
     else{S.wallHit=kmh/wl.v;S.x=wl.x-.5;S.vx=-Math.abs(S.vx)*.25;S.vy=Math.max(S.vy,2);ev.push(['wallhit',kmh])}}
-  S.vx+=ax*dt;S.vy+=ay*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;
-  const rot=K.rot*(rho>.05?1:.6+8*rho);
-  if(inp.pitch)S.th+=inp.pitch*rot*dt;else if(sp>6)S.th+=wrap(va-S.th)*Math.min(1,dt*(.4+1.6*rho));
   const d=wrap(S.th-S.lastTh);S.lastTh=S.th;S.loopAcc+=d;if(Math.abs(S.loopAcc)>=2*Math.PI){S.loopAcc=0;S.loops++;ev.push(['loop'])}
   S.t+=dt;S.air+=dt;const v2=Math.hypot(S.vx,S.vy);S.maxV=Math.max(S.maxV,v2);S.dist=Math.max(S.dist,S.x);
   if(S.y>S.maxAlt){S.maxAlt=S.y;while(S.layer<LAYERS.length-1&&S.maxAlt>=LAYERS[S.layer+1].y){S.layer++;ev.push(['layer',S.layer])}}
@@ -960,7 +1009,7 @@ function flyStep(S,inp,dt,W,ev){
       S.hp-=o.dmg;S.hits++;S.vx*=.96;S.vy*=.96;{const sp2=(.08+(o.ph%1)*.2);S.th+=Math.cos(S.th)<.35&&Math.sin(S.th)>0?-sp2:(o.ph%1<.5?-sp2:sp2)}ev.push(['hit',o]);
       if(S.hp<=0){S.end='boom';ev.push(['boom']);return}}
   }
-  if(S.y<=0){S.y=0;S.end=S.x>40?'ground':'pad';ev.push(['land',v2])}
+  if(S.y<=0&&S.act!==1){S.y=0;S.end=S.x>40?'ground':'pad';ev.push(['land',v2])}
   if(S.t>900)S.end='time';
 }
 /* obstacle hitbox half-extents as multiples of o.r: [x, y]. Default [1, .8]. Keep in sync with the art in d_draw.js (tools/obstacles.html shows both). */
@@ -995,18 +1044,24 @@ function makeValley(seed){
 }
 /* Autopilots shared by the hangar estimate and tools/sim.js. 'alt' = straight up (Act 2), 'dist' = long and low (Act 1).
    Returns the pitch input; may fire a boost. */
-const AIM={alt:86*Math.PI/180,dist:40*Math.PI/180};
+const AIM={alt:86*Math.PI/180,dist:25*Math.PI/180};
 function pilot(S,mode){
   const va=Math.atan2(S.vy,S.vx),sp=Math.hypot(S.vx,S.vy),K=S.K,fl=fuelLeft(S)>0;let tg;
+  if(S.act===1){const X=K.a1,sk=Math.atan(X.gl.s),spd=sp/A1P.U;
+    if(mode==='alt')tg=fl?1.35:S.vy>0?S.th:-sk;
+    else{tg=fl?.42:-sk-.01;if(spd>X.gl.m*.92)tg=.05;if(S.y<6&&S.vy<0)tg=-.03}
+    if(S.wallX&&S.x<S.wallX&&S.wallX-S.x<Math.max(120,S.y*3)&&S.y>6)tg=Math.atan2(4-S.y,S.wallX-S.x);
+    if(S.boosts>0&&!fl&&spd<X.gl.g*.8&&S.vy<0)useBoost(S);
+    return Math.max(-1,Math.min(1,wrap(tg-S.th)*6))}
   if(mode==='dist'){tg=fl?.52:va+.14;if(S.y<15&&S.vy<0)tg=Math.max(tg,va+.25);if(S.wallX&&S.x<S.wallX&&S.wallX-S.x<Math.max(120,S.y*3)&&S.y>6){tg=Math.atan2(4-S.y,S.wallX-S.x)}if(S.boosts>0&&!fl&&S.vy<0&&sp<K.v0*.8)useBoost(S)}
   else{tg=fl?88*Math.PI/180:va;if(S.boosts>0&&!fl&&S.vy<25)useBoost(S)}
   return Math.max(-1,Math.min(1,wrap(tg-S.th)*4));
 }
 /* what this gear would do on an ideal empty flight: metres up ('alt') or metres across ('dist') */
-function predictStats(g,rs,mode){const S=newRun(statsOf(g,rs)),ev=[];S.noFall=true;launch(S,AIM[mode]);let n=0;
+function predictStats(g,rs,mode){const S=newRun(statsOf(g,rs)),ev=[];S.noFall=true;S.act=1;launch(S,AIM[mode]);let n=0;
   while(!S.end&&n++<40000){ev.length=0;flyStep(S,{pitch:pilot(S,mode)},1/30,null,ev)}return{dist:S.dist,maxAlt:S.maxAlt,maxV:S.maxV,air:S.air}}
 function predictFlight(g,rs,mode){
-  const S=newRun(statsOf(g,rs)),ev=[];if(mode==='dist')S.noFall=true;launch(S,AIM[mode]);let n=0;
+  const S=newRun(statsOf(g,rs)),ev=[];if(mode==='dist'){S.noFall=true;S.act=1}launch(S,AIM[mode]);let n=0;
   while(!S.end&&n++<40000){ev.length=0;flyStep(S,{pitch:pilot(S,mode)},1/30,null,ev)}
   return mode==='dist'?S.dist:S.maxAlt;
 }
@@ -1045,13 +1100,13 @@ function stepWorld(W,dt){for(const o of W.obs){const m=o.m;if(!m){o.x+=o.sp*dt;c
 const PAYB={alt:.2,dist:.06,spd:.5,time:1},PAY1={alt:.4,dist:1,spd:.3,time:1};
 /* ===== Act 1 economy: Learn to Fly 1's rules, written in our own code (permission: docs/PERMISSIONS.md, sources: docs/ECONOMY_PROVENANCE.md).
    Our metres and km/h are mapped to the reference units with KD/KA/KV (calibrated with tools/sim.js). ===== */
-const A1={KD:3,KA:.6,KV:.7,SM:[2.5,2,1.5,1.3,1.1],
+const A1={KD:1,KA:1,KV:1/(3.6*A1U),SM:[1,1,1,1,1],
   STAGES:[{d:40,a:10,v:45,t:5},{d:200,a:25,v:70,t:8},{d:650,a:45,v:100,t:15},{d:1500,a:100,v:150,t:25},{d:4000,a:225,v:225,t:35}],
-  REWARD:[25,100,500,2000,5000],OPEN:[0,2,6,10,16],FINISH:6000,FIN_M:.75,FINISH_PAY:10000,WALL_V:90};
+  REWARD:[25,100,500,2000,5000],OPEN:[0,2,6,10,16],FINISH:6000,FIN_M:1,FINISH_PAY:10000,WALL_V:90};
 const A1G=['d','a','v','t'],A2CUR=8.5;
 /* goal k of stage s as a threshold in OUR units: metres, metres, km/h, seconds */
 /* SM: per-stage difficulty factor (our gear starts relatively stronger, so early goals are raised to spread them out) */
-const A1DMIN=[45,120,0,0,0];   /* the first two landmarks need room beside the launch pad */
+const A1DMIN=[45,0,0,0,0];   /* the first two landmarks need room beside the launch pad */
 const a1Need=(s,k)=>{const g=A1.STAGES[s],m=A1.SM[s];return k===0?Math.max(A1DMIN[s],m*g.d/A1.KD):m*(k===1?g.a/A1.KA:k===2?g.v/A1.KV:g.t)};
 /* the hay-bale wall: speed needed to smash it drops as earlier hits knock bales loose (knock 0..1, saved between flights) */
 const wallNeed=knock=>A1.WALL_V*(1-.6*Math.min(1,knock||0));
@@ -2956,6 +3011,7 @@ function handleEv(e){
   else if(k==='smash'){try{ART.setWall({knock:1,broken:true})}catch(_){}SND.boom();shake=30;try{ART.spawnFx('boom',S.x,S.y);ART.spawnFx('balloon',S.x,S.y+4)}catch(_){}banner('SMASH!','The hay-bale wall is down!')}
   else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fmt(wallNeed(save.wallKnock))} km/h to smash it`,'speed')}
   else if(k==='wallover'){toast('Fly INTO the wall to smash it!','flag')}
+  else if(k==='skip'){SND.bounce();shake=6;run.skips=(run.skips||0)+1;try{ART.spawnFx('land',S.x,0)}catch(_){}if(run.skips===1)toast('Skip! Land fast and level to bounce on','alt')}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
