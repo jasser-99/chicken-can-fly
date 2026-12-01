@@ -53,7 +53,7 @@ Everything shares one scope: don't redeclare top-level names that already exist 
 - Initial bundle far under 30 MB (we are ~0.3 MB). No compression formats, no external calls.
 
 ## Balance
-The story has **two acts** (Jasser's call, 2026-12-01): **Act 1, distance**: fly FAR past 5 landmarks across the valley (Duck Pond 60 m, Cornfield 250, Old Windmill 650, River Crossing 1,600, County Fair 3,500); flights last until you land. **Act 2, height**: climb through 10 sky chapters (Thunderhead 3 km … SPACE 30 km).
+The story has **two acts** (Jasser's call, 2026-12-01): **Act 1, distance**: 5 landmark stages, each with 4 one-time goals (distance, height, speed, air time) using Learn to Fly 1's payout, rewards, stage unlocks and price ladders (`A1` in `phys.js`), then smash the hay-bale wall to finish; flights last until you land. **Act 2, height**: climb through 10 sky chapters (Thunderhead 3 km … SPACE 30 km).
 Targets come from the Learn to Fly series' pacing (not its content): Act 1 ≈ Learn to Fly 1 (good players 15–18 days; first-timers 20–40), the early shop rhythm of LtF1 (one small upgrade after flight 1, a new part every few flights), Act 2 ≈ Learn to Fly 3 (space around day 70). Bot targets: **Act 1 ≈ 17–20 flights, space ≈ 80–90 flights total (~1 h for the bot, longer for people)**.
 Prices: `itemCost`/`upCost` run raw prices through `early()` in `phys.js` (`EARLY_A/EARLY_P` make cheap items relatively dearer; `LATE_L/LATE_P` make big-ticket parts dearer for Act 2). Act 1 pays mostly for distance (`PAY1`) plus the air-time bonus (`AIR_S`), Act 2 for height (`PAYB`). `node tools/sim.js` also prints the economy's *shape*: income vs flight 1, purchases per flight, part price in flights of income.
 `phys.js` exports for Node (`require('./src/phys.js')`). Report flights and minutes to each chapter before/after any number change, using the simulator:
@@ -68,7 +68,7 @@ The bot uses the real physics, costs, payouts, milestones, chapters and achievem
 `--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
 Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
-Baseline (2026-12-01, two acts, `node tools/sim.js`, 15 seeds): **Act 1 done in 17 flights (~9 min); space in 81 flights / ~65 min** (spread 77–85). Landmarks at flights 3 / 5 / 10 / 15 / 17; sky chapters at 18, 23, 31, 39, 42, 53, 59, 69, 72, 81. Income on flight 17 ≈ 137× flight 1 (steep, Learn-to-Fly-like). Act 1 pays an air-time bonus (`AIR_S`: +1× of height+distance pay per 40 s aloft). Upgrade levels Mk I→II→III cost ~1.8× per step. The sim's "items bought" counts research levels too (RP, separate currency). The sim bot saves up when a clearly better buy is within two flights of income.
+Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules, `node tools/sim.js`, 15 seeds): **Act 1 in 18 flights (goals per flight 1 2 2 1 2 3 2 1 0 0 1 1 1 2, then the hay-bale wall); space in 81 flights / ~62 min** (spread 69–90). One run in 15 stalls up to 20 flights before the wall. Act 1 economy rules and every ported number are documented in `docs/ECONOMY_PROVENANCE.md`; the sim prints goals per flight and the longest no-progress run.
 
 ## Feature notes (so you don't break them)
 - **Save fields** (all optional, old saves must keep working): `equip`/`sp` (part equip + special parts), `cos` (cosmetics), `daily`/`dStreak`/`dLast` (Daily), `qTier` (quality tier), `cl`/`pl` (Classic/Payload).

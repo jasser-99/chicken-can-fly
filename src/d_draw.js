@@ -1132,7 +1132,7 @@ function drawDecor(ctx,cam,X,Y,x0,x1,t){
   for(const l of LMK)if(l.x>x0-LMW[l.i]-30&&l.x<x1+LMW[l.i]+30)drawLandmark(ctx,l,X,Y,gy,sc,t);
 }
 /* ---- Act 1 landmarks: drawn at their real distance from the pad (setLandmarks) ---- */
-let LMK=[];const LMW=[48,60,30,46,56];
+let LMK=[],WALL={knock:0,broken:false};const LMW=[48,60,30,46,56,24];
 function lmSign(ctx,x,gy,u,name){const h=6*u,w=Math.max(60,name.length*Math.max(6,u*.95)+14),fs=Math.max(10,Math.min(16,u*1.3));
   ctx.fillStyle='#7a4d2a';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.5,u*.25);ctx.fillRect(x-u*.3,gy-h,u*.6,h);ctx.strokeRect(x-u*.3,gy-h,u*.6,h);
   ctx.fillStyle='#fff3c4';ctx.beginPath();rr(ctx,x-w/2,gy-h-fs*1.9,w,fs*1.8,fs*.4);ctx.fill();ctx.stroke();
@@ -1191,6 +1191,14 @@ function drawLandmark(ctx,l,X,Y,gy,u,t){const x=X(l.x),lw=Math.max(1.4,u*.22);ct
         ctx.fillStyle=c1;for(let k=-4;k<4;k+=2)ctx.fillRect(bx+k*w/8,gy-h*1.4,w/8,h);ctx.restore();ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(bx-w/2-u*.6,gy-h*.6);ctx.lineTo(bx,gy-h*1.3);ctx.lineTo(bx+w/2+u*.6,gy-h*.6);ctx.closePath();ctx.stroke();
         ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(bx,gy-h*1.3);ctx.lineTo(bx,gy-h*1.3-u*2);ctx.lineTo(bx+u*1.5,gy-h*1.3-u*1.5);ctx.lineTo(bx,gy-h*1.3-u*1.2);ctx.fill();ctx.stroke()}
       break}
+    case 5:{/* hay-bale wall: 6 x 6 bales; earlier hits knock bales off; rubble once smashed */const bw=3.4*u,bh=2.5*u,cols=6,rows=6,x0=x-bw*cols/2,lost=Math.round(WALL.knock*14);
+      const bale=(bx,by,r)=>{ctx.save();ctx.translate(bx,by);ctx.rotate(r||0);ctx.fillStyle='#e9c46a';ctx.beginPath();rr(ctx,-bw/2,-bh,bw,bh,u*.35);ctx.fill();ctx.stroke();
+        ctx.strokeStyle='#c99a3a';ctx.lineWidth=Math.max(1,u*.18);ctx.beginPath();for(let k=1;k<4;k++){ctx.moveTo(-bw/2+k*bw/4,-bh+u*.2);ctx.lineTo(-bw/2+k*bw/4,-u*.2)}ctx.stroke();
+        ctx.strokeStyle='#a33a2a';ctx.lineWidth=Math.max(1,u*.25);ctx.beginPath();ctx.moveTo(-bw*.18,-bh);ctx.lineTo(-bw*.18,0);ctx.moveTo(bw*.18,-bh);ctx.lineTo(bw*.18,0);ctx.stroke();ctx.strokeStyle=INK;ctx.lineWidth=lw;ctx.restore()};
+      if(WALL.broken){for(let k=0;k<14;k++)bale(x+(hs(k,91)-.4)*40*u,gy-(hs(k,93)<.3?bh:0),(hs(k,92)-.5)*1.4);break}
+      let n=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){n++;const top=rows*cols-n<lost;if(top)continue;bale(x0+bw*(c+.5)+(r%2?bw*.25:0),gy-r*bh,0)}
+      for(let k=0;k<Math.min(lost,12);k++)bale(x+bw*cols*.6+(hs(k,95))*12*u,gy,(hs(k,96)-.5)*1.2);
+      ctx.fillStyle='#e8343f';ctx.beginPath();ctx.moveTo(x,gy-rows*bh);ctx.lineTo(x,gy-rows*bh-5*u);ctx.lineTo(x+3*u,gy-rows*bh-4*u);ctx.lineTo(x,gy-rows*bh-3*u);ctx.fill();ctx.stroke();break}
   }
   lmSign(ctx,X(l.x-(LMW[l.i]*.5+4)),gy,u,l.n)}
 function drawClouds(ctx,cam,X,Y,x0,x1,y0,y1,front,t){
@@ -1527,6 +1535,6 @@ function drawCosIcon(g,kind,id,size,t){g.save();g.lineJoin='round';g.lineCap='ro
       case 5:g.globalAlpha=.85;g.fillStyle=c;g.beginPath();g.arc(q[0],q[1],4,0,TAU);g.fill();g.globalAlpha=1;break;
       case 6:g.globalAlpha=.3+i*.08;g.fillStyle=i>6?'#ffffff':'#7fdcff';g.beginPath();g.arc(q[0],q[1],1.5+i*.4,0,TAU);g.fill();g.globalAlpha=1;break}})}
   g.restore()}
-return{setLandmarks:a=>{LMK=a},drawGoalX,setCharge:c=>{CHG=c},drawCharge,setQuality,drawCosIcon,drawGoalLine,drawWarning,drawScene,spawnFx,updateFx,clearFx,drawShip,drawPartIcon,drawTitleBg,objK,
+return{setWall:w=>{WALL=w},setLandmarks:a=>{LMK=a},drawGoalX,setCharge:c=>{CHG=c},drawCharge,setQuality,drawCosIcon,drawGoalLine,drawWarning,drawScene,spawnFx,updateFx,clearFx,drawShip,drawPartIcon,drawTitleBg,objK,
   /* extras */cradle:(gear,ang,sc)=>{const i=gear.launcher?gear.launcher[0]:0,Lm=shipPx(gear,sc||14)/(sc||14);return cradle(i,ang,Lm,Lm*BL/lay(gear).len)},shipPx,fitPx};
 })();

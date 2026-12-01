@@ -57,14 +57,24 @@ const ACH=[
  ['resall','Mad Scientist','Max out all research',30000,5,()=>Object.keys(RESEARCH).every(k=>(save.rs[k]||0)>=RESEARCH[k].max)]
 ];
 /* Story chapters. Act 1 (k:'dist'): fly FAR past landmarks across the valley. Act 2 (k:'alt'): climb through the sky to space. */
-const CHAPTERS=[['Duck Pond',60,'Pip skims past the duck pond. The ducks are not impressed.','dist'],['Cornfield',250,'Pip zooms over the cornfield. A scarecrow waves its hat.','dist'],['Old Windmill',650,'Pip whooshes past the old windmill. Its sails spin faster.','dist'],['River Crossing',1600,'Pip crosses the river without getting a single feather wet.','dist'],['County Fair',3500,'Pip sails over the county fair. Everyone looks up. Next stop: the sky!','dist']].concat([['Thunderhead',3000,'Lightning crackles nearby. Pip keeps climbing.'],['Jet Stream',4200,'Wind rushes past at jet speed. Hold on to your comb!'],['Ice Clouds',5300,'Ice crystals sparkle on the fins. Brrr.'],['Airliner Lane',6200,'An airliner drifts by. A kid presses their nose to the window.'],['Upper Sky',6800,'The sky turns deep blue. Pip feels very small.'],['Silver Clouds',8500,'Thin silver clouds stretch out like ribbons.'],['Thin Air',10500,'The air is too thin to cluck in.'],['Stratosphere',16000,'The sky goes dark and quiet. Pip whispers.'],['Mesosphere',23000,'Shooting stars whizz by. Pip makes a wish.'],['SPACE',30000,'Pip floats among the stars. Chickens CAN fly.']].map(c=>c.concat('alt'))).map((c,i)=>({n:c[0],y:c[1],f:c[2],k:c[3],cash:[40,120,300,700,1500,1500,2500,4000,6000,9000,12000,16000,20000,25000,80000][i],rp:[1,2,2,3,4,3,4,5,6,7,8,9,10,11,12][i]}));
+const CHAPTERS=[['Duck Pond',A1.STAGES[0].d/A1.KD,'Pip skims past the duck pond. The ducks are not impressed.','dist'],['Cornfield',A1.STAGES[1].d/A1.KD,'Pip zooms over the cornfield. A scarecrow waves its hat.','dist'],['Old Windmill',A1.STAGES[2].d/A1.KD,'Pip whooshes past the old windmill. Its sails spin faster.','dist'],['River Crossing',A1.STAGES[3].d/A1.KD,'Pip crosses the river without getting a single feather wet.','dist'],['County Fair',A1.STAGES[4].d/A1.KD,'Pip sails over the county fair. Everyone looks up.','dist'],['Hay-Bale Wall',A1.FINISH*A1.FIN_M/A1.KD,'Pip bursts through the hay-bale wall! The valley is done. Next stop: the sky!','dist']].concat([['High Sky',1600,'The barn is a tiny red dot now.'],['Thunderhead',2700,'Lightning crackles nearby. Pip keeps climbing.'],['Storm Top',3100,'Pip pops out above the storm. Sunshine again!'],['Jet Stream',3450,'Wind rushes past at jet speed. Hold on to your comb!'],['Ice Clouds',3700,'Ice crystals sparkle on the fins. Brrr.'],['Upper Sky',7800,'The sky turns deep blue. Pip feels very small.'],['Airliner Lane',12000,'An airliner drifts by. A kid presses their nose to the window.'],['Stratosphere',15500,'The sky goes dark and quiet. Pip whispers.'],['Weather Balloons',19500,'Weather balloons drift by. Pip waves at one.'],['Mesosphere',23000,'Shooting stars whizz by. Pip makes a wish.'],['SPACE',30000,'Pip floats among the stars. Chickens CAN fly.']].map(c=>c.concat('alt'))).map((c,i)=>({n:c[0],y:c[1],f:c[2],k:c[3],cash:[0,0,0,0,0,A1.FINISH_PAY,...[1000,1500,2500,4000,6000,9000,12000,16000,20000,25000,80000].map(v=>v*A2CUR)][i],rp:[1,2,2,3,4,5,3,3,4,5,6,7,8,9,10,11,12][i],fin:i===5}));
+CHAPTERS.forEach((c,i)=>{if(c.k==='dist'&&!c.fin)c.y=a1Need(i,0)});
 const NL=CHAPTERS.filter(c=>c.k==='dist').length;   /* landmarks in Act 1 */
-try{ART.setLandmarks(CHAPTERS.filter(c=>c.k==='dist').map((c,i)=>({x:c.y,n:c.n,i})))}catch(e){}
+try{ART.setLandmarks(CHAPTERS.filter(c=>c.k==='dist').map((c,i)=>({x:c.fin?A1.FINISH*A1.FIN_M/A1.KD:a1Need(i,0),n:c.n,i})))}catch(e){}
 const actOf=()=>save.chap<NL?1:2;
 const bestOf=c=>c.k==='dist'?save.best.dist:save.best.alt;
 const chVal=(c,alt,dist)=>c.k==='dist'?dist:alt;
+/* ===== Act 1 goals (Learn to Fly 1 rules, see docs/ECONOMY_PROVENANCE.md): each landmark is a stage with 4 one-time goals ===== */
+const G1N=['Fly','Climb','Hit','Stay up'],G1I=['dist','alt','speed','time'];
+const g1Txt=(s2,k)=>{const v=a1Need(s2,k);return k===0?`${G1N[0]} ${fmt(v)} m`:k===1?`${G1N[1]} ${fmt(v)} m`:k===2?`${G1N[2]} ${fmt(v)} km/h`:`${G1N[3]} ${fmt(v)} s`};
+const g1Arr=()=>{if(!Array.isArray(save.g1))save.g1=[];return save.g1};
+const curOf=()=>actOf()===1?1:A2CUR;                                   /* Act 2 money scale */
+const achCash=a=>Math.round(a[3]*(actOf()===1?.1:A2CUR));             /* Act 1 pays 10% achievement cash (the reference has none) */
+const wallX=()=>A1.FINISH*A1.FIN_M/A1.KD;
+/* chapter done? sky: height; landmark k: its distance goal; finale: the wall smashed */
+const chDone=(c,i)=>c.k==='alt'?S.maxAlt>=c.y:c.fin?!!S.wallBroken:!!g1Arr()[i*4];
 
-function newSave(){return{cash:0,rp:0,day:1,own:{launcher:[0],body:[0],fins:[0],engine:[],boost:[]},stages:1,rs:{},best:{alt:0,dist:0,spd:0,time:0},miles:{alt:0,dist:0,spd:0,time:0},chap:0,ach:{},space:0,tut:{},mute:false,st:{flights:0,coins:0}}}
+function newSave(){return{g1:[],wallKnock:0,chapV:4,cash:0,rp:0,day:1,own:{launcher:[0],body:[0],fins:[0],engine:[],boost:[]},stages:1,rs:{},best:{alt:0,dist:0,spd:0,time:0},miles:{alt:0,dist:0,spd:0,time:0},chap:0,ach:{},space:0,tut:{},mute:false,st:{flights:0,coins:0}}}
 /* active ladder part: save.equip[c] picks an owned tier (default: the newest). 'sp' = the special part for that slot (#1) */
 const act=c=>{const o=save.own[c];if(!o||!o.length)return -1;const e=save.equip&&save.equip[c];return typeof e==='number'&&e>=0&&e<o.length?e:o.length-1};
 const topOf=c=>{const o=save.own[c];return o&&o.length?o.length-1:-1};
@@ -121,10 +131,16 @@ function renderModes(){const M=$('modes');if(!MODES[mode].ok())mode='story';cons
   M.querySelectorAll('.mb').forEach(b=>b.onclick=()=>{const k=b.dataset.m;SND.click();if(!MODES[k].ok()){toast(`Locked: ${MODES[k].lock}`,'lock');return}mode=k;
     M.querySelector('.seg').style.setProperty('--k',ks.indexOf(k));M.querySelectorAll('.mb').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});modeDetail();drawPreview()});
   modeDetail()}
+function goalBoard(){const G=g1Arr(),op=a1Open(G),done=a1Done(G);let h='<div class="gboard">';
+  for(let s2=0;s2<5;s2++){const c=CHAPTERS[s2];
+    if(s2>=op){h+=`<div class="gstage lock">${ic('lock')}<b>${c.n}</b><span>Opens at ${A1.OPEN[s2]} goals (you have ${done})</span></div>`;break}
+    h+=`<div class="gstage"><b>${c.n}</b><span class="gpay">${ic('coin')}${fmt(A1.REWARD[s2])} each</span><div class="gchips">${[0,1,2,3].map(k=>`<span class="gch ${G[s2*4+k]?'done':''}">${ic(G[s2*4+k]?'check':G1I[k])}${g1Txt(s2,k)}</span>`).join('')}</div></div>`}
+  if(save.chap===NL-1)h+=`<div class="gstage fin">${ic('flag')}<b>Finale</b><span>Smash the hay-bale wall at ${fmt(wallX())} m: arrive at ${fmt(wallNeed(save.wallKnock))} km/h or more</span></div>`;
+  return h+'</div>'}
 function modeDetail(){
   $('mDesc').innerHTML=MODES[mode].ok()?MODES[mode].d():'';
   const X=$('mExtra');
-  X.innerHTML=(mode==='payload'?'<div class="chips">'+[1,2,3,4].map(t=>`<button class="chip ${t===plTier?'on':''} ${(save.pl||{})[t]?'done':''}" data-p="${t}">${PL_NAME[t]}</button>`).join('')+'</div>':'')+
+  X.innerHTML=(mode==='story'&&actOf()===1?goalBoard():'')+(mode==='payload'?'<div class="chips">'+[1,2,3,4].map(t=>`<button class="chip ${t===plTier?'on':''} ${(save.pl||{})[t]?'done':''}" data-p="${t}">${PL_NAME[t]}</button>`).join('')+'</div>':'')+
     (mode==='daily'?(()=>{const D=dailyInfo();return '<div class="dstars">'+DLAB(D).map((l,i)=>`<div class="dstar ${D.got[i]?'on':''}">${ic(D.got[i]?'star':'flag')}<span>${l}</span></div>`).join('')+'</div>'})():'')+
     (mode==='sandbox'?'<div class="chips">'+[['inf','Infinite fuel'],['lowg','Low gravity'],['noobs','No obstacles'],['thr','Double thrust']].map(([k,n])=>`<button class="chip ${sbOpt[k]?'on':''}" data-s="${k}">${n}</button>`).join('')+'</div>':'');
   X.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{SND.click();plTier=+b.dataset.p;modeDetail();drawPreview()});
@@ -228,7 +244,7 @@ function achProg(id){const s=save,b=s.best,f=s.st.flights,T={first:[f,1],f10:[f,
 function renderAch(P){const n=Object.keys(save.ach).length;
   P.insertAdjacentHTML('beforeend',`<div class="achHead panel">${ic('trophy')}<div class="hs"><b>${n} / ${ACH.length} unlocked</b><div class="apb"><u style="width:${(n/ACH.length*100).toFixed(1)}%"></u></div></div></div>`);
   for(const a of ACH){const d=!!save.ach[a[0]],p=d?null:achProg(a[0]),el=document.createElement('div');el.className='part ach'+(d?'':' lock');
-    el.innerHTML=`<div class="medal"><svg viewBox="0 0 48 48" style="color:${MEDAL(a[4])}"><use href="#i-medal"/></svg></div><div style="min-width:0;flex:1"><div class="nm">${a[1]}</div><div class="desc">${a[2]}</div>${p?`<div class="apb"><u style="width:${Math.min(100,p[0]/p[1]*100).toFixed(1)}%"></u></div><div class="apt">${fmt(Math.min(p[0],p[1]))} / ${fmt(p[1])}</div>`:''}<div class="rw"><span class="pill">${ic('coin')}${fmt(a[3])}</span><span class="pill rp">${ic('rp')}${a[4]}</span>${d?`<span class="pill" style="background:var(--g)">${ic('check')}</span>`:''}</div></div>`;
+    el.innerHTML=`<div class="medal"><svg viewBox="0 0 48 48" style="color:${MEDAL(a[4])}"><use href="#i-medal"/></svg></div><div style="min-width:0;flex:1"><div class="nm">${a[1]}</div><div class="desc">${a[2]}</div>${p?`<div class="apb"><u style="width:${Math.min(100,p[0]/p[1]*100).toFixed(1)}%"></u></div><div class="apt">${fmt(Math.min(p[0],p[1]))} / ${fmt(p[1])}</div>`:''}<div class="rw"><span class="pill">${ic('coin')}${fmt(achCash(a))}</span><span class="pill rp">${ic('rp')}${a[4]}</span>${d?`<span class="pill" style="background:var(--g)">${ic('check')}</span>`:''}</div></div>`;
     P.appendChild(el)}}
 function ladderHtml(){const N=CHAPTERS.length,k=save.chap,cur=CHAPTERS[k],b=cur?bestOf(cur):save.best.alt;let h='';
   const you=b>0?`<div class="you">${ic('chick')}<span>YOUR BEST ${fmt(b)} m${cur&&cur.k==='dist'?' far':''}</span></div>`:'';if(k>=N)h+=you;
@@ -270,11 +286,14 @@ function drawPreview(){const c=$('pv'),r=c.getBoundingClientRect();if(!r.width)r
 function startFlight(){
   K=statsOf(gearOf(),save.rs);if(mode==='payload')K.payload=PL_MASS[plTier];if(mode==='sandbox'&&sbOpt.thr)K.th*=2;
   S=newRun(K);S.mode=mode;if(mode==='classic')S.noFall=true;if(mode==='story'&&actOf()===1){S.act=1;S.noFall=true;if(!save.st.flights)aimAng=40*Math.PI/180}if(mode==='sandbox'){S.infFuel=sbOpt.inf;S.g=sbOpt.lowg?4.9:G}
-  Wd=mode==='daily'?(()=>{const D=dailyInfo();S.daily=D;return makeDaily(D.key,D.Y*1.15)})():S.act===1?makeValley(save.day*31+7):makeWorld(save.day*31+7);Wd.k=1;Wd.noObs=mode==='sandbox'&&sbOpt.noobs;
+  Wd=mode==='daily'?(()=>{const D=dailyInfo();S.daily=D;return makeDaily(D.key,D.Y*1.15)})():S.act===1?makeValley(save.day*31+7):makeWorld(save.day*31+7);Wd.k=1;S.cur=curOf();
+  if(S.act===1&&save.chap===NL-1){Wd.wall={x:wallX(),h:15,v:wallNeed(save.wallKnock)};S.wallX=Wd.wall.x}
+  try{ART.setWall({knock:save.wallKnock||0,broken:save.chap>=NL})}catch(e){}Wd.noObs=mode==='sandbox'&&sbOpt.noobs;
   run={miles:[],ach:[],layers:[],rpGain:0,balloons:0,fuel:0,boostsUsed:0,stagesDropped:0,burned:false,hitK:{},bounces:0,dust:0};
   aiming=true;drag=null;warp=1;shake=0;endT=0;sonicDone=false;skipReq=false;inp={pitch:0,boost:false};
   cam={x:6,y:22,sc:14};try{ART.clearFx()}catch(e){}
   screen='fly';show('hud');MUS.play('flight');MUS.level(0);
+  goalBar();
   $('cB').style.display=K.nb||K.chute?'':'none';$('cBl').textContent=K.chute?'CHUTE':'BOOST';$('cB').setAttribute('aria-label',K.chute?'Parachute':'Boost');$('cB').querySelector('use').setAttribute('href',K.chute?'#i-wind':'#i-boost');chg={t:0,c:0};slingOn=!spOn('launcher')&&act('launcher')===0;lastPull=1;ff=1;ffLabel();
   setCtl(false);buildBars();
   $('hHint').classList.add('aimh');hint(K.cannon?'Hold and drag to aim: release at the top of the POWER meter':S.act===1&&!save.tut.far?'Fly as FAR as you can: aim low and long, then glide':slingOn&&!save.tut.pull?'Pull back to aim: pull further for more power, then let go':save.tut.aim?'':'Drag back to aim, release to launch');
@@ -307,7 +326,7 @@ const pullMul=p=>.5+.5*p;
 function chargeTick(dt){if(!aiming||!K||!K.cannon){try{ART.setCharge(0)}catch(e){}return}chg.t+=dt;chg.c=.5-.5*Math.cos(chg.t*2*Math.PI/1.3);try{ART.setCharge(chg.c)}catch(e){}}
 function doLaunch(){aiming=false;$('hHint').classList.remove('aimh');
   if(slingOn){const m=pullMul(lastPull);K.v0*=m;if(lastPull<.995)toast(`Launch power ${Math.round(m*100)}%`,'speed');lastPull=1}
-  if(K.cannon){const c=chg.c;K.v0*=chargeMul(c);run.perfL=c>.93;try{ART.setCharge(0)}catch(e){}if(run.perfL){S.bonus.push(['Perfect launch',150]);setTimeout(()=>{toast('PERFECT LAUNCH!','speed');SND.mile()},60)}else toast(`Launch power ${Math.round(chargeMul(c)*100)}%`,'speed')}
+  if(K.cannon){const c=chg.c;K.v0*=chargeMul(c);run.perfL=c>.93;try{ART.setCharge(0)}catch(e){}if(run.perfL){S.bonus.push(['Perfect launch',150*S.cur]);setTimeout(()=>{toast('PERFECT LAUNCH!','speed');SND.mile()},60)}else toast(`Launch power ${Math.round(chargeMul(c)*100)}%`,'speed')}
   launch(S,aimAng);save.tut.aim=1;if(slingOn)save.tut.pull=1;if(S.act===1)save.tut.far=1;hint('');setCtl(true);SND.launch();shake=8;try{ART.spawnFx('launch',0,8,{ang:aimAng})}catch(e){}
   if(!save.tut.steer){setTimeout(()=>{if(S&&!S.end&&!aiming)hint('Steer with the arrow buttons')},700)}}
 function handleEv(e){
@@ -317,12 +336,15 @@ function handleEv(e){
   else if(k==='balloon'){SND.balloon();run.balloons++;try{ART.spawnFx('balloon',a.x,a.y)}catch(_){}}
   else if(k==='bounce'){SND.bounce();run.bounces++;shake=8;try{ART.spawnFx('balloon',S.x,S.y)}catch(_){}toast('Boing!','alt')}
   else if(k==='dust'){SND.dust();run.dust++;toast('Space dust! It slows you down','wind')}
+  else if(k==='smash'){try{ART.setWall({knock:1,broken:true})}catch(_){}SND.boom();shake=30;try{ART.spawnFx('boom',S.x,S.y);ART.spawnFx('balloon',S.x,S.y+4)}catch(_){}banner('SMASH!','The hay-bale wall is down!')}
+  else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fmt(wallNeed(save.wallKnock))} km/h to smash it`,'speed')}
+  else if(k==='wallover'){toast('Fly INTO the wall to smash it!','flag')}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
   else if(k==='layer'){const L=LAYERS[a];SND.layer();MUS.level(a);try{ART.spawnFx('layer',S.x,S.y)}catch(_){}banner(L.n,`${fmt(L.y)} m`)}
   else if(k==='space'){SND.space();try{ART.spawnFx('space',S.x,S.y)}catch(_){}}
-  else if(k==='loop'){SND.loop();toast('Loop!','loop');S.bonus.push(['Loop',100])}
+  else if(k==='loop'){SND.loop();toast('Loop!','loop');S.bonus.push(['Loop',100*S.cur])}
   else if(k==='apex'){if(S.boosts>0){hint('Tap BOOST for a kick!');setTimeout(()=>hintClear('Tap'),2500)}else if(S.K.chute&&!S.chuteUsed){hint('Tap CHUTE to float down slowly!');setTimeout(()=>hintClear('Tap'),2500)}}
   else if(k==='land'){SND.land();shake=10;try{ART.spawnFx('land',S.x,0)}catch(_){}}
 }
@@ -333,6 +355,15 @@ const HAZT=[[900,[['bird',1,4],['bird',1,4],['kite',1,6],['paperplane',1,6]]],[6
 const HAZ=y=>{const L=HAZT.find(h=>y<h[0])[1];return L[(Math.random()*L.length)|0]};
 const HAZSP={plane:20,jet:20,heli:6,blimp:4,paperplane:10,panel:3};
 let warnings=[];
+const QUIP=['Quack!','Pop goes the corn!','Wheee!','No getting wet today!','Ferris wheel? Pfft.','BALES INCOMING!'];
+/* Act 1 goal bar (open goals, ticked off mid-flight) and a line from Pip at each landmark */
+function goalBar(){const B=he('gBar');if(!S||S.act!==1){B.hidden=true;return}const G=g1Arr(),op=a1Open(G),list=[];
+  for(let s2=0;s2<op&&list.length<4;s2++)for(let k=0;k<4&&list.length<4;k++)if(!G[s2*4+k])list.push([s2,k]);
+  if(!list.length&&save.chap===NL-1){B.innerHTML=`<span class="gch">${ic('flag')}Smash the wall: ${fmt(wallNeed(save.wallKnock))} km/h</span>`;B.hidden=false;return}
+  run.gl=list;B.innerHTML=list.map(([s2,k])=>`<span class="gch" data-g="${s2*4+k}">${ic(G1I[k])}${g1Txt(s2,k).replace(/^\S+ /,'')}</span>`).join('');B.hidden=!list.length}
+function goalTick(){if(S.act!==1)return;const got=run.ggot||(run.ggot={});for(const gl of a1Check(g1Arr(),S)){const i=gl.s*4+gl.k;if(got[i])continue;got[i]=1;
+    const el=he('gBar').querySelector(`[data-g="${i}"]`);if(el){el.classList.add('done');replay(el,'pop')}toast(`Goal! ${g1Txt(gl.s,gl.k)} · +$${fmt(gl.pay)}`,'star');SND.mile()}
+  const seen=run.lmk||(run.lmk={});CHAPTERS.forEach((c,i)=>{if(c.k!=='dist'||seen[i])return;const x=c.fin?wallX():c.y;if(S.x>=x&&!c.fin){seen[i]=1;if(i>=save.chap-1)banner(c.n,`Pip: "${QUIP[i]}"`)}})}
 function dailyTick(){const D=S.daily,ok=[S.coins>=D.X,S.maxAlt>=D.Y,S.maxAlt>=D.H&&S.hits===0];run.ds=run.ds||[0,0,0];
   for(let i=0;i<3;i++)if(ok[i]&&!D.got[i]&&!run.ds[i]){run.ds[i]=1;toast(`Daily star: ${DLAB(D)[i]}`,'star');SND.mile()}}
 /* collision-course warning: an obstacle glows red when, at current velocities, it will pass through the ship within 1.6 s */
@@ -358,7 +389,7 @@ function physTick(dt){
   warp=S.noFall&&S.apex&&S.vy<0?Math.max(ff,6):ff;const n=Math.min(400,Math.max(1,Math.round(dt*120*warp))),h=1/120;
   const ip={pitch:inp.pitch};
   for(let i=0;i<n&&!S.end;i++){if(i%30===0)pathSpawns();flightEv.length=0;flyStep(S,ip,h,Wd,flightEv);stepWorld(Wd,h);
-    const v=Math.hypot(S.vx,S.vy);if(!sonicDone&&v>343&&rhoAt(S.y)>.05){sonicDone=true;if(S.mode!=='sandbox')S.bonus.push(['Sound barrier',500]);SND.sonic();shake=12;try{ART.spawnFx('sonic',S.x,S.y,{th:Math.atan2(S.vy,S.vx)})}catch(_){}toast('SONIC BOOM!','speed')}
+    const v=Math.hypot(S.vx,S.vy);if(!sonicDone&&v>343&&rhoAt(S.y)>.05){sonicDone=true;if(S.mode!=='sandbox')S.bonus.push(['Sound barrier',500*S.cur]);SND.sonic();shake=12;try{ART.spawnFx('sonic',S.x,S.y,{th:Math.atan2(S.vy,S.vx)})}catch(_){}toast('SONIC BOOM!','speed')}
     for(const e of flightEv)if(!(skipReq&&(e[0]==='coin')))handleEv(e)}
   if(S.end&&!endT){endT=performance.now();loopsOff();MUS.play('farm');setCtl(false);hint('');setTimeout(showResults,S.end==='boom'?1400:1100)}
 }
@@ -379,7 +410,7 @@ const sty=(e,p,v)=>{const k='_s'+p;if(e[k]!==v){e[k]=v;e.style[p]=v}};
 function updHud(){
   const y=Math.max(0,S.y);txt('hAlt',fmt(y));
   const A1=S.act===1,pos=A1?Math.max(0,S.x):y,pk=A1?S.dist:S.maxAlt,bst=A1?save.best.dist:save.best.alt;
-  const nc=(S.daily&&S.maxAlt<S.daily.Y?{n:'Daily \u2605',y:S.daily.Y}:null)||CHAPTERS.find(c=>c.k===(A1?'dist':'alt')&&c.y>Math.max(pk,bst));
+  const nc=(S.daily&&S.maxAlt<S.daily.Y?{n:'Daily \u2605',y:S.daily.Y}:null)||(A1?(()=>{const c=CHAPTERS[save.chap];return c&&c.k==='dist'&&(c.fin?wallX():c.y)>pk?{n:c.n,y:c.fin?wallX():c.y}:null})():CHAPTERS.find(c=>c.k==='alt'&&c.y>Math.max(pk,bst)));
   txt('hLayer',nc?(A1?`${fmt(Math.max(0,nc.y-pos))} m to ${nc.n}`:`${fmt(Math.max(0,nc.y-S.y))} m to go`):A1?'Keep gliding!':LAYERS[layerAt(S.y)].n);
   const v=Math.hypot(S.vx,S.vy)*3.6;txt('hSpd',fmt(v));
   while(v>spdMax*.97&&spdMax<SPD[SPD.length-1])spdMax=SPD.find(s=>s>spdMax);
@@ -395,7 +426,7 @@ function updHud(){
 const layerAt=y=>{let i=0;while(i<LAYERS.length-1&&y>=LAYERS[i+1].y)i++;return i};
 
 /* ===================== results ===================== */
-function checkAch(r){const out=[];for(const a of ACH){if(save.ach[a[0]])continue;let ok=false;try{ok=a[5](r||{alt:0,dist:0,spd:0,time:0,hitK:{}})}catch(e){}if(ok){save.ach[a[0]]=1;save.cash+=a[3];save.rp+=a[4];out.push(a);if(!r)toast(`Achievement: ${a[1]} (+$${fmt(a[3])})`,'trophy')}}return out}
+function checkAch(r){const out=[];for(const a of ACH){if(save.ach[a[0]])continue;let ok=false;try{ok=a[5](r||{alt:0,dist:0,spd:0,time:0,hitK:{}})}catch(e){}if(ok){save.ach[a[0]]=1;const c=achCash(a);save.cash+=c;save.rp+=a[4];out.push(a);if(!r)toast(`Achievement: ${a[1]} (+$${fmt(c)})`,'trophy')}}return out}
 function showResults(){
   const prevBestA=save.best.alt,prevBestD=save.best.dist,prevChap=save.chap;
   const rows=payout(S);const st={alt:S.maxAlt,dist:S.dist,spd:S.maxV*3.6,time:S.air};const sb=S.mode==='sandbox';
@@ -403,15 +434,18 @@ function showResults(){
   let total=rows.reduce((a,r)=>a+r[3],0);const newBest={};
   if(!sb)for(const k in st)if(st[k]>save.best[k]){newBest[k]=save.best[k]>0;save.best[k]=Math.round(st[k])}
   const extra=[];
-  if(S.mode==='classic')while((save.cl||0)<CLASSIC.length&&S.dist>=CLASSIC[save.cl||0]){const g=CLASSIC[save.cl||0];extra.push(['bonus',`Classic goal: ${fmt(g)} m`,Math.round(g*.6),4+(save.cl||0)*2]);save.cl=(save.cl||0)+1}
-  if(S.mode==='payload'&&S.maxAlt>=SPACE&&!(save.pl||{})[plTier]){save.pl=save.pl||{};save.pl[plTier]=1;extra.push(['bonus',`Delivered the ${PL_NAME[plTier]} to space`,25000*plTier,8+plTier*2])}
-  if(!sb)for(const k in MILES){while(save.miles[k]<MILES[k].length&&st[k]>=MILES[k][save.miles[k]]){const m=MILES[k][save.miles[k]],c=Math.round(m*MILE_PAY[k]);extra.push(['mile',`Milestone: ${fmt(m)} ${k==='alt'||k==='dist'?'m':k==='spd'?'km/h':'s'} ${k==='alt'?'up':k==='dist'?'far':''}`,c,1]);save.miles[k]++}}
-  while(!sb&&save.chap<CHAPTERS.length&&chVal(CHAPTERS[save.chap],S.maxAlt,S.dist)>=CHAPTERS[save.chap].y){const c=CHAPTERS[save.chap];extra.push(['bonus',`${c.k==='dist'?'Landmark':'Chapter'}: ${c.n}<br><small style="opacity:.8">${c.f}</small>`,c.cash,c.rp]);save.chap++;if(save.chap===NL)setTimeout(()=>toast('ACT 2 unlocked: fly UP to space!','rocket'),900)}
+  if(S.mode==='classic')while((save.cl||0)<CLASSIC.length&&S.dist>=CLASSIC[save.cl||0]){const g=CLASSIC[save.cl||0];extra.push(['bonus',`Classic goal: ${fmt(g)} m`,Math.round(g*.6*A2CUR),4+(save.cl||0)*2]);save.cl=(save.cl||0)+1}
+  if(S.mode==='payload'&&S.maxAlt>=SPACE&&!(save.pl||{})[plTier]){save.pl=save.pl||{};save.pl[plTier]=1;extra.push(['bonus',`Delivered the ${PL_NAME[plTier]} to space`,25000*plTier*A2CUR,8+plTier*2])}
+  if(!sb)for(const k in MILES){while(save.miles[k]<MILES[k].length&&st[k]>=MILES[k][save.miles[k]]){const m=MILES[k][save.miles[k]],c=S.act===1?0:Math.round(m*MILE_PAY[k]*S.cur);extra.push(['mile',`Milestone: ${fmt(m)} ${k==='alt'||k==='dist'?'m':k==='spd'?'km/h':'s'} ${k==='alt'?'up':k==='dist'?'far':''}`,c,1]);save.miles[k]++}}
+  if(S.act===1){const G=g1Arr(),op0=a1Open(G);for(const gl of a1Check(G,S)){G[gl.s*4+gl.k]=1;extra.push(['bonus',`Goal: ${g1Txt(gl.s,gl.k)}<br><small style="opacity:.8">${CHAPTERS[gl.s].n} stage</small>`,gl.pay,1])}
+    const op1=a1Open(G);if(op1>op0&&op1<=5)setTimeout(()=>toast(`New stage open: ${CHAPTERS[op1-1].n}!`,'flag'),700)}
+  if(S.wallHit&&!S.wallBroken)save.wallKnock=wallAfterHit(save.wallKnock,S.wallHit);
+  while(!sb&&save.chap<CHAPTERS.length&&chDone(CHAPTERS[save.chap],save.chap)){const c=CHAPTERS[save.chap];extra.push(['bonus',`${c.k==='dist'?'Landmark':'Chapter'}: ${c.n}<br><small style="opacity:.8">${c.f}</small>`,c.cash,c.rp]);save.chap++;if(save.chap===NL)setTimeout(()=>toast('ACT 2 unlocked: fly UP to space!','rocket'),900)}
   save.st.flights++;save.st.coins+=S.coins;save.hist=(save.hist||[]).concat(Math.round(S.maxAlt)).slice(-24);
   const r={alt:S.maxAlt,dist:S.dist,spd:S.maxV*3.6,time:S.air,coins:S.coins,end:S.end,hits:S.hits,hp:S.hp,loops:S.loops,balloons:run.balloons,fuel:run.fuel,stagesDropped:run.stagesDropped,boostsUsed:run.boostsUsed,eng:!!K.nst,hitK:run.hitK,bounces:run.bounces,dust:run.dust,perfL:run.perfL,chute:run.chute};
   const achs=sb?[]:checkAch(r);
   if(S.mode==='daily'){const D=S.daily,ok=[S.coins>=D.X,S.maxAlt>=D.Y,S.maxAlt>=D.H&&S.hits===0],lab=DLAB(D);let first=!dailyStars(D);
-    for(let i=0;i<3;i++)if(ok[i]&&!D.got[i]){D.got[i]=1;extra.push(['bonus',`Daily star: ${lab[i]}`,Math.round(D.Y*.3),DSTAR_RP]);
+    for(let i=0;i<3;i++)if(ok[i]&&!D.got[i]){D.got[i]=1;extra.push(['bonus',`Daily star: ${lab[i]}`,Math.round(D.Y*.3*S.cur),DSTAR_RP]);
       if(first){first=false;save.dStreak=save.dLast===prevKey(D.key)?(save.dStreak||0)+1:save.dLast===D.key?(save.dStreak||1):1;save.dLast=D.key;
         if(save.dStreak>1)extra.push(['bonus',`Daily streak: ${save.dStreak} days`,0,Math.min(5,save.dStreak-1)])}}}
   if(!sb&&S.maxAlt>=10000){const d=Math.floor(S.maxAlt/10000);extra.push(['bonus',`Research data (${fmt(S.maxAlt)} m)`,0,d])}
@@ -430,18 +464,18 @@ function showResults(){
   {const ms=extra.filter(x=>x[0]==='mile'),ot=extra.filter(x=>x[0]!=='mile');let h='';
     if(ms.length>3)h+=xc('mile','flag',`${ms.length} milestones`,ms.reduce((a,x)=>a+x[2],0),ms.reduce((a,x)=>a+x[3],0),'MILESTONES');
     else h+=ms.map(x=>xc('mile','flag',x[1].replace('Milestone: ',''),x[2],x[3],'MILESTONE')).join('');
-    h+=ot.map(x=>{const L=x[1];const isCh=L.startsWith('Chapter: ')||L.startsWith('Landmark: ');return xc(isCh?'chap':'bonus',isCh?'star':L.startsWith('Research')?'rp':L.startsWith('Delivered')?'rocket':L.startsWith('Daily')?'star':'dist',isCh?L.replace(/^(Chapter|Landmark): /,''):L,x[2],x[3],isCh?(L.startsWith('Landmark')?'LANDMARK REACHED':'CHAPTER COMPLETE'):'BONUS')}).join('');
-    h+=achs.map(a=>xc('xach','trophy',a[1],a[3],a[4],'ACHIEVEMENT')).join('');
+    h+=ot.map(x=>{const L=x[1];const isCh=L.startsWith('Chapter: ')||L.startsWith('Landmark: ')||L.startsWith('Goal: ');return xc(isCh?'chap':'bonus',isCh?'star':L.startsWith('Research')?'rp':L.startsWith('Delivered')?'rocket':L.startsWith('Daily')?'star':'dist',isCh?L.replace(/^(Chapter|Landmark|Goal): /,''):L,x[2],x[3],isCh?(L.startsWith('Landmark')?'LANDMARK REACHED':L.startsWith('Goal')?'GOAL':'CHAPTER COMPLETE'):'BONUS')}).join('');
+    h+=achs.map(a=>xc('xach','trophy',a[1],achCash(a),a[4],'ACHIEVEMENT')).join('');
     if(wb)h+=`<div class="xc pre bonus" data-x2="1"><span class="xi">${ic('coin')}</span><span class="xt"><em>BONUS</em>Welcome back</span><span class="xr"><span class="pill" style="background:var(--r);color:#fff">×2</span></span></div>`;
     $('rExtra').innerHTML=h}
-  const achCash=achs.reduce((s,a)=>s+a[3],0);
+  const achTot=achs.reduce((s,a)=>s+achCash(a),0);
   {const hs=save.hist||[],mx=Math.max(...hs,save.best.alt,1);$('rSpark').innerHTML=hs.length>=2?`<div class="spark" title="Height per flight"><div class="sh"><span>HEIGHT · LAST ${hs.length} FLIGHTS</span><span>BEST ${fmt(save.best.alt)} m</span></div><div class="sbars"><div class="bl" style="bottom:${(Math.sqrt(save.best.alt/mx)*100).toFixed(1)}%"></div>${hs.map((v,i)=>`<i class="${i===hs.length-1?'cur':''}" style="height:${Math.max(4,Math.sqrt(v/mx)*100).toFixed(1)}%;animation-delay:${i*25}ms"></i>`).join('')}</div></div>`:''}
   let pf0=0,pf1=0;{const nc=CHAPTERS[save.chap],pc=CHAPTERS[save.chap-1];if(nc){const lo=pc&&pc.k===nc.k?pc.y:0,pb=nc.k==='dist'?prevBestD:prevBestA;pf1=clamp((bestOf(nc)-lo)/(nc.y-lo),0,1);pf0=save.chap===prevChap?clamp((pb-lo)/(nc.y-lo),0,1):0;
       $('rProg').innerHTML=`<div class="prog"><div class="pl">${ic(nc.k==='dist'?'dist':'flag')}Next: ${nc.n}<span>${fmt(bestOf(nc))} / ${fmt(nc.y)} m</span></div><div class="pb"><i id="rPb" style="width:${(pf0*100).toFixed(1)}%"></i></div></div>`}
     else $('rProg').innerHTML=`<div class="prog"><div class="pl">${ic('star')}Every chapter cleared!<span>Best ${fmt(save.best.alt)} m</span></div><div class="pb"><i id="rPb" style="width:100%"></i></div></div>`}
   $('rAd').hidden=!SDK.on;$('rAd').disabled=false;$('rAd').dataset.v=total;
   $('rTotBox').querySelectorAll('.x2').forEach(e=>e.remove());$('oRes').hidden=false;$('rBody').scrollTop=0;
-  runRes(total+achCash,pf1);
+  runRes(total+achTot,pf1);
   pendingSpace=firstSpace;
 }
 let pendingSpace=false,RA=null;
@@ -500,7 +534,7 @@ function hintClear(p){if($('hHint').textContent.startsWith(p))hint('')}
 function doBoost(){if(!S||S.end||aiming||S.st!=='fly')return;
   if(S.K.chute){if(deployChute(S)){run.chute=1;boostFx();SND.balloon();toast('Parachute open!','wind');hintClear('Tap')}return}
  const perfect=S.boosts>0&&(Math.abs(S.vy)<6||(run.stageT&&S.t-run.stageT<.4&&S.stage<=S.stages.length));const bp=S.K.bp;if(perfect)S.K.bp*=1.3;const ok=useBoost(S);S.K.bp=bp;
-  if(ok&&perfect){const c=Math.round(40+S.y*.02);S.bonus.push(['Perfect boost',c]);toast(`PERFECT BOOST! +$${fmt(c)}`,'boost');SND.mile()}
+  if(ok&&perfect){const c=Math.round((40+S.y*.02)*S.cur);S.bonus.push(['Perfect boost',c]);toast(`PERFECT BOOST! +$${fmt(c)}`,'boost');SND.mile()}
   if(ok){boostFx();run.boostsUsed++;SND.boost();shake=10;try{ART.spawnFx('boost',S.x,S.y,{th:S.th})}catch(_){}}}
 let ff=1;function ffLabel(){$('hFF').innerHTML=`<svg viewBox="0 0 24 20"><use href="#i-ff"/></svg>${ff}×`;$('hFF').classList.toggle('on',ff>1)}ffLabel();
 $('hFF').onclick=()=>{SND.click();ff=ff===1?2:ff===2?4:1;ffLabel()};
@@ -533,7 +567,7 @@ function update(dt){
   if(screen==='fly'&&S&&!paused){
     aimKeys(dt);chargeTick(dt);physTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
     if(S.st==='fly'&&!S.end){const sp=Math.hypot(S.vx,S.vy),rho=rhoAt(S.y);setLoop('wind',Math.min(.22,sp*sp*rho/40000),300+Math.min(1800,sp*4));setLoop('rocket',S.thrusting?.3:0,S.thrusting?380+act('engine')*40:300)}else{setLoop('wind',0);setLoop('rocket',0)}
-    shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud();if(S.st==='fly'&&!S.end){courseCheck();if(S.daily)dailyTick()}}
+    shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud();if(S.st==='fly'&&!S.end){courseCheck();if(S.daily)dailyTick();goalTick()}}
     Wd.k=ART.objK?ART.objK(700/(H/cam.sc)):1;
   }
 }
@@ -541,7 +575,7 @@ function drawOverlay(t){const vw=W-50;
   if(aiming&&slingOn&&drag){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,pullOf(),t)}catch(e){}}
   if(aiming&&K&&K.cannon){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,chg.c,t)}catch(e){}}
   if(S.mode==='daily'&&S.daily&&!aiming){const D=S.daily;try{if(!D.got[1])ART.drawGoalLine(cx,vw,H,cam,D.Y,`Daily \u2605 ${fmt(D.Y)} m`,'#8b5cf6');if(!D.got[2]&&S.hits===0)ART.drawGoalLine(cx,vw,H,cam,D.H,`No-hit \u2605 ${fmt(D.H)} m`,'#0ca678')}catch(e){}}
-  if(S.act===1){const nl=CHAPTERS.find(c=>c.k==='dist'&&c.y>Math.max(S.dist,save.best.dist));if(!aiming)try{if(nl)ART.drawGoalX(cx,W,H,cam,nl.y,`${nl.n} \u00b7 ${fmt(nl.y)} m`,'#e8590c');if(save.best.dist>40&&(!nl||Math.abs(save.best.dist-nl.y)>20))ART.drawGoalX(cx,W,H,cam,save.best.dist,`Best ${fmt(save.best.dist)} m`,'#1c7ed6')}catch(e){}}
+  if(S.act===1){const nl=(()=>{const c=CHAPTERS[save.chap];return c&&c.k==='dist'?{n:c.n,y:c.fin?wallX():c.y}:null})();if(!aiming)try{if(nl)ART.drawGoalX(cx,W,H,cam,nl.y,`${nl.n} \u00b7 ${fmt(nl.y)} m`,'#e8590c');if(save.best.dist>40&&(!nl||Math.abs(save.best.dist-nl.y)>20))ART.drawGoalX(cx,W,H,cam,save.best.dist,`Best ${fmt(save.best.dist)} m`,'#1c7ed6')}catch(e){}}
   const nc=S.act===1?null:CHAPTERS.find(c=>c.k==='alt'&&c.y>Math.max(S.maxAlt,save.best.alt));if(nc&&!aiming&&S.mode!=='daily')try{ART.drawGoalLine(cx,vw,H,cam,nc.y,`${nc.n} \u00b7 ${fmt(nc.y)} m`,'#e8590c')}catch(e){}
   if(S.act!==1&&save.best.alt>30&&!aiming&&S.mode!=='daily'&&(!nc||Math.abs(save.best.alt-nc.y)>20))try{ART.drawGoalLine(cx,vw,H,cam,save.best.alt,`Best ${fmt(save.best.alt)} m`,'#1c7ed6')}catch(e){}
   warnings=warnings.filter(o=>!o.got&&S&&!S.end&&Math.hypot(o.x-S.x,o.y-S.y)<1400);

@@ -27,8 +27,19 @@ const EARLY_A=3,EARLY_P=400;
 const LATE_L=.8,LATE_P=2000;
 const early=p=>p<=0?0:Math.round(p*(1+EARLY_A*Math.exp(-p/EARLY_P))*(1+LATE_L*(1-Math.exp(-p/LATE_P)))/10)*10;
 const rawCost=(cat,i)=>cat==='stages'?STAGE_COST[i]:i===0&&cat!=='engine'&&cat!=='boost'?0:BASE_COST[cat]*Math.pow(CMULT[cat],i);
-const itemCost=(cat,i)=>early(rawCost(cat,i));
-const upCost=(cat,i,l)=>early(Math.max(25,rawCost(cat,i)||BASE_COST[cat])*.33*Math.pow(1.8,l));   /* Mk I/II/III: each step ~1.8x the last */
+const curveUp=(cat,i,l)=>early(Math.max(25,rawCost(cat,i)||BASE_COST[cat])*.33*Math.pow(1.8,l));   /* Mk I/II/III: each step ~1.8x the last */
+/* Each category is one ladder of purchase steps: tier i, then its Mk I-III. Step n = 4i+l-1 when tier 0 is free (launcher, body, fins), else 4i+l.
+   The first steps use the reference ladders below (Act 1); later steps grow like our own curve from the last ladder price. */
+const LADDER={launcher:[15,45,80,150,400,750,1500,3500,6000,10000],body:[10,30,50,100,175,375,800,2000,4000,6500],fins:[10,30,50,90,175,300,600,1000,2000,4000],
+  engine:[250,50,100,150,2000,300,600,1000,10000,2000,3500,6000],boost:[50,100,150,300,600,1000,2000,3500,6000,10000]};
+const STAGE_PRICE=[0,3000,12000,120000];
+const freeT0=cat=>cat!=='engine'&&cat!=='boost';
+const stepOf=(cat,i,l)=>i*4+l-(freeT0(cat)?1:0);
+const curveStep=(cat,n)=>{const m=n+(freeT0(cat)?1:0),i=Math.floor(m/4),l=m%4;return l===0?early(rawCost(cat,i)):curveUp(cat,i,l-1)};
+function stepPrice(cat,n){const L=LADDER[cat];if(!L)return curveStep(cat,n);if(n<L.length)return L[n];const last=L.length-1;
+  return Math.round(L[last]*curveStep(cat,n)/Math.max(1,curveStep(cat,last))/10)*10}
+const itemCost=(cat,i)=>cat==='stages'?STAGE_PRICE[i]||0:i===0&&freeT0(cat)?0:i<1?stepPrice(cat,stepOf(cat,i,0)):Math.max(stepPrice(cat,stepOf(cat,i,0)),Math.round(itemCost(cat,i-1)*1.3/10)*10);   /* each new part at least 30% dearer */
+const upCost=(cat,i,l)=>stepPrice(cat,stepOf(cat,i,l+1));
 const RESEARCH={aero:{n:'Aerodynamics',d:'-2.5% drag per level',max:10},fuel:{n:'Fuel Tanks',d:'+2.5% fuel per level',max:10},thrust:{n:'Thrust',d:'+2% thrust per level',max:10},hull:{n:'Hull Plating',d:'+1 hull per level',max:8},launch:{n:'Launch Power',d:'+3% launch speed per level',max:10},magnet:{n:'Coin Magnet',d:'Bigger coin pickup radius',max:6},cash:{n:'Sponsorships',d:'+6% cash per level',max:10},boost:{n:'Boost Power',d:'+10% boost kick per level',max:6}};
 const rpCost=(k,l)=>1+l;
 /* gear = {launcher:[i,l], body:[i,l], engine:[i,l]|null, fins:[i,l], boost:[i,l]|null, stages:n} ; rs = research levels */
@@ -81,6 +92,10 @@ function flyStep(S,inp,dt,W,ev){
     if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
   if(S.chuteT>0){S.chuteT-=dt;if(S.vy<-5)ay+=Math.min(60,(-5-S.vy)*3);const gv=S.vx<0?-1:1;if(Math.abs(S.vx)<30)ax+=gv*4}   /* float down at ~5 m/s, gliding forward */
   if(W)for(const j of W.jets)if(S.y>j.y0&&S.y<j.y1)ax+=j.f*rho;
+  if(W&&W.wall&&!S.wallDone&&S.x>=W.wall.x){const wl=W.wall,kmh=Math.hypot(S.vx,S.vy)*3.6;S.wallDone=1;
+    if(S.y>wl.h){S.wallDone=0;if(!S.overT){S.overT=1;ev.push(['wallover'])}}
+    else if(kmh>=wl.v){S.wallBroken=1;S.vx*=.75;S.vy=Math.max(S.vy,4);ev.push(['smash',kmh])}
+    else{S.wallHit=kmh/wl.v;S.x=wl.x-.5;S.vx=-Math.abs(S.vx)*.25;S.vy=Math.max(S.vy,2);ev.push(['wallhit',kmh])}}
   S.vx+=ax*dt;S.vy+=ay*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;
   const rot=K.rot*(rho>.05?1:.6+8*rho);
   if(inp.pitch)S.th+=inp.pitch*rot*dt;else if(sp>6)S.th+=wrap(va-S.th)*Math.min(1,dt*(.4+1.6*rho));
@@ -136,18 +151,20 @@ function makeValley(seed){
   const add=(k,n,x0,x1,ymax,dmg,r)=>{for(let i=0;i<n;i++){const x=x0+R()*(x1-x0),y=8+R()*Math.min(ymax,10+x*.06);obs.push(newObs(k,x,y,dmg,r,R()*7,(R()-.5)*(OSP[k]||2),(R()*5)|0))}};
   add('bird',120,60,30000,250,1,4);add('balloon',60,100,30000,300,0,5);add('kite',40,80,8000,120,1,6);add('paperplane',40,60,20000,200,1,6);
   add('duster',14,300,25000,60,2,9);add('hotair',16,800,30000,400,0,8);add('heli',10,2000,30000,350,2,9);add('blimp',6,4000,30000,500,2,14);
-  return{coins,fuel,obs,jets,valley:1};
+  return{coins:coins.map(c=>(c.v=1,c)),fuel,obs,jets,valley:1};   /* Act 1 coins are worth $1 (the reference game has none) */
 }
 /* Autopilots shared by the hangar estimate and tools/sim.js. 'alt' = straight up (Act 2), 'dist' = long and low (Act 1).
    Returns the pitch input; may fire a boost. */
 const AIM={alt:86*Math.PI/180,dist:40*Math.PI/180};
 function pilot(S,mode){
   const va=Math.atan2(S.vy,S.vx),sp=Math.hypot(S.vx,S.vy),K=S.K,fl=fuelLeft(S)>0;let tg;
-  if(mode==='dist'){tg=fl?.52:va+.14;if(S.y<15&&S.vy<0)tg=Math.max(tg,va+.25);if(S.boosts>0&&!fl&&S.vy<0&&sp<K.v0*.8)useBoost(S)}
+  if(mode==='dist'){tg=fl?.52:va+.14;if(S.y<15&&S.vy<0)tg=Math.max(tg,va+.25);if(S.wallX&&S.x<S.wallX&&S.wallX-S.x<Math.max(120,S.y*3)&&S.y>6){tg=Math.atan2(4-S.y,S.wallX-S.x)}if(S.boosts>0&&!fl&&S.vy<0&&sp<K.v0*.8)useBoost(S)}
   else{tg=fl?88*Math.PI/180:va;if(S.boosts>0&&!fl&&S.vy<25)useBoost(S)}
   return Math.max(-1,Math.min(1,wrap(tg-S.th)*4));
 }
 /* what this gear would do on an ideal empty flight: metres up ('alt') or metres across ('dist') */
+function predictStats(g,rs,mode){const S=newRun(statsOf(g,rs)),ev=[];S.noFall=true;launch(S,AIM[mode]);let n=0;
+  while(!S.end&&n++<40000){ev.length=0;flyStep(S,{pitch:pilot(S,mode)},1/30,null,ev)}return{dist:S.dist,maxAlt:S.maxAlt,maxV:S.maxV,air:S.air}}
 function predictFlight(g,rs,mode){
   const S=newRun(statsOf(g,rs)),ev=[];if(mode==='dist')S.noFall=true;launch(S,AIM[mode]);let n=0;
   while(!S.end&&n++<40000){ev.length=0;flyStep(S,{pitch:pilot(S,mode)},1/30,null,ev)}
@@ -186,9 +203,33 @@ function stepWorld(W,dt){for(const o of W.obs){const m=o.m;if(!m){o.x+=o.sp*dt;c
   else if(m===6){vy=55;if(o.y>o.y0+4000)o.y-=8000}                                         // research rockets launch, loop back far below
   o.vx=vx;o.vy=vy;o.x+=vx*dt;o.y+=vy*dt}}
 const PAYB={alt:.2,dist:.06,spd:.5,time:1},PAY1={alt:.4,dist:1,spd:.3,time:1};
+/* ===== Act 1 economy: Learn to Fly 1's rules, written in our own code (permission: docs/PERMISSIONS.md, sources: docs/ECONOMY_PROVENANCE.md).
+   Our metres and km/h are mapped to the reference units with KD/KA/KV (calibrated with tools/sim.js). ===== */
+const A1={KD:3,KA:.6,KV:.7,SM:[2.5,2,1.5,1.3,1.1],
+  STAGES:[{d:40,a:10,v:45,t:5},{d:200,a:25,v:70,t:8},{d:650,a:45,v:100,t:15},{d:1500,a:100,v:150,t:25},{d:4000,a:225,v:225,t:35}],
+  REWARD:[25,100,500,2000,5000],OPEN:[0,2,6,10,16],FINISH:6000,FIN_M:.75,FINISH_PAY:10000,WALL_V:90};
+const A1G=['d','a','v','t'],A2CUR=8.5;
+/* goal k of stage s as a threshold in OUR units: metres, metres, km/h, seconds */
+/* SM: per-stage difficulty factor (our gear starts relatively stronger, so early goals are raised to spread them out) */
+const A1DMIN=[45,120,0,0,0];   /* the first two landmarks need room beside the launch pad */
+const a1Need=(s,k)=>{const g=A1.STAGES[s],m=A1.SM[s];return k===0?Math.max(A1DMIN[s],m*g.d/A1.KD):m*(k===1?g.a/A1.KA:k===2?g.v/A1.KV:g.t)};
+/* the hay-bale wall: speed needed to smash it drops as earlier hits knock bales loose (knock 0..1, saved between flights) */
+const wallNeed=knock=>A1.WALL_V*(1-.6*Math.min(1,knock||0));
+const wallAfterHit=(knock,frac)=>Math.min(1,(knock||0)+.15+.25*frac);
+const a1Done=G=>G.reduce((n,x)=>n+(x?1:0),0);
+const a1Open=G=>A1.OPEN.filter(o=>a1Done(G)>=o).length;          /* how many stages are open */
+/* goals newly met by a flight (S: maxAlt, dist, maxV, air); G = saved 20 flags. Returns [{s,k,pay}] */
+function a1Check(G,S){const out=[],open=a1Open(G),st=[S.dist,S.maxAlt,S.maxV*3.6,S.air];
+  for(let s=0;s<open;s++)for(let k=0;k<4;k++){const i=s*4+k;if(!G[i]&&st[k]>=a1Need(s,k))out.push({s,k,pay:A1.REWARD[s]})}return out}
+/* the day's pay: (distance pay + height pay) x air-time multiplier; speed only pays through goals */
+function a1Pay(S){const d=S.dist*A1.KD,a=S.maxAlt*A1.KA;let td=1+d/1000;if(td>2)td=2-(d-1000)/1500;if(td<.5)td=.5;const ta=Math.min(2,1+a/50);
+  const D=Math.round(d*.4*td),A=Math.round(a*2*ta),dur=Math.max(10,Math.round(9.5+.6*S.air-.5));return{D,A,mult:dur/10,total:Math.round((D+A)*dur/10)}}
 /* Act 1 air-time bonus: every AIR_S seconds aloft adds +1x of the height+distance pay (long glides pay much more, so income grows steeply) */
 const AIR_S=40,airBonus=t=>Math.max(0,t)/AIR_S;
-function payout(S){const kmh=S.maxV*3.6,c=S.K.cash,PAY=S.act===1?PAY1:PAYB;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c)],['Air time',Math.round(S.air),'s',S.act===1?Math.round((S.maxAlt*PAY.alt+S.dist*PAY.dist)*c*airBonus(S.air)):Math.round(S.air*PAY.time*c)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
+function payout(S){const kmh=S.maxV*3.6,c=S.K.cash,PAY=S.act===1?PAY1:PAYB;
+  if(S.act===1){const p=a1Pay(S),D=Math.round(p.D*c),A=Math.round(p.A*c),T=Math.round((D+A)*p.mult)-D-A;
+    const r=[['Distance',Math.round(S.dist),'m',D],['Max height',Math.round(S.maxAlt),'m',A],['Top speed',Math.round(kmh),'km/h',0],['Air time',Math.round(S.air),'s',T],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
+  const cu=S.cur||1;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c*cu)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c*cu)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c*cu)],['Air time',Math.round(S.air),'s',S.act===1?Math.round((S.maxAlt*PAY.alt+S.dist*PAY.dist)*c*airBonus(S.air)):Math.round(S.air*PAY.time*c*cu)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.3,dist:.15,spd:.3,time:6};
-if(typeof module!=='undefined')module.exports={makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(typeof module!=='undefined')module.exports={wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
