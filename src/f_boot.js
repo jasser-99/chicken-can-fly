@@ -12,6 +12,8 @@ window.__quality=n=>{setQTier(n);save.qTier=qTier};
 window.__dbg=()=>({qTier,coins:S&&S.coins,cam:{...cam},W,H,DPR,screen,aiming,st:S&&S.st,end:S&&S.end,x:S&&S.x,y:S&&S.y,vx:S&&S.vx,vy:S&&S.vy,alt:S&&S.maxAlt,warp,cash:save.cash,day:save.day,chap:save.chap,rp:save.rp,fuel:S&&S.stages,stage:S&&S.stage,boosts:S&&S.boosts});
 window.__give=(c,rp)=>{save.cash+=c;save.rp+=rp||0;persist();if(screen==='hangar')renderHangar()};
 resize();
+/* playtest helper: open the page with #newgame to start a fresh save (browser storage only; never runs inside YouTube) */
+if(!SDK.on&&location.hash==='#newgame'){try{localStorage.removeItem(KEY);history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 SDK.load().then(d=>{const base=newSave();save=Object.assign(base,d||{});for(const k of['own','best','miles','st','tut','rs','ach'])save[k]=Object.assign(base[k]&&typeof base[k]==='object'?JSON.parse(JSON.stringify(newSave()[k])):{},d&&d[k]||{});userMute=!!save.mute;if(save.qTier)setQTier(save.qTier);if(save.chapV!==3){/* v3: Act 1 (distance landmarks) before the sky chapters. Players with progress skip Act 1; sky chapters recounted from their best height */save.chap=(save.st.flights>0?NL+CHAPTERS.filter(c=>c.k==='alt'&&save.best.alt>=c.y).length:0);save.chapV=3}if(save.lastT&&Date.now()-save.lastT>8*3600e3&&save.st.flights>0){save.wb=1;save.wbShown=0}refreshSnd();goTitle();loaded=true});
 requestAnimationFrame(frame);
 }
