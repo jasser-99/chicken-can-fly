@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Scene sheet</title>
+<style>body{margin:0;background:#1d2230;color:#eef;font:13px system-ui,sans-serif;padding:10px}.g{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0}figcaption{padding:4px 2px}canvas{display:block;border-radius:6px}</style></head>
+<body><div class="g" id="g"></div>
+<script src="../src/phys.js"></script><script src="../src/d_draw.js"></script>
+<script>
+/* Art review sheet: the title farm (style reference) next to real flight frames along the Act 1 route.
+   Open in a browser, or screenshot it headless. ?w=405&h=720 sets the frame size (default phone). */
+const q = new URLSearchParams(location.search), FW = +(q.get('w') || 405), FH = +(q.get('h') || 720), DPR = 2;
+const LM = [{ x: 60, n: 'Duck Pond', i: 0 }, { x: 250, n: 'Cornfield', i: 1 }, { x: 650, n: 'Old Windmill', i: 2 }, { x: 1600, n: 'River Crossing', i: 3 }, { x: 3500, n: 'County Fair', i: 4 }];
+ART.setLandmarks(LM);
+const GEAR = { launcher: [1, 2], body: [3, 2], engine: [1, 2], fins: [1, 1], boost: [0, 1], stages: 1 };
+const SCENES = [
+  { cap: 'Title farm (style reference)', title: true },
+  { cap: 'Launch, near the pad', x: 18, y: 14, sp: 60 },
+  { cap: 'Duck Pond', x: 52, y: 16, sp: 70 },
+  { cap: 'Cornfield', x: 238, y: 22, sp: 90 },
+  { cap: 'Open countryside', x: 450, y: 30, sp: 110 },
+  { cap: 'Old Windmill', x: 640, y: 24, sp: 120 },
+  { cap: 'County Fair', x: 3490, y: 20, sp: 110 }
+];
+const g = document.getElementById('g');
+for (const s of SCENES) {
+  const c = document.createElement('canvas'); c.width = FW * DPR; c.height = FH * DPR; c.style.width = FW + 'px'; c.style.height = FH + 'px';
+  const f = document.createElement('figure'); f.appendChild(c); const cap = document.createElement('figcaption'); cap.textContent = s.cap; f.appendChild(cap); g.appendChild(f);
+  const ctx = c.getContext('2d');
+  if (s.title) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ART.drawTitleBg(ctx, FW, FH, 2); continue }
+  const ang = .25, S = newRun(statsOf(GEAR, {})); S.st = 'fly'; S.th = ang; S.vx = Math.cos(ang) * s.sp; S.vy = Math.sin(ang) * s.sp; S.thrusting = true; S.t = 4; S.act = 1;
+  const vh = Math.max(48, Math.min(300, 48 + s.sp * .55)), Wd = { coins: [], fuel: [], obs: [], jets: [], k: 1 };
+  ART.clearFx();
+  for (let i = 0; i <= 60; i++) {   // fly in for a second so the exhaust trail exists
+    const f2 = (i - 60) / 60; S.x = s.x + S.vx * f2; S.y = Math.max(PAD_Y, s.y + S.vy * f2);
+    const cam = { x: S.x + vh * .12, y: S.y + vh * .1, sc: FH / vh };
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (i) ART.updateFx(1 / 60);
+    ART.drawScene(ctx, FW, FH, cam, S, Wd, GEAR, 10 + i / 60, { warp: 1, shake: 0, mode: 'story' });
+  }
+}
+window.done = true;
+</script></body></html>
