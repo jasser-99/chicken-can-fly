@@ -17,22 +17,25 @@ Done and on `main`:
 - Playables compliance: SDK firstFrameReady → gameReady order, global system pause (stops render+audio+gameplay), platform mute respected, saves via SDK, rewarded "double it" + interstitial every 3rd flight after flight 5 (no timers), no external calls, ~0.26 MB single file.
 - Balance: story ≈ **74 flights / ~65 min** for a bot (matches the LtF3 walkthrough: beaten at 1:05:38, Day ~72). Post-game modes extend toward 3–4 h.
 
-Update 2026-12-01 ~11:45 ET: none of the 8 task branches from the original session ever reached GitHub, so a new session (branch `claude/optimistic-davinci-etok4s`, one commit per issue, in merge order) is redoing them:
-| Issue | Status on `claude/optimistic-davinci-etok4s` |
+Update 2026-12-01 (afternoon ET): none of the 8 task branches from the original session ever reached GitHub, so a second session redid all 8 on branch **`claude/optimistic-davinci-etok4s`**, one commit per issue in merge order (all pushed, build + smoke test green on each). **No PR opened yet.**
+| Issue | Commit summary |
 |---|---|
-| #8 sim | done: `node tools/sim.js` → space in 75 flights / ~63 min (hangar-guided bot, 2× FF); cheapest-first bot 81 |
-| #7 assets | done: `assets/` icon + 3 thumbnails, `tools/render_assets.html` + `.py` |
-| #4 music | done: `MUS` in `b_core.js` (farm + layered flight themes) |
-| #6 perf | done: auto quality tiers (`qTier`), `ART.setQuality`, HUD write cache, `tools/perf.html` |
-| #5 obstacles | in progress |
-| #3 daily, #2 cosmetics, #1 special parts | not started |
+| #8 sim | `node tools/sim.js` (15 seeds, hangar-guided bot, 2× FF): space in **~69 flights / ~53 min**, spread 61–85 |
+| #7 assets | `assets/` icon 512 + thumbnails 16:9 / 1:1 / 9:16, rendered by `tools/render_assets.html` + `.py` |
+| #4 music | `MUS` in `b_core.js`: farm theme (title/hangar/results) + flight theme that layers up per sky layer |
+| #6 perf | auto quality tiers (`qTier`, saved): DPR 2 → 1 → `ART.setQuality('low')` → 0.75×; HUD write cache; `tools/perf.html` |
+| #5 obstacles | 9 new kinds (kite, paper plane, crop duster, hot-air balloon, helicopter, blimp, research rocket, dust cloud, station panel), `HB` hitboxes, `newObs()`, collision-course glow, `tools/obstacles.html` |
+| #3 daily | Daily mode: `makeDaily(dateKey)` course, 3 stars, streak (`save.daily`, `dStreak`, `dLast`) |
+| #2 cosmetics | Style tab: 8 hats, 6 trails, 5 paints (`save.cos`), 4 unlocked by achievements |
+| #1 specials | Charge Cannon (power meter), Albatross Wing, Parachute; equip switching (`save.equip`, `save.sp`) |
 
 ## Next steps (priority)
-1. Open a PR from `claude/optimistic-davinci-etok4s` (or split it) once the remaining issues are done; close issues #8/#7/#4/#6 when merged.
-2. QA pass on the merged build at 405×720, 700×700, 1280×720, 780×390; fix regressions.
-3. Re-run `node tools/sim.js` after #1/#5 merge; keep space ≈ 70–75 flights.
-4. Submission prep: Pages link live, assets from #7, final Playables checklist (see AGENTS.md).
-5. Optional: second wave: polish new features, more achievements for them, accessibility, localization.
+1. Ask Jasser whether to open one PR from `claude/optimistic-davinci-etok4s` (or split per issue); close #1–#8 when merged.
+2. Pacing: story is ~69 flights / ~53 min (median of 15 seeds), slightly under the 70–75 / ~60 min target. The seeds are bimodal (61 vs 81), so judge medians over 15 seeds. A small economy nudge would fix it; it was left alone so Jasser can decide.
+3. Real-device check: music levels and mix, the 0.75× quality tier on a budget Android phone, the Charge Cannon timing feel.
+4. Watch item: in an early headless run the saved cosmetics were missing after a reload; it did not reproduce in 10 later runs. If a player reports lost cosmetics/daily progress, look at save timing around reloads.
+5. Submission prep: Pages link live, `assets/` images, final Playables checklist (AGENTS.md).
+6. Optional second wave: localization, accessibility pass, more achievements.
 
 ## Key decisions (don't undo without asking Jasser)
 - Hero is an **original chicken** (not the LtF penguin); no LtF names/assets anywhere.

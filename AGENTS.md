@@ -68,6 +68,13 @@ Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
 Baseline (2026-12-01, `node tools/sim.js`, 15 seeds): space in **~67–69 flights / ~53 min** (median; spread across seeds 61–85, so always compare medians over 15 seeds). Chapters: Treetops 3, Cloud Deck 12, High Sky 18, Thunderhead ~26, Jet Stream ~30, Upper Sky 40, Stratosphere ~53, Mesosphere ~55, Space ~68. A little under the 70–75 target: retune after the special parts (#1) land. The last chapter (Mesosphere → Space) is the longest stretch.
 
+## Feature notes (so you don't break them)
+- **Save fields** (all optional, old saves must keep working): `equip`/`sp` (part equip + special parts), `cos` (cosmetics), `daily`/`dStreak`/`dLast` (Daily), `qTier` (quality tier), `cl`/`pl` (Classic/Payload).
+- **Special parts** live in `SPECIAL` (`phys.js`) at the index just past each slot's ladder (launcher 8, fins 6, boost 5); `statsOf` maps them. Keep the sim's shop on ladder parts only so story pacing stays comparable.
+- **Daily** must stay deterministic per date: no `Math.random` in `makeDaily`, and path spawns are off in Daily mode.
+- **Obstacles**: create with `newObs()`, append new kinds at the end of `makeWorld`, add hitboxes to `HB`, check `tools/obstacles.html`.
+- **Music** (`MUS` in `b_core.js`) is ticked from the frame loop and uses the shared AudioContext, so pause/mute work for free. Don't add timers.
+
 ## Backlog ideas (check GitHub Issues for the live list)
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
 
