@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Balance simulator: a bot plays Story mode with the real physics and economy and reports pacing.
-   Usage: node tools/sim.js [--strategy smart|cheap] [--ff 2|1|4] [--overhead 20] [--seeds 5] [--max 300] [--verbose] [--json]
+   Usage: node tools/sim.js [--strategy smart|cheap] [--ff 2|1|4] [--overhead 20] [--seeds 15] [--max 300] [--verbose] [--json]
    - Physics, parts, costs, research, payouts and milestones come from src/phys.js.
    - Chapters and achievements are read from src/e_game.js, so the report follows the game's real numbers.
    - The bot launches at 86 degrees, holds the nose near vertical while it has fuel, then follows its velocity,
@@ -13,7 +13,7 @@ const P = require('../src/phys.js');
 const ROOT = path.join(__dirname, '..');
 
 /* ---------- options ---------- */
-const argv = process.argv.slice(2), opt = { strategy: 'smart', ff: 2, overhead: 20, seeds: 5, max: 300, verbose: false, json: false };
+const argv = process.argv.slice(2), opt = { strategy: 'smart', ff: 2, overhead: 20, seeds: 15, max: 300, verbose: false, json: false };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i].replace(/^--/, '');
   if (a === 'verbose' || a === 'json') opt[a] = true;
@@ -34,7 +34,8 @@ const CATS = ctx.CATS;
 /* ---------- deterministic Math.random for path spawns ---------- */
 function seeded(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296 } }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const HAZ = (y, R) => y < 900 ? ['bird', 1, 4] : y < 6000 ? ['plane', 2, 9] : y < 13000 ? ['jet', 3, 10] : y < 20000 ? (R() < .5 ? ['wballoon', 1, 6] : ['ufo', 2, 8]) : y < 26000 ? ['meteor', 3, 7] : ['sat', 2, 8];
+const HAZT = vm.runInContext(grab('HAZT'), ctx), HAZSP = vm.runInContext('(' + grab('HAZSP') + ')', ctx);   // in-path hazard table from e_game.js
+const HAZ = (y, R) => { const L = HAZT.find(h => y < h[0])[1]; return L[(R() * L.length) | 0] };
 
 /* ---------- save + shop (mirrors e_game.js) ---------- */
 const newSave = () => ({ cash: 0, rp: 0, day: 1, own: { launcher: [0], body: [0], fins: [0], engine: [], boost: [] }, stages: 1, rs: {}, best: { alt: 0, dist: 0, spd: 0, time: 0 }, miles: { alt: 0, dist: 0, spd: 0, time: 0 }, chap: 0, ach: {}, st: { flights: 0, coins: 0 } });
@@ -87,7 +88,7 @@ function checkAch(s, r) {
 const LAT = 1.5;   // typical on-screen lateral spread factor used by pathSpawns
 function fly(s, R) {
   const K = P.statsOf(gearOf(s), s.rs), S = P.newRun(K), W = P.makeWorld(s.day * 31 + 7); W.k = 1;
-  const run = { stageT: 0, boostsUsed: 0, stagesDropped: 0, fuel: 0, balloons: 0, hitK: {} };
+  const run = { stageT: 0, boostsUsed: 0, stagesDropped: 0, fuel: 0, balloons: 0, hitK: {}, bounces: 0, dust: 0 };
   P.launch(S, 86 * Math.PI / 180);
   const h = 1 / 120, ev = []; let sonic = false, i = 0;
   // collision checks only need nearby objects: rebuild a culled view every 30 ticks (0.25 s). Same results, ~10x faster.
@@ -102,7 +103,7 @@ function fly(s, R) {
           for (let k = 0; k < 5; k++) { const c = { x: sx + ux * k * gap + px * Math.sin(k / 4 * Math.PI) * 4, y: sy + uy * k * gap + py * Math.sin(k / 4 * Math.PI) * 4, v }; W.coins.push(c); V.coins.push(c) } }
         if (S.t >= (run.nFuel || 6) && S.stage < S.stages.length) { run.nFuel = S.t + 10; const ahead = sp * 1.6 + 30, side = (R() < .5 ? -1 : 1) * (30 + R() * 30) * LAT; { const o = { x: S.x + ux * ahead + px * side, y: S.y + uy * ahead + py * side }; W.fuel.push(o); V.fuel.push(o) } }
         if (S.y > 60 && S.y < 26000 && S.t >= (run.nHaz || 4)) { run.nHaz = S.t + 8 + R() * 3; const [k, dmg, r] = HAZ(S.y, R), ahead = sp * 2.3 + 40, side = (R() - .5) * 36 * LAT;
-          const o = { k, x: S.x + ux * ahead + px * side, y: S.y + uy * ahead + py * side, dmg, r, ph: R() * 7, sp: k === 'plane' || k === 'jet' ? (R() < .5 ? -1 : 1) * 20 : 0, c: (R() * 5) | 0 }; W.obs.push(o); V.obs.push(o) }
+          const o = P.newObs(k, S.x + ux * ahead + px * side, S.y + uy * ahead + py * side, dmg, r, R() * 7, HAZSP[k] ? (R() < .5 ? -1 : 1) * HAZSP[k] : 0, (R() * 5) | 0, 1); W.obs.push(o); V.obs.push(o) }
       }
     }
     // pilot: hold ~88 deg while burning, then follow velocity; boost in the perfect window at the apex
@@ -113,7 +114,7 @@ function fly(s, R) {
     ev.length = 0; P.flyStep(S, { pitch: clamp(P.wrap(tg - S.th) * 4, -1, 1) }, h, V, ev); P.stepWorld(W, h); i++;
     const v = Math.hypot(S.vx, S.vy); if (!sonic && v > 343 && P.rhoAt(S.y) > .05) { sonic = true; S.bonus.push(['Sound barrier', 500]) }
     for (const e of ev) {
-      if (e[0] === 'stage') { run.stagesDropped++; run.stageT = S.t } else if (e[0] === 'fuel') run.fuel++; else if (e[0] === 'balloon') run.balloons++; else if (e[0] === 'hit') run.hitK[e[1].k] = 1;
+      if (e[0] === 'stage') { run.stagesDropped++; run.stageT = S.t } else if (e[0] === 'fuel') run.fuel++; else if (e[0] === 'balloon') run.balloons++; else if (e[0] === 'bounce') run.bounces++; else if (e[0] === 'dust') run.dust++; else if (e[0] === 'hit') run.hitK[e[1].k] = 1;
       else if (e[0] === 'loop') S.bonus.push(['Loop', 100]);
     }
   }
@@ -126,7 +127,7 @@ function fly(s, R) {
   const chapters = [];
   while (s.chap < CHAPTERS.length && S.maxAlt >= CHAPTERS[s.chap].y) { const c = CHAPTERS[s.chap]; total += c.cash; rpG += c.rp; chapters.push(c.n); s.chap++ }
   s.st.flights++; s.st.coins += S.coins;
-  const [ac, ar] = checkAch(s, { alt: S.maxAlt, dist: S.dist, spd: S.maxV * 3.6, time: S.air, coins: S.coins, end: S.end, hits: S.hits, hp: S.hp, loops: S.loops, balloons: run.balloons, fuel: run.fuel, stagesDropped: run.stagesDropped, boostsUsed: run.boostsUsed, eng: !!K.nst, hitK: run.hitK });
+  const [ac, ar] = checkAch(s, { alt: S.maxAlt, dist: S.dist, spd: S.maxV * 3.6, time: S.air, coins: S.coins, end: S.end, hits: S.hits, hp: S.hp, loops: S.loops, balloons: run.balloons, fuel: run.fuel, stagesDropped: run.stagesDropped, boostsUsed: run.boostsUsed, eng: !!K.nst, hitK: run.hitK, bounces: run.bounces, dust: run.dust });
   total += ac; rpG += ar;
   if (S.maxAlt >= 10000) rpG += Math.floor(S.maxAlt / 10000);
   s.cash += total; s.rp += rpG; s.day++;
@@ -159,4 +160,6 @@ const sp = rows[rows.length - 1];
 const ok = sp.reached === runs.length && sp.flights >= 70 && sp.flights <= 75;
 const ma = med(runs.map(r => r.air)), mm = med(runs.map(r => r.minutes));
 console.log(`\nWhole story: ${mm.toFixed(0)} min = ${ma.toFixed(0)} min in the air (at ${opt.ff}x) + ${(mm - ma).toFixed(0)} min on the pad, results and hangar`);
+const sf = runs.filter(r => r.done).map(r => r.flights).sort((x, y) => x - y);
+if (sf.length) console.log(`Spread over ${runs.length} seeds: ${sf[0]}-${sf[sf.length - 1]} flights to space (middle half ${sf[sf.length >> 2]}-${sf[(sf.length * 3) >> 2]})`);
 console.log(`Space: ${sp.reached ? `${sp.flights} flights, ${sp.minutes.toFixed(0)} min` : 'not reached'}   target 70-75 flights, ~60 min   ${ok ? 'ON TARGET' : 'OFF TARGET'}`);

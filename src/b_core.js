@@ -58,7 +58,10 @@ const SND={
   land(){noise(.35,300,'lowpass',.4,.4)},
   sonic(){noise(.6,200,'lowpass',.55,.3);tone(70,.5,'sine',.3,.5)},
   mile(){tone(988,.08,'square',.04);tone(1319,.14,'square',.04,0,.08)},
-  loop(){tone(700,.1,'triangle',.06,1.5)}
+  loop(){tone(700,.1,'triangle',.06,1.5)},
+  warn(){if(gate('warn',700)){tone(880,.06,'square',.03);tone(880,.06,'square',.03,0,.1)}},
+  bounce(){tone(260,.25,'sine',.12,2.2);noise(.1,900,'lowpass',.15)},
+  dust(){noise(.9,600,'bandpass',.12,.4);tone(320,.5,'sine',.03,.6)}
 };
 /* ===== music: tiny step sequencer, all synthesized, scheduled ~0.2 s ahead on the audio clock.
    Ticked from the frame loop, so system pause (frame loop stops + AC.suspend) and mute (AC.suspend / live()) silence it at once. */

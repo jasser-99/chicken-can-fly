@@ -25,6 +25,7 @@ python3 build.py --check    # CI: fails if index.html is stale
 pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke.py      # title -> intro -> flight -> results on 9:16, 1:1, 16:9
 ```
+Obstacles: `tools/obstacles.html` draws every obstacle with its physics hitbox (`HB` in `phys.js`); new obstacles are made with `newObs()` and appended at the end of `makeWorld` so existing seeded layouts don't move.
 Store assets: `python3 tools/render_assets.py` re-renders the icon and thumbnails in `assets/` from `tools/render_assets.html`, which stages a flight with the game's own `ART` code (re-run it after art changes). No text or logos in thumbnails.
 Debug hooks in the browser console: `__dbg()` (state, incl. `qTier`), `__give(cash, rp)` (add money/research points), `__quality(0-3)` (force a quality tier).
 Performance: `tools/perf.html` benchmarks `drawScene` at several altitudes (`bench({quality:'low', dpr:1})` in its console; use DevTools CPU throttling). The game auto-steps quality during flight (`f_boot.js`): DPR 2 → DPR 1 → low-quality art (`ART.setQuality`) → 0.75× scale, saved as `save.qTier`. Keep new full-screen passes behind `Q` in `d_draw.js` when they are decorative.
@@ -65,7 +66,7 @@ The bot uses the real physics, costs, payouts, milestones, chapters and achievem
 `--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
 Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
-Baseline (2026-12-01, `node tools/sim.js`): space in **75 flights / ~63 min** (38 min in the air at 2×, 25 min on the pad/results/hangar). Chapters: Treetops 3, Cloud Deck 12, High Sky 18, Thunderhead 26, Jet Stream 30, Upper Sky 42, Stratosphere 52, Mesosphere 54, Space 75. `--strategy cheap`: 81 flights. Note the last chapter (Mesosphere → Space) is the longest stretch (~21 flights).
+Baseline (2026-12-01, `node tools/sim.js`, 15 seeds): space in **~67–69 flights / ~53 min** (median; spread across seeds 61–85, so always compare medians over 15 seeds). Chapters: Treetops 3, Cloud Deck 12, High Sky 18, Thunderhead ~26, Jet Stream ~30, Upper Sky 40, Stratosphere ~53, Mesosphere ~55, Space ~68. A little under the 70–75 target: retune after the special parts (#1) land. The last chapter (Mesosphere → Space) is the longest stretch.
 
 ## Backlog ideas (check GitHub Issues for the live list)
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.

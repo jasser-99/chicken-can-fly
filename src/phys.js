@@ -69,14 +69,23 @@ function flyStep(S,inp,dt,W,ev){
     const near=(o,rx,ry)=>Math.abs(S.x-o.x)<rx&&Math.abs(S.y-o.y)<ry;
     const mg=4*K.mag;for(const c of W.coins)if(!c.got&&near(c,mg,mg)){c.got=1;S.coins+=c.v;ev.push(['coin',c])}
     for(const f of W.fuel)if(!f.got&&near(f,5,5)){f.got=1;if(S.stage<S.stages.length)S.stages[S.stage]=Math.min(K.fuel,S.stages[S.stage]+1.2);else if(K.nb>0)S.boosts++;ev.push(['fuel',f])}
-    if(!W.noObs)for(const o of W.obs)if(!o.got&&near(o,o.r*(W.k||1),o.r*.8*(W.k||1))){o.got=1;
+    if(!W.noObs)for(const o of W.obs){if(o.got)continue;const hb=hbOf(o),k=W.k||1;
+      if(o.k==='dust'){/* drag zone: thick dust slows you while inside, no damage */
+        if(near(o,o.r*hb[0]*k,o.r*hb[1]*k)){const d=Math.max(0,1-1.1*dt);S.vx*=d;S.vy*=d;if(!o.in){o.in=1;ev.push(['dust',o])}}else o.in=0;continue}
+      if(o.k==='hotair'){/* bouncy: pushes you up and aside, stays in the sky */
+        if(near(o,o.r*hb[0]*k,o.r*hb[1]*k)){if(!o.in){o.in=1;S.vy=Math.max(S.vy,0)+14;S.vx+=(S.x<o.x?-1:1)*6;ev.push(['bounce',o])}}else o.in=0;continue}
+      if(!near(o,o.r*hb[0]*k,o.r*hb[1]*k))continue;o.got=1;
       if(o.k==='balloon'){S.vy=Math.max(S.vy,0)+18;ev.push(['balloon',o]);continue}
+
       S.hp-=o.dmg;S.hits++;S.vx*=.96;S.vy*=.96;{const sp2=(.08+(o.ph%1)*.2);S.th+=Math.cos(S.th)<.35&&Math.sin(S.th)>0?-sp2:(o.ph%1<.5?-sp2:sp2)}ev.push(['hit',o]);
       if(S.hp<=0){S.end='boom';ev.push(['boom']);return}}
   }
   if(S.y<=0){S.y=0;S.end=S.x>40?'ground':'pad';ev.push(['land',v2])}
   if(S.t>900)S.end='time';
 }
+/* obstacle hitbox half-extents as multiples of o.r: [x, y]. Default [1, .8]. Keep in sync with the art in d_draw.js (tools/obstacles.html shows both). */
+const HB={blimp:[1.1,.42],rocket:[.34,1],dust:[1.1,.7],panel:[.85,.55],kite:[.7,.8],paperplane:[1,.45],duster:[1,.6],heli:[1,.55],hotair:[.85,1]};
+const hbOf=o=>HB[o.k]||[1,.8];
 /* seeded world: obstacles by layer */
 function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296}}
 function makeWorld(seed){
@@ -85,13 +94,32 @@ function makeWorld(seed){
   for(let i=0;i<520;i++){const y=20+Math.pow(R(),1.35)*38000,x=-200+R()*(400+y*.9),n=4+((R()*4)|0),dx=R()<.5?0:4,dy=dx?2:4.5;
     for(let k=0;k<n;k++)coins.push({x:x+k*dx,y:y+k*dy,v:Math.round(5+y/600)})}
   for(let i=0;i<70;i++){const y=200+Math.pow(R(),1.15)*32000;fuel.push({x:-150+R()*(300+y*.8),y})}
-  const add=(k,n,y0,y1,dmg,r)=>{for(let i=0;i<n;i++){const y=y0+R()*(y1-y0);obs.push({k,x:-200+R()*(400+y*.9),y,dmg,r,ph:R()*7,sp:(R()-.5)*(k==='plane'?60:k==='bird'?6:2),c:(R()*5)|0})}};
+  const add=(k,n,y0,y1,dmg,r)=>{for(let i=0;i<n;i++){const y=y0+R()*(y1-y0);obs.push(newObs(k,-200+R()*(400+y*.9),y,dmg,r,R()*7,(R()-.5)*(OSP[k]||2),(R()*5)|0))}};
   add('bird',80,25,900,1,4);add('balloon',45,40,4000,0,5);add('plane',30,1600,7500,2,9);add('jet',18,6000,13000,3,10);add('wballoon',40,8000,20000,1,6);add('ufo',10,14000,24000,2,8);add('meteor',45,18000,36000,3,7);add('sat',18,26000,40000,2,8);
+  /* added later: appended so the layouts above stay identical for a given seed */
+  add('kite',26,40,700,1,6);add('paperplane',26,30,1200,1,6);add('duster',8,60,500,2,9);
+  add('hotair',10,800,6000,0,8);add('heli',12,1200,6000,2,9);add('blimp',8,1800,9000,2,14);
+  add('rocket',12,12000,30000,3,7);add('dust',14,14000,32000,0,30);add('panel',14,22000,40000,2,10);
   return{coins,fuel,obs,jets};
 }
-function stepWorld(W,dt){for(const o of W.obs){if(o.k==='meteor'){o.x+=o.sp*20*dt;o.y-=30*dt}else o.x+=o.sp*dt}}
+/* horizontal speed spread per kind (m/s, centred on 0) */
+const OSP={plane:60,bird:6,paperplane:28,duster:50,blimp:8,heli:14,panel:6,hotair:3,dust:4,rocket:6};
+/* each kind's motion code (0 = straight drift at o.sp). Moving kinds keep o.vx/o.vy for the collision-course warning (see obsVel). */
+const MOV={meteor:1,kite:2,paperplane:3,hotair:4,heli:5,rocket:6};
+/* every obstacle is made here so they all share one object shape (keeps stepWorld/flyStep fast) */
+const newObs=(k,x,y,dmg,r,ph,sp,c,warn)=>({k,x,y,dmg,r,ph,sp,c,m:MOV[k]||0,t:0,vx:sp,vy:0,y0:y,got:0,in:0,warn:warn|0,dng:0});
+const obsVel=o=>o.m?[o.vx,o.vy]:[o.sp,0];
+function stepWorld(W,dt){for(const o of W.obs){const m=o.m;if(!m){o.x+=o.sp*dt;continue}
+  const t=o.t+=dt;let vx=o.sp,vy=0;
+  if(m===1){vx=o.sp*20;vy=-30}
+  else if(m===2){vx=Math.cos(t*1.3+o.ph)*3;vy=Math.sin(t*2.1+o.ph)*1.5}                   // kite: tugged around on its string
+  else if(m===3){vx=o.sp+(o.sp<0?-6:6);vy=-1.5+Math.sin(t*1.5+o.ph)*4}                    // paper plane: glides down in gentle swoops
+  else if(m===4)vy=1.2;                                                                    // hot-air balloon drifts upward
+  else if(m===5)vy=Math.sin(t*1.2+o.ph)*2.5;                                              // helicopter hovers and bobs
+  else if(m===6){vy=55;if(o.y>o.y0+4000)o.y-=8000}                                         // research rockets launch, loop back far below
+  o.vx=vx;o.vy=vy;o.x+=vx*dt;o.y+=vy*dt}}
 const PAY={alt:.4,dist:.06,spd:.5,time:1};
 function payout(S){const kmh=S.maxV*3.6,c=S.K.cash;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c)],['Air time',Math.round(S.air),'s',Math.round(S.air*PAY.time*c)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.5,dist:.15,spd:1,time:6};
-if(typeof module!=='undefined')module.exports={G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(typeof module!=='undefined')module.exports={HB,hbOf,newObs,obsVel,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};

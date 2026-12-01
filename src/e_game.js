@@ -39,6 +39,9 @@ const ACH=[
  ['meteor','Rock Bottom','Get hit by a meteor',6000,2,r=>r.hitK.meteor],
  ['sat','Space Junk','Clip a satellite',9000,2,r=>r.hitK.sat],
  ['jet','Wingman','Bump into a fighter jet',2500,2,r=>r.hitK.jet],
+ ['kite','Kite Fight','Tangle with a kite',300,1,r=>r.hitK.kite],
+ ['bounce','Bouncy Castle','Bounce off a hot-air balloon',1200,1,r=>r.bounces>=1],
+ ['dust','Dust Bunny','Fly through a cosmic dust cloud',8000,2,r=>r.dust>=1],
  ['tier','Top of the Line','Own a top-tier part',10000,2,()=>CATS.some(c=>(save.own[c]||[]).length>=ITEMS[c].length)],
  ['maxup','Fully Tuned','Fully upgrade a part',300,1,()=>CATS.some(c=>(save.own[c]||[]).some(l=>l>=3))],
  ['st4','Four Stages','Fit 4 rocket stages',20000,3,()=>save.stages>=4],
@@ -207,7 +210,7 @@ function startFlight(){
   K=statsOf(gearOf(),save.rs);if(mode==='payload')K.payload=PL_MASS[plTier];if(mode==='sandbox'&&sbOpt.thr)K.th*=2;
   S=newRun(K);S.mode=mode;if(mode==='classic')S.noFall=true;if(mode==='sandbox'){S.infFuel=sbOpt.inf;S.g=sbOpt.lowg?4.9:G}
   Wd=makeWorld(save.day*31+7);Wd.k=1;Wd.noObs=mode==='sandbox'&&sbOpt.noobs;
-  run={miles:[],ach:[],layers:[],rpGain:0,balloons:0,fuel:0,boostsUsed:0,stagesDropped:0,burned:false,hitK:{}};
+  run={miles:[],ach:[],layers:[],rpGain:0,balloons:0,fuel:0,boostsUsed:0,stagesDropped:0,burned:false,hitK:{},bounces:0,dust:0};
   aiming=true;drag=null;warp=1;shake=0;endT=0;sonicDone=false;skipReq=false;inp={pitch:0,boost:false};
   cam={x:6,y:22,sc:14};try{ART.clearFx()}catch(e){}
   screen='fly';show('hud');MUS.play('flight');MUS.level(0);
@@ -240,6 +243,8 @@ function handleEv(e){
   if(k==='coin'){SND.coin();try{ART.spawnFx('coin',a.x,a.y,{v:a.v})}catch(_){}}
   else if(k==='fuel'){SND.fuel();run.fuel++;try{ART.spawnFx('fuel',a.x,a.y)}catch(_){}toast('Fuel!','fuel')}
   else if(k==='balloon'){SND.balloon();run.balloons++;try{ART.spawnFx('balloon',a.x,a.y)}catch(_){}}
+  else if(k==='bounce'){SND.bounce();run.bounces++;shake=8;try{ART.spawnFx('balloon',S.x,S.y)}catch(_){}toast('Boing!','alt')}
+  else if(k==='dust'){SND.dust();run.dust++;toast('Space dust! It slows you down','wind')}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
@@ -250,8 +255,18 @@ function handleEv(e){
   else if(k==='land'){SND.land();shake=10;try{ART.spawnFx('land',S.x,0)}catch(_){}}
 }
 function banner(t,s){const b=$('banner');b.className=t==='SPACE'?'space':'';b.innerHTML=`<div class="bnIn"><small>NOW ENTERING</small><b>${t}</b><span>${ic('alt')}${s}</span></div>`;b.hidden=false;replay(b,'go');clearTimeout(bannerT);bannerT=setTimeout(()=>{b.hidden=true},2700)}
-const HAZ=y=>y<900?['bird',1,4]:y<6000?['plane',2,9]:y<13000?['jet',3,10]:y<20000?(Math.random()<.5?['wballoon',1,6]:['ufo',2,8]):y<26000?['meteor',3,7]:['sat',2,8];
+/* in-path hazards by altitude: [kind, damage, radius] (only things that hurt; bouncy/zone obstacles live in makeWorld) */
+const HAZT=[[900,[['bird',1,4],['bird',1,4],['kite',1,6],['paperplane',1,6]]],[6000,[['plane',2,9],['plane',2,9],['heli',2,9],['blimp',2,14]]],[13000,[['jet',3,10],['jet',3,10],['blimp',2,14]]],
+  [20000,[['wballoon',1,6],['ufo',2,8],['rocket',3,7]]],[26000,[['meteor',3,7],['meteor',3,7],['rocket',3,7],['panel',2,10]]],[1e9,[['sat',2,8],['panel',2,10]]]];
+const HAZ=y=>{const L=HAZT.find(h=>y<h[0])[1];return L[(Math.random()*L.length)|0]};
+const HAZSP={plane:20,jet:20,heli:6,blimp:4,paperplane:10,panel:3};
 let warnings=[];
+/* collision-course warning: an obstacle glows red when, at current velocities, it will pass through the ship within 1.6 s */
+function courseCheck(){const k=Wd.k||1;let fresh=false;
+  for(const o of Wd.obs){if(o.got||!o.dmg){o.dng=0;continue}const dx=o.x-S.x,dy=o.y-S.y;if(dx>700||dx<-700||dy>700||dy<-700){o.dng=0;continue}
+    const v=obsVel(o),rvx=v[0]-S.vx,rvy=v[1]-S.vy,vv=rvx*rvx+rvy*rvy,tc=clamp(vv>1e-6?-(dx*rvx+dy*rvy)/vv:0,0,1.6),cx2=dx+rvx*tc,cy2=dy+rvy*tc,hb=hbOf(o);
+    const d=Math.abs(cx2)<o.r*hb[0]*k*1.3+1.5&&Math.abs(cy2)<o.r*hb[1]*k*1.3+1.5?1:0;if(d&&!o.dng&&!o.warn)fresh=true;o.dng=d}
+  if(fresh)SND.warn()}
 function pathSpawns(){
   if(S.st!=='fly'||S.end||S.apex)return;const sp=Math.hypot(S.vx,S.vy);if(sp<8)return;
   const ux=S.vx/sp,uy=S.vy/sp,px=-uy,py=ux,vh=H/cam.sc,lat=clamp(vh/110,1,3);
@@ -259,7 +274,7 @@ function pathSpawns(){
     for(let i=0;i<5;i++)Wd.coins.push({x:sx+ux*i*gap+px*Math.sin(i/4*Math.PI)*4,y:sy+uy*i*gap+py*Math.sin(i/4*Math.PI)*4,v})}
   if(S.t>=(run.nFuel||6)&&S.stage<S.stages.length){run.nFuel=S.t+10;const ahead=sp*1.6+30,side=(Math.random()<.5?-1:1)*(30+Math.random()*30)*lat;Wd.fuel.push({x:S.x+ux*ahead+px*side,y:S.y+uy*ahead+py*side})}
   if(S.y>60&&S.y<26000&&S.t>=(run.nHaz||4)&&!(S.mode==='sandbox'&&Wd.noObs)){run.nHaz=S.t+8+Math.random()*3;const [k,dmg,r]=HAZ(S.y),ahead=sp*2.3+40,side=(Math.random()-.5)*36*lat;
-    const o={k,x:S.x+ux*ahead+px*side,y:S.y+uy*ahead+py*side,dmg,r,ph:Math.random()*7,sp:k==='plane'||k==='jet'?(Math.random()<.5?-1:1)*20:0,c:(Math.random()*5)|0,warn:1};Wd.obs.push(o);warnings.push(o)}
+    const o=newObs(k,S.x+ux*ahead+px*side,S.y+uy*ahead+py*side,dmg,r,Math.random()*7,HAZSP[k]?(Math.random()<.5?-1:1)*HAZSP[k]:0,(Math.random()*5)|0,1);Wd.obs.push(o);warnings.push(o)}
 }
 function physTick(dt){
   // dt = real seconds this frame
@@ -317,7 +332,7 @@ function showResults(){
   if(!sb)for(const k in MILES){while(save.miles[k]<MILES[k].length&&st[k]>=MILES[k][save.miles[k]]){const m=MILES[k][save.miles[k]],c=Math.round(m*MILE_PAY[k]);extra.push(['mile',`Milestone: ${fmt(m)} ${k==='alt'||k==='dist'?'m':k==='spd'?'km/h':'s'} ${k==='alt'?'up':k==='dist'?'far':''}`,c,1]);save.miles[k]++}}
   while(!sb&&save.chap<CHAPTERS.length&&S.maxAlt>=CHAPTERS[save.chap].y){const c=CHAPTERS[save.chap];extra.push(['bonus',`Chapter: ${c.n}<br><small style="opacity:.8">${c.f}</small>`,c.cash,c.rp]);save.chap++}
   save.st.flights++;save.st.coins+=S.coins;save.hist=(save.hist||[]).concat(Math.round(S.maxAlt)).slice(-24);
-  const r={alt:S.maxAlt,dist:S.dist,spd:S.maxV*3.6,time:S.air,coins:S.coins,end:S.end,hits:S.hits,hp:S.hp,loops:S.loops,balloons:run.balloons,fuel:run.fuel,stagesDropped:run.stagesDropped,boostsUsed:run.boostsUsed,eng:!!K.nst,hitK:run.hitK};
+  const r={alt:S.maxAlt,dist:S.dist,spd:S.maxV*3.6,time:S.air,coins:S.coins,end:S.end,hits:S.hits,hp:S.hp,loops:S.loops,balloons:run.balloons,fuel:run.fuel,stagesDropped:run.stagesDropped,boostsUsed:run.boostsUsed,eng:!!K.nst,hitK:run.hitK,bounces:run.bounces,dust:run.dust};
   const achs=sb?[]:checkAch(r);
   if(!sb&&S.maxAlt>=10000){const d=Math.floor(S.maxAlt/10000);extra.push(['bonus',`Research data (${fmt(S.maxAlt)} m)`,0,d])}
   let rpG=0;for(const e of extra){total+=e[2];rpG+=e[3]}
@@ -436,7 +451,7 @@ function update(dt){
   if(screen==='fly'&&S&&!paused){
     aimKeys(dt);physTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
     if(S.st==='fly'&&!S.end){const sp=Math.hypot(S.vx,S.vy),rho=rhoAt(S.y);setLoop('wind',Math.min(.22,sp*sp*rho/40000),300+Math.min(1800,sp*4));setLoop('rocket',S.thrusting?.3:0,S.thrusting?380+act('engine')*40:300)}else{setLoop('wind',0);setLoop('rocket',0)}
-    shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud()}
+    shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud();if(S.st==='fly'&&!S.end)courseCheck()}
     Wd.k=ART.objK?ART.objK(700/(H/cam.sc)):1;
   }
 }
