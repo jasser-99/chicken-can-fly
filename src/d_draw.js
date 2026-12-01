@@ -731,6 +731,7 @@ function tinyChick(ctx,x,y,u,t,ph){
    ====================================================================== */
 const PIV=[13.6,9.4,13,8.4,8.2,8.8,8.2,8.6,10.4];
 let CHG=0;   /* Charge Cannon power 0..1 while aiming (setCharge) */
+let PULL=.47;   /* slingshot pull 0..1 while dragging (drawScene o.pull); .47 = resting pull */
 function padG(g,lvl){
   sh(g,'#a9a196',g=>poly(g,[-8.6,0,8.6,0,7.4,-5.2,-7.4,-5.2]));
   clipDo(g,g=>poly(g,[-8.6,0,8.6,0,7.4,-5.2,-7.4,-5.2]),()=>{g.strokeStyle='#857d72';g.lineWidth=LW*.6;g.beginPath();for(let r=0;r<3;r++){const y=-r*1.75;g.moveTo(-9,y);g.lineTo(9,y);for(let x=-9+(r%2)*1.6;x<9;x+=3.2){g.moveTo(x,y);g.lineTo(x,y-1.75)}}g.stroke();fl(g,'rgba(0,0,0,.15)',g=>g.rect(-9,-1.2,18,1.2))});
@@ -813,7 +814,7 @@ const ARMB=[null,[-2,-2,12.5,3.6],[-5,-1.8,17.5,4],[-3.6,-1.8,13,3.6],[-3.4,-2.4
 const BASEB=[[-3.4,-15.6,6.8,10],[-5.8,-15,11.6,9.2],[-6.8,-14,13.6,8.2],[-4,-9.8,8,4],[-7.6,-16,10.6,10.2],[-8.4,-11.4,10,5.6],[-3.8,-9.2,7.6,3.4],[-7.8,-12,10.8,6.2],[-7.4,-12,11.8,6.4]];
 function cradle(i,ang,Lm,Bm){
   const c=Math.cos(ang),s=Math.sin(ang),px=-s,py=c,hh=(Bm||SHIP_M)*13/BL;let d=0,off=0;
-  switch(i){case 0:d=-3.2+Lm/2;break;case 1:d=7.8;off=.9+hh*.8;break;case 2:d=10.8;off=.6+hh;break;case 3:d=8.6-1.6+Lm/2;break;case 4:d=3.7+Lm/2;off=hh+.05;break;case 5:d=10.4-1.6+Lm/2;break;case 6:d=1.6+Lm/2;off=hh-.1;break;default:d=1.2+Lm/2;off=-.35}
+  switch(i){case 0:d=-(1.6+3.4*PULL)+Lm/2;break;case 1:d=7.8;off=.9+hh*.8;break;case 2:d=10.8;off=.6+hh;break;case 3:d=8.6-1.6+Lm/2;break;case 4:d=3.7+Lm/2;off=hh+.05;break;case 5:d=10.4-1.6+Lm/2;break;case 6:d=1.6+Lm/2;off=hh-.1;break;default:d=1.2+Lm/2;off=-.35}
   return[c*d+px*off,PIV[i]+s*d+py*off];
 }
 function armAng(i,ang,loaded){if(loaded)return ang;if(i===1)return Math.max(ang,PI/2+.25);if(i===2)return Math.max(ang,PI/2+.5);return ang}
@@ -824,7 +825,7 @@ function drawLauncher(ctx,i,lvl,X,Y,sc,ang,loaded,t,pass,shipTail){
     const bb=BASEB[i],bs=spr('lb'+i+'_'+lvl,u*DPR,bb[0],bb[1],bb[2],bb[3],(g,b)=>{mLW(g,b);baseG(g,i,lvl)},2400);
     if(i===0){/* slingshot back band */
       const tipL=[X(-2.7),Y(14.9)],tipR=[X(2.7),Y(14.9)],pv=[X(0),Y(PIV[0])];
-      const pp=loaded?[pv[0]-Math.cos(ang)*3.2*u,pv[1]+Math.sin(ang)*3.2*u]:[pv[0],pv[1]+.9*u];
+      const pp=loaded?[pv[0]-Math.cos(ang)*(1.6+3.4*PULL)*u,pv[1]+Math.sin(ang)*(1.6+3.4*PULL)*u]:[pv[0],pv[1]+.9*u];
       const back=Math.cos(ang)>=0?tipL:tipR;
       band(ctx,back,pp,u);blit(ctx,bs,gx,gy,u);ctx._pp=pp;return;
     }
@@ -1214,7 +1215,7 @@ function drawObjects(ctx,Wd,X,Y,x0,x1,y0,y1,sc,t){
   }
 }
 function drawScene(ctx,vw,vh,cam,S,Wd,gear,t,o){
-  o=o||{};FR++;built=0;
+  o=o||{};FR++;built=0;PULL=o.pull!=null?o.pull:.47;
   const tr=ctx.getTransform();DPR=tr.a||1;
   const dt=lastT==null?0:cl(t-lastT,0,.05);lastT=t;FDT=dt;
   const cos=o.cos||NOCOS,sh2=o.shake||0,shx=sh2?(Math.random()-.5)*2*sh2:0,shy=sh2?(Math.random()-.5)*2*sh2:0;
@@ -1282,7 +1283,7 @@ function drawScene(ctx,vw,vh,cam,S,Wd,gear,t,o){
     for(let i=0;i<n;i++){const off=(hs(i,91)-.5)*diag,len=60+hs(i,92)*140,ph=((t*(1.6+hs(i,93))+hs(i,94))%1)*(diag+len)-diag/2-len/2;const mx=vw/2-s*off-c*ph,my=vh/2+c*off-s*ph;
       if(Math.abs(off)<70)continue;ctx.moveTo(mx,my);ctx.lineTo(mx-c*len,my-s*len)}ctx.stroke()}
   /* aim hint */
-  if(o.aiming&&S){const v0=S.K.v0,c=Math.cos(ang),s=Math.sin(ang);const sx0=shx2+c*Lm*.5,sy0=shy2+s*Lm*.5;
+  if(o.aiming&&S){const v0=o.aimV0||S.K.v0,c=Math.cos(ang),s=Math.sin(ang);const sx0=shx2+c*Lm*.5,sy0=shy2+s*Lm*.5;
     for(let i=1;i<=24;i++){const tt=i*.085,wx=sx0+c*v0*tt,wy=sy0+s*v0*tt-4.9*tt*tt;if(wy<0)break;const a=1-i/26;ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(wx),Y(wy),Math.max(2.4,4.6-i*.1),0,TAU);ctx.fill();ctx.stroke()}
     ctx.globalAlpha=1;
     const px=X(0),py=Y(PIV[li]),R=Math.max(34,3.2*sc);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,R,-ang,0);ctx.stroke();

@@ -266,9 +266,9 @@ function startFlight(){
   aiming=true;drag=null;warp=1;shake=0;endT=0;sonicDone=false;skipReq=false;inp={pitch:0,boost:false};
   cam={x:6,y:22,sc:14};try{ART.clearFx()}catch(e){}
   screen='fly';show('hud');MUS.play('flight');MUS.level(0);
-  $('cB').style.display=K.nb||K.chute?'':'none';$('cBl').textContent=K.chute?'CHUTE':'BOOST';$('cB').setAttribute('aria-label',K.chute?'Parachute':'Boost');$('cB').querySelector('use').setAttribute('href',K.chute?'#i-wind':'#i-boost');chg={t:0,c:0};ff=1;ffLabel();
+  $('cB').style.display=K.nb||K.chute?'':'none';$('cBl').textContent=K.chute?'CHUTE':'BOOST';$('cB').setAttribute('aria-label',K.chute?'Parachute':'Boost');$('cB').querySelector('use').setAttribute('href',K.chute?'#i-wind':'#i-boost');chg={t:0,c:0};slingOn=!spOn('launcher')&&act('launcher')===0;lastPull=1;ff=1;ffLabel();
   setCtl(false);buildBars();
-  $('hHint').classList.add('aimh');hint(K.cannon?'Hold and drag to aim: release at the top of the POWER meter':save.tut.aim?'':'Drag back to aim, release to launch');
+  $('hHint').classList.add('aimh');hint(K.cannon?'Hold and drag to aim: release at the top of the POWER meter':slingOn&&!save.tut.pull?'Pull back to aim: pull further for more power, then let go':save.tut.aim?'':'Drag back to aim, release to launch');
 }
 function setCtl(on){$('ctlL').style.visibility=on?'visible':'hidden';$('ctlR').style.visibility=on?'visible':'hidden'}
 function hint(t){const h=$('hHint');h.hidden=!t;h.textContent=t}
@@ -290,10 +290,16 @@ function updBars(){
 function boostFx(){replay($('cB'),'fired')}
 /* Charge Cannon: the power meter swings 0 -> 1 -> 0 every 1.3 s while you hold; release near the top for a PERFECT LAUNCH */
 let chg={t:0,c:0};
+/* Slingshot pull-back power: drag length sets power. Full power at about a quarter of the screen; a short pull gives 50% */
+let slingOn=false,lastPull=1;
+const pullFull=()=>clamp(Math.min(W,H)*.25,90,180);
+function pullOf(){if(!drag)return 1;const d=Math.hypot(drag.x-drag.x0,drag.y-drag.y0);return clamp((d-24)/(pullFull()-24),0,1)}
+const pullMul=p=>.5+.5*p;
 function chargeTick(dt){if(!aiming||!K||!K.cannon){try{ART.setCharge(0)}catch(e){}return}chg.t+=dt;chg.c=.5-.5*Math.cos(chg.t*2*Math.PI/1.3);try{ART.setCharge(chg.c)}catch(e){}}
 function doLaunch(){aiming=false;$('hHint').classList.remove('aimh');
+  if(slingOn){const m=pullMul(lastPull);K.v0*=m;if(lastPull<.995)toast(`Launch power ${Math.round(m*100)}%`,'speed');lastPull=1}
   if(K.cannon){const c=chg.c;K.v0*=chargeMul(c);run.perfL=c>.93;try{ART.setCharge(0)}catch(e){}if(run.perfL){S.bonus.push(['Perfect launch',150]);setTimeout(()=>{toast('PERFECT LAUNCH!','speed');SND.mile()},60)}else toast(`Launch power ${Math.round(chargeMul(c)*100)}%`,'speed')}
-  launch(S,aimAng);save.tut.aim=1;hint('');setCtl(true);SND.launch();shake=8;try{ART.spawnFx('launch',0,8,{ang:aimAng})}catch(e){}
+  launch(S,aimAng);save.tut.aim=1;if(slingOn)save.tut.pull=1;hint('');setCtl(true);SND.launch();shake=8;try{ART.spawnFx('launch',0,8,{ang:aimAng})}catch(e){}
   if(!save.tut.steer){setTimeout(()=>{if(S&&!S.end&&!aiming)hint('Steer with the arrow buttons')},700)}}
 function handleEv(e){
   const [k,a]=e;
@@ -473,7 +479,7 @@ for(const id of['tSnd','hSnd'])$(id).onclick=()=>{unlockAudio();userMute=!userMu
 /* ===================== input ===================== */
 cv.addEventListener('pointerdown',e=>{unlockAudio();if(screen==='fly'&&aiming){chg.t=0;drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;const dx=drag.x0-drag.x,dy=drag.y-drag.y0;if(Math.hypot(dx,dy)>8)aimAng=clamp(Math.atan2(dy,Math.max(1,dx)),12*Math.PI/180,88*Math.PI/180)});
-cv.addEventListener('pointerup',()=>{if(!drag)return;const d=Math.hypot(drag.x-drag.x0,drag.y-drag.y0);drag=null;if(screen==='fly'&&aiming&&d>24)doLaunch()});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const d=Math.hypot(drag.x-drag.x0,drag.y-drag.y0),pl=pullOf();drag=null;if(screen==='fly'&&aiming&&d>24){lastPull=pl;doLaunch()}});
 cv.addEventListener('pointercancel',()=>drag=null);
 function hold(id,on,off){const b=$(id);const dn=e=>{e.preventDefault();unlockAudio();b.classList.add('on');on()},up=e=>{b.classList.remove('on');off()};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)}
 hold('cL',()=>{inp.pitch=1;save.tut.steer=1;hintClear('Steer')},()=>{if(inp.pitch===1)inp.pitch=0});
@@ -489,7 +495,7 @@ let ff=1;function ffLabel(){$('hFF').innerHTML=`<svg viewBox="0 0 24 20"><use hr
 $('hFF').onclick=()=>{SND.click();ff=ff===1?2:ff===2?4:1;ffLabel()};
 addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;unlockAudio();
   if(paused&&(e.code==='Escape'||e.code==='KeyP')){$('pRes').onclick();return}
-  if(screen==='fly'){if(aiming){if(e.code==='Escape'||e.code==='KeyP'){pause();return}if(e.code==='Space'||e.code==='Enter')doLaunch();return}
+  if(screen==='fly'){if(aiming){if(e.code==='Escape'||e.code==='KeyP'){pause();return}if(e.code==='Space'||e.code==='Enter'){lastPull=1;doLaunch()};return}
     if(e.code==='KeyF'){$('hFF').onclick()}if(e.code==='Escape'||e.code==='KeyP')pause()}keyInp()});
 addEventListener('keyup',e=>{keys[e.code]=0;keyInp()});
 function keyInp(){if(screen!=='fly'||aiming)return;const l=keys.ArrowLeft||keys.KeyA,r=keys.ArrowRight||keys.KeyD;if(l||r){save.tut.steer=1;hintClear('Steer')}if(l||r)inp.pitch=l&&!r?1:r&&!l?-1:0;else if(keyMode)inp.pitch=0;keyMode=!!(l||r);
@@ -521,6 +527,7 @@ function update(dt){
   }
 }
 function drawOverlay(t){const vw=W-50;
+  if(aiming&&slingOn&&drag){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,pullOf(),t)}catch(e){}}
   if(aiming&&K&&K.cannon){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,chg.c,t)}catch(e){}}
   if(S.mode==='daily'&&S.daily&&!aiming){const D=S.daily;try{if(!D.got[1])ART.drawGoalLine(cx,vw,H,cam,D.Y,`Daily \u2605 ${fmt(D.Y)} m`,'#8b5cf6');if(!D.got[2]&&S.hits===0)ART.drawGoalLine(cx,vw,H,cam,D.H,`No-hit \u2605 ${fmt(D.H)} m`,'#0ca678')}catch(e){}}
   const nc=CHAPTERS.find(c=>c.y>Math.max(S.maxAlt,save.best.alt));if(nc&&!aiming&&S.mode!=='daily')try{ART.drawGoalLine(cx,vw,H,cam,nc.y,`${nc.n} \u00b7 ${fmt(nc.y)} m`,'#e8590c')}catch(e){}
@@ -531,7 +538,7 @@ function drawOverlay(t){const vw=W-50;
 }
 function draw(t){
   cx.setTransform(DPR,0,0,DPR,0,0);
-  if(screen==='fly'&&S){try{ART.drawScene(cx,W,H,cam,S,Wd,gearOf(),t,{aimAng,aiming,warp,shake,mode,payload:mode==='payload'?plTier:0,cos:cosOf()})}catch(e){console.error(e);cx.fillStyle='#7cc7ff';cx.fillRect(0,0,W,H)}
+  if(screen==='fly'&&S){try{ART.drawScene(cx,W,H,cam,S,Wd,gearOf(),t,{aimAng,aiming,warp,shake,mode,payload:mode==='payload'?plTier:0,cos:cosOf(),pull:slingOn&&aiming&&drag?pullOf():null,aimV0:slingOn&&aiming&&drag?K.v0*pullMul(pullOf()):0})}catch(e){console.error(e);cx.fillStyle='#7cc7ff';cx.fillRect(0,0,W,H)}
     drawOverlay(t)}
   else if(screen!=='hangar'){try{ART.drawTitleBg(cx,W,H,t)}catch(e){cx.fillStyle='#7cc7ff';cx.fillRect(0,0,W,H)}}
 }
