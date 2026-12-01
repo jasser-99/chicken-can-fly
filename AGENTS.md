@@ -51,7 +51,19 @@ Everything shares one scope: don't redeclare top-level names that already exist 
 
 ## Balance
 Target pacing: story (space at 30 km) in about **70–75 flights, around 1 hour**, matching the Learn to Fly 3 full walkthrough (beaten at 1:05:38, Day ~72). Post-game modes (Classic, Payload, Sandbox) extend total playtime toward 3–4 hours.
-`phys.js` exports for Node (`require('./src/phys.js')`), so you can write a bot that buys the cheapest upgrade each flight and flies straight up. Report flights and minutes to each chapter before/after any number change.
+`phys.js` exports for Node (`require('./src/phys.js')`). Report flights and minutes to each chapter before/after any number change, using the simulator:
+
+```
+node tools/sim.js                      # default: hangar-guided bot, 2x fast-forward, 20 s overhead per flight, 5 seeds (~10 s)
+node tools/sim.js --strategy cheap     # pessimistic bound: always buys the cheapest thing it can afford
+node tools/sim.js --ff 1 --verbose     # no fast-forward, print every flight and purchase
+node tools/sim.js --json               # machine-readable report
+```
+The bot uses the real physics, costs, payouts, milestones, chapters and achievements (`CHAPTERS`/`ACH` are read from `e_game.js`), simulates the in-path coin arcs, fuel cans and hazards, fires boosts at the apex, and never steers toward coins (so real players earn a bit more).
+`--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
+Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
+
+Baseline (2026-12-01, `node tools/sim.js`): space in **75 flights / ~63 min** (38 min in the air at 2×, 25 min on the pad/results/hangar). Chapters: Treetops 3, Cloud Deck 12, High Sky 18, Thunderhead 26, Jet Stream 30, Upper Sky 42, Stratosphere 52, Mesosphere 54, Space 75. `--strategy cheap`: 81 flights. Note the last chapter (Mesosphere → Space) is the longest stretch (~21 flights).
 
 ## Backlog ideas (check GitHub Issues for the live list)
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
