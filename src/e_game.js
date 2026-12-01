@@ -67,7 +67,7 @@ function counter(id,v){const el=$(id);if(!el)return;const from=shown[id];shown[i
 /* ===================== screens ===================== */
 function show(id){for(const s of['sTitle','sHangar','hud']){const e=$(s),on=s===id;if(on&&e.hidden){e.hidden=false;replay(e,'scrIn')}else if(!on)e.hidden=true}
   document.body.dataset.scr=id;replay($('wipe'),'go');$('toasts').innerHTML=''}
-function goTitle(){screen='title';show('sTitle');loopsOff();const f=Math.min(1,save.chap/CHAPTERS.length);
+function goTitle(){screen='title';show('sTitle');loopsOff();MUS.play('farm');const f=Math.min(1,save.chap/CHAPTERS.length);
   $('tProg').innerHTML=save.st.flights?`${ic('flag')}<span>Chapter ${Math.min(save.chap+1,CHAPTERS.length)}/${CHAPTERS.length}</span><i class="mini"><u style="width:${(f*100).toFixed(0)}%"></u></i><span>${ic('alt')} ${fmt(save.best.alt)} m</span>`:'';$('tProg').hidden=!save.st.flights}
 let tab='parts',mode='story',plTier=1,sbOpt={inf:false,lowg:false,noobs:false,thr:false};
 const CLASSIC=[5000,15000,40000,80000,150000],PL_MASS=[0,.07,.14,.21,.28],PL_NAME=['','Wooden Crate','Steel Crate','Safe','Grand Piano'];
@@ -88,7 +88,7 @@ function modeDetail(){
   X.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{SND.click();plTier=+b.dataset.p;modeDetail();drawPreview()});
   X.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SND.click();sbOpt[b.dataset.s]=!sbOpt[b.dataset.s];modeDetail()});
   $('bLaunch').innerHTML=`${ic('rocket')}<span>LAUNCH${mode!=='story'?`<small>${MODES[mode].n.toUpperCase()} MODE</small>`:''}</span>`}
-function goHangar(){screen='hangar';show('sHangar');loopsOff();S=null;warnings=[];renderHangar();$('sHangar').scrollTop=0;if(save.wb&&!save.wbShown){save.wbShown=1;toast('Welcome back! Your next flight pays double','coin')}}
+function goHangar(){screen='hangar';show('sHangar');loopsOff();MUS.play('farm');S=null;warnings=[];renderHangar();$('sHangar').scrollTop=0;if(save.wb&&!save.wbShown){save.wbShown=1;toast('Welcome back! Your next flight pays double','coin')}}
 function toast(html,icon='star'){const T=$('toasts');while(T.children.length>=3)T.firstChild.remove();const t=document.createElement('div');t.className='toast';t.innerHTML=`<span class="tic">${ic(icon)}</span><span>${html}</span>`;T.appendChild(t);setTimeout(()=>t.classList.add('out'),2400);setTimeout(()=>t.remove(),2800)}
 function nextChapter(){return CHAPTERS[save.chap]}
 
@@ -210,7 +210,7 @@ function startFlight(){
   run={miles:[],ach:[],layers:[],rpGain:0,balloons:0,fuel:0,boostsUsed:0,stagesDropped:0,burned:false,hitK:{}};
   aiming=true;drag=null;warp=1;shake=0;endT=0;sonicDone=false;skipReq=false;inp={pitch:0,boost:false};
   cam={x:6,y:22,sc:14};try{ART.clearFx()}catch(e){}
-  screen='fly';show('hud');
+  screen='fly';show('hud');MUS.play('flight');MUS.level(0);
   $('cB').style.display=K.nb?'':'none';ff=1;ffLabel();
   setCtl(false);buildBars();
   $('hHint').classList.add('aimh');hint(save.tut.aim?'':'Drag back to aim, release to launch');
@@ -243,7 +243,7 @@ function handleEv(e){
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
-  else if(k==='layer'){const L=LAYERS[a];SND.layer();try{ART.spawnFx('layer',S.x,S.y)}catch(_){}banner(L.n,`${fmt(L.y)} m`)}
+  else if(k==='layer'){const L=LAYERS[a];SND.layer();MUS.level(a);try{ART.spawnFx('layer',S.x,S.y)}catch(_){}banner(L.n,`${fmt(L.y)} m`)}
   else if(k==='space'){SND.space();try{ART.spawnFx('space',S.x,S.y)}catch(_){}}
   else if(k==='loop'){SND.loop();toast('Loop!','loop');S.bonus.push(['Loop',100])}
   else if(k==='apex'){if(S.boosts>0){hint('Tap BOOST for a kick!');setTimeout(()=>hintClear('Tap'),2500)}}
@@ -271,7 +271,7 @@ function physTick(dt){
   for(let i=0;i<n&&!S.end;i++){if(i%30===0)pathSpawns();flightEv.length=0;flyStep(S,ip,h,Wd,flightEv);stepWorld(Wd,h);
     const v=Math.hypot(S.vx,S.vy);if(!sonicDone&&v>343&&rhoAt(S.y)>.05){sonicDone=true;if(S.mode!=='sandbox')S.bonus.push(['Sound barrier',500]);SND.sonic();shake=12;try{ART.spawnFx('sonic',S.x,S.y,{th:Math.atan2(S.vy,S.vx)})}catch(_){}toast('SONIC BOOM!','speed')}
     for(const e of flightEv)if(!(skipReq&&(e[0]==='coin')))handleEv(e)}
-  if(S.end&&!endT){endT=performance.now();loopsOff();setCtl(false);hint('');setTimeout(showResults,S.end==='boom'?1400:1100)}
+  if(S.end&&!endT){endT=performance.now();loopsOff();MUS.play('farm');setCtl(false);hint('');setTimeout(showResults,S.end==='boom'?1400:1100)}
 }
 let lead={x:0,y:0};
 function updateCam(dt){

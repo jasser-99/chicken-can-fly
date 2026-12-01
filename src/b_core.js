@@ -60,6 +60,58 @@ const SND={
   mile(){tone(988,.08,'square',.04);tone(1319,.14,'square',.04,0,.08)},
   loop(){tone(700,.1,'triangle',.06,1.5)}
 };
+/* ===== music: tiny step sequencer, all synthesized, scheduled ~0.2 s ahead on the audio clock.
+   Ticked from the frame loop, so system pause (frame loop stops + AC.suspend) and mute (AC.suspend / live()) silence it at once. */
+const MUS=(()=>{
+  const NN={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+  const hz=m=>440*Math.pow(2,(m-69)/12),mid=s=>{const m=/^([A-G]#?)(\d)$/.exec(s);return m?NN[m[1]]+12*(+m[2]+1):null};
+  const mel=a=>a.map(b=>b.split(' ').map(s=>s==='.'?null:mid(s)));
+  /* chords: [root midi, third, fifth] ; melodies: 8 eighth-note slots per bar */
+  const SONGS={
+    farm:{bpm:100,swing:.16,ch:[[43,47,50],[48,52,55],[50,54,57],[43,47,50],[40,43,47],[48,52,55],[50,54,57],[43,47,50]],
+      mel:mel(['B4 . D5 . G5 . D5 B4','C5 . E5 . G5 . E5 C5','A4 . D5 . F#5 . E5 D5','B4 D5 B4 G4 . . . .','E5 . G5 . B5 . G5 E5','E5 . C5 . G4 . A4 B4','C5 . A4 . D5 . F#5 .','G5 . D5 . G4 . . .'])},
+    flight:{bpm:126,swing:0,ch:[[45,48,52],[41,45,48],[48,52,55],[43,47,50],[45,48,52],[41,45,48],[43,47,50],[40,44,47]],
+      mel:mel(['A4 . C5 E5 . D5 C5 .','A4 . C5 F5 . E5 C5 .','G4 . C5 E5 . G5 E5 .','D5 . B4 G4 . B4 D5 .','E5 . A5 . G5 E5 D5 .','C5 . F5 . E5 C5 A4 .','B4 . D5 . G5 . F5 .','E5 . G#5 . B5 . . .'])}
+  };
+  let bus=null,lp=null,want=null,cur=null,sw=0,step=0,nt=0,lvl=0;
+  function v(f,t,d,type,vol,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.setTargetAtTime(0,t+d*.6,d*.25);o.connect(g).connect(dest||bus);o.start(t);o.stop(t+d*2+.05)}
+  function drum(k,t,vol){if(k==='kick'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g).connect(bus);o.start(t);o.stop(t+.2);return}
+    const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),d=k==='hat'?.04:.12;s.buffer=noiseBuf;f.type=k==='hat'?'highpass':'bandpass';f.frequency.value=k==='hat'?7000:1800;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f).connect(g).connect(bus);s.start(t,Math.random()*1.5);s.stop(t+d+.02)}
+  function play(S,st,t,sd){
+    const bar=(st>>4)%S.ch.length,s=st&15,c=S.ch[bar],m=S.mel[bar][s>>1],on8=!(s&1);
+    if(cur==='farm'){
+      if(s%4===0)v(hz(s%8===0?c[0]:c[2]),t,sd*3,'triangle',.11);                       // oom-pah bass
+      if(s%4===2)for(const n of c)v(hz(n+12),t,sd*1.2,'square',.012,lp);              // off-beat strum
+      if(on8)drum('hat',t,s%4===2?.035:.018);if(s===0||s===8)drum('kick',t,.12);
+      if(m&&on8&&(st>>7)%2===1)v(hz(m),t,sd*1.8,'triangle',.05);                      // tune every other pass
+      else if(m&&on8&&s%4===0)v(hz(m),t,sd*1.5,'sine',.03);
+    }else{
+      v(hz(c[0]-12+(s%4===2?12:0)),t,sd*.9,'square',.035,lp);                           // driving 16th bass
+      if(on8)drum('hat',t,s%4===2?.04:.02);
+      if(lvl>=1){if(s%4===0)drum('kick',t,.16);if(s===4||s===12)drum('snare',t,.07)}
+      if(lvl>=3)v(hz(c[[0,1,2,1][s%4]]+24),t,sd*.8,'square',.014,lp);                  // arpeggio
+      if(lvl>=5&&m&&on8)v(hz(m),t,sd*2.2,'triangle',.055);                              // lead
+      if(lvl>=7&&m&&on8)v(hz(m+12),t,sd*1.2,'sine',.02);                                // sparkle
+    }
+  }
+  return{
+    play(n){if(want!==n){want=n;sw=1;if(bus&&AC)bus.gain.setTargetAtTime(0,AC.currentTime,.05)}},
+    level(n){lvl=n},
+    stop(){this.play(null)},
+    tick(){
+      if(!AC||!noiseBuf||!live())return;
+      if(!bus){lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;bus=AC.createGain();bus.gain.value=0;lp.connect(bus);bus.connect(AC.destination)}
+      const ct=AC.currentTime;
+      if(sw){if(bus.gain.value>.02)return;sw=0;cur=want;step=0;nt=ct+.06;if(cur)bus.gain.setTargetAtTime(.5,ct,.15)}
+      if(!cur)return;
+      const S=SONGS[cur],sd=60/(S.bpm+(cur==='flight'?Math.max(0,lvl-5)*4:0))/4;
+      if(nt<ct-.1)nt=ct+.03;                                                             // after a stall: skip ahead, never burst
+      while(nt<ct+.2){play(S,step,nt+((step&2)&&S.swing?sd*S.swing:0),sd);nt+=sd;step++}
+    }
+  };
+})();
 function sndIcon(){return muted()?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'}
 function refreshSnd(){for(const id of['tSnd','hSnd'])$(id).innerHTML=sndIcon()}
 SDK.onAudio(on=>{ytAudio=on;if(AC){if(muted())AC.suspend();else AC.resume()}refreshSnd()});
