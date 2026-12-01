@@ -347,7 +347,7 @@ function handleEv(e){
   else if(k==='smash'){try{ART.setWall({knock:1,broken:true})}catch(_){}SND.boom();shake=30;try{ART.spawnFx('boom',S.x,S.y);ART.spawnFx('balloon',S.x,S.y+4)}catch(_){}banner('SMASH!','The hay-bale wall is down!')}
   else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fS(wallNeed(save.wallKnock))} to smash it`,'speed')}
   else if(k==='wallover'){toast('Fly INTO the wall to smash it!','flag')}
-  else if(k==='skip'){SND.bounce();shake=6;run.skips=(run.skips||0)+1;try{ART.spawnFx('land',S.x,0)}catch(_){}if(run.skips===1)toast('Skip! Land fast and level to bounce on','alt')}
+  else if(k==='skip'){SND.bounce();shake=6;if(!window.__flat)punch=.12;run.skips=(run.skips||0)+1;try{ART.spawnFx('land',S.x,0)}catch(_){}if(run.skips===1)toast('Skip! Land fast and level to bounce on','alt')}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
@@ -402,15 +402,15 @@ function physTick(dt){
     for(const e of flightEv)if(!(skipReq&&(e[0]==='coin')))handleEv(e)}
   if(S.end&&!endT){endT=performance.now();loopsOff();MUS.play('farm');setCtl(false);hint('');setTimeout(showResults,S.end==='boom'?1400:1100)}
 }
-let lead={x:0,y:0};
+let lead={x:0,y:0},punch=0;
 function updateCam(dt){
   let tx,ty,vh;
   if(aiming){vh=46;const sc=H/vh;tx=Math.max(2,(W*.5-Math.min(W*.32,220))/sc);ty=24;lead.x=lead.y=0}
-  else{const sp=Math.hypot(S.vx,S.vy);vh=clamp(48+sp*.55,48,300);const amt=Math.min(.28,sp/700)*vh,d=sp>1?1/sp:0,k=Math.min(1,dt*3);
-    lead.x+=(S.vx*d*amt-lead.x)*k;lead.y+=(S.vy*d*amt-lead.y)*k;tx=S.x+lead.x;ty=S.y+lead.y;if(S.y<vh*.42)ty=Math.max(ty,vh*.42-6)}
+  else{const sp=Math.hypot(S.vx,S.vy);vh=clamp(48+sp*(window.__flat||S.act!==1?.55:.32),48,300);const amt=Math.min(.28,sp/700)*vh,d=sp>1?1/sp:0,k=Math.min(1,dt*3);
+    lead.x+=(S.vx*d*amt-lead.x)*k;lead.y+=(S.vy*d*amt-lead.y)*k;tx=S.x+lead.x;ty=S.y+lead.y;if(!window.__flat&&S.act===1)ty-=vh*(W<H?.12:.2)*clamp(1-S.y/(vh*1.4),0,1);const fl=window.__flat||S.act!==1?.42:.32;if(S.y<vh*fl)ty=Math.max(ty,vh*fl-6)}
   const sc=H/vh;
   if(aiming){const k=Math.min(1,dt*4);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}else{cam.x=tx;cam.y=ty}
-  cam.sc+=(sc-cam.sc)*Math.min(1,dt*2.5);
+  cam.sc+=(sc*(1+punch)-cam.sc)*Math.min(1,dt*(punch>.01?6:2.5));punch*=Math.pow(.05,dt);
 }
 /* HUD writes go through these: cached element lookups, DOM touched only when the value changes */
 const HE={},he=id=>HE[id]||(HE[id]=$(id));
@@ -543,7 +543,7 @@ $('cB').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();doBo
 function hintClear(p){if($('hHint').textContent.startsWith(p))hint('')}
 function doBoost(){if(!S||S.end||aiming||S.st!=='fly')return;
   if(S.K.chute){if(deployChute(S)){run.chute=1;boostFx();SND.balloon();toast('Parachute open!','wind');hintClear('Tap')}return}
- const perfect=S.boosts>0&&(Math.abs(S.vy)<6||(run.stageT&&S.t-run.stageT<.4&&S.stage<=S.stages.length));const bp=S.K.bp;if(perfect)S.K.bp*=1.3;const ok=useBoost(S);S.K.bp=bp;
+ const perfect=S.boosts>0&&(Math.abs(S.vy)<6||(run.stageT&&S.t-run.stageT<.4&&S.stage<=S.stages.length));const bp=S.K.bp;if(perfect)S.K.bp*=1.3;const ok=useBoost(S);S.K.bp=bp;if(ok&&!window.__flat)punch=.1;
   if(ok&&perfect){const c=Math.round((40+S.y*.02)*S.cur);S.bonus.push(['Perfect boost',c]);toast(`PERFECT BOOST! +$${fmt(c)}`,'boost');SND.mile()}
   if(ok){boostFx();run.boostsUsed++;SND.boost();shake=10;try{ART.spawnFx('boost',S.x,S.y,{th:S.th})}catch(_){}}}
 let ff=1;function ffLabel(){$('hFF').innerHTML=`<svg viewBox="0 0 24 20"><use href="#i-ff"/></svg>${ff}×`;$('hFF').classList.toggle('on',ff>1)}ffLabel();

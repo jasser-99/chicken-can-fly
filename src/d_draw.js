@@ -1094,8 +1094,40 @@ function drawParallax(ctx,vw,vh,cam,cx,cy,t){
       for(let c=Math.floor(X0b/cs);c<=X1b/cs;c++){const h=hs(c,k,17),col=h<.3?'#a5d98a':h<.5?'#e6dca0':h<.7?'#94cf7e':h<.85?'#b8e29a':'#d3c79c';ctx.fillStyle=col;const x0=cx+(c*cs-cam.x*pa)*psk,x1=cx+((c+1)*cs-cam.x*pa)*psk;ctx.fillRect(x0,ya,x1-x0+1,yb-ya+1)}
       ctx.fillStyle='rgba(60,120,40,.18)';ctx.fillRect(0,ya,vw,1.5)}}
 }
+/* ---- depth ground (prototype, on unless #flat): the field below the flight line is a plane seen in perspective.
+   A point x metres along, v px below the flight line, sits at screen x = cx + (x - cam.x) * sc * m, with m = 1 + v/P,
+   so crop rows fan out toward the camera and nearer things sweep past faster. Gameplay stays 2D on the flight line. ---- */
+let DEPTH=1;
+function drawGroundDepth(ctx,vw,vh,cam,X,Y,t){
+  const sc=cam.sc,gy=Y(0),H=vh-gy+12;if(H<=0)return;
+  const P=cl(sc*10,70,170),mB=1+H/P,cx=X(cam.x),SX=(x,m)=>cx+(x-cam.x)*sc*m,yOf=m=>gy+(m-1)*P;
+  const xa=cam.x-(vw/2+30)/sc,xb=cam.x+(vw/2+30)/sc,B=3;
+  /* crop strips running toward the camera; a field is 6 strips of one crop */
+  const CR=[['#5cb847','#67c44f'],['#e3bd4a','#efcd63'],['#4aa842','#3f9a3a'],['#8fd25e','#9ddc6a']];
+  for(let n=Math.floor(xa/B);n<=xb/B;n++){const f=Math.floor(n/6),h=hs(f,91),c=CR[h<.4?0:h<.62?1:h<.82?2:3][n&1];
+    const a=n*B,b=a+B;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(SX(a,1),gy);ctx.lineTo(SX(b,1)+.6,gy);ctx.lineTo(SX(b,mB)+.6,gy+H);ctx.lineTo(SX(a,mB),gy+H);ctx.closePath();ctx.fill()}
+  /* field edges */
+  ctx.strokeStyle='rgba(40,70,30,.35)';ctx.lineWidth=1.5;ctx.beginPath();
+  for(let f=Math.floor(xa/(B*6));f<=xb/(B*6);f++){const a=f*B*6;ctx.moveTo(SX(a,1),gy);ctx.lineTo(SX(a,mB),gy+H)}ctx.stroke();
+  /* soft shade toward the horizon line so the far edge recedes */
+  const g=ctx.createLinearGradient(0,gy,0,gy+Math.min(H,P*1.2));g.addColorStop(0,'rgba(255,255,230,.35)');g.addColorStop(1,'rgba(255,255,230,0)');ctx.fillStyle=g;ctx.fillRect(-10,gy,vw+20,Math.min(H,P*1.2));
+  /* rows of things at set depths: flowers, a fence, tall grass in front */
+  const row=(m,step,seed,fn)=>{const y=yOf(m);if(y>vh+40)return;const w=(vw/2+40)/(sc*m);for(let k=Math.floor((cam.x-w)/step);k<=(cam.x+w)/step;k++){const h=hs(k,seed);fn(SX(k*step+h*step*.7,m),y,h,k)}};
+  const nf=Q?7:4;
+  for(let r=0;r<nf;r++){const m=1+(r+.5)/nf*Math.min(mB-1,3.2),fr=Math.max(1.4,Math.min(7,sc*.22*m));
+    row(m,2.4,121+r,(x,y,h)=>{if(h<.45||x<-10||x>vw+10)return;ctx.fillStyle=h<.7?'#ff8fb0':h<.86?'#fff6d8':'#ffffff';ctx.beginPath();ctx.arc(x,y,fr,0,TAU);ctx.fill();ctx.fillStyle='#ffcf33';ctx.beginPath();ctx.arc(x,y,fr*.42,0,TAU);ctx.fill()})}
+  {const m=1.45,y=yOf(m),u=sc*m;if(y<vh+20){const hgt=1.1*u,w=(vw/2+40)/(sc*m);
+    ctx.fillStyle='#c98f55';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,u*.06);
+    const k0=Math.floor((cam.x-w)/4),k1=(cam.x+w)/4;ctx.beginPath();ctx.rect(SX(k0*4,m),y-hgt*.78,SX(k1*4+4,m)-SX(k0*4,m),hgt*.12);ctx.rect(SX(k0*4,m),y-hgt*.42,SX(k1*4+4,m)-SX(k0*4,m),hgt*.12);ctx.fill();ctx.stroke();
+    for(let k=k0;k<=k1;k++){const x=SX(k*4,m);ctx.beginPath();ctx.rect(x-u*.09,y-hgt,u*.18,hgt);ctx.fill();ctx.stroke()}}}
+  if(Q){const m=Math.max(1.2,mB-.35),u=sc*m;row(m,1.6,131,(x,y,h)=>{if(h<.35)return;const b=(.5+h*.6)*u;ctx.fillStyle=h<.6?'#3f9a3a':'#4fa93c';ctx.beginPath();ctx.moveTo(x-b*.5,y+4);ctx.lineTo(x-b*.2,y-b);ctx.lineTo(x,y+4);ctx.lineTo(x+b*.25,y-b*.85);ctx.lineTo(x+b*.5,y+4);ctx.fill()})}
+  /* grass edge on the flight line */
+  const gh=Math.max(1.4*sc,9);ctx.fillStyle='#6fd152';ctx.fillRect(-10,gy,vw+20,Math.max(3,gh*.35));ctx.fillStyle='#9be872';ctx.fillRect(-10,gy,vw+20,Math.max(1.5,gh*.12));
+  ctx.fillStyle=INK;ctx.fillRect(-10,gy-1,vw+20,2.2);
+}
 function drawGround(ctx,vw,vh,cam,X,Y,x0,x1,t){
   const sc=cam.sc,gy=Y(0);if(gy>vh+20)return false;
+  if(DEPTH){drawGroundDepth(ctx,vw,vh,cam,X,Y,t);if(sc>3.5){ctx.fillStyle='#4fa93c';ctx.beginPath();for(let c=Math.floor(x0/2.4);c<=x1/2.4;c++){if(hs(c,31)<.45)continue;const x=X(c*2.4+hs(c,32)*1.6),h=Math.max(4,.7*sc);ctx.moveTo(x-h*.5,gy+1);ctx.lineTo(x-h*.25,gy-h);ctx.lineTo(x,gy+1);ctx.lineTo(x+h*.3,gy-h*.8);ctx.lineTo(x+h*.5,gy+1)}ctx.fill()}return true}
   const gh=Math.max(1.4*sc,9);
   /* meadow, like the title farm: bright grass edge, deeper greens below, scattered flowers */
   ctx.fillStyle='#4f9e3e';ctx.fillRect(-10,gy,vw+20,vh-gy+10);
@@ -1556,6 +1588,6 @@ function drawCosIcon(g,kind,id,size,t){g.save();g.lineJoin='round';g.lineCap='ro
       case 5:g.globalAlpha=.85;g.fillStyle=c;g.beginPath();g.arc(q[0],q[1],4,0,TAU);g.fill();g.globalAlpha=1;break;
       case 6:g.globalAlpha=.3+i*.08;g.fillStyle=i>6?'#ffffff':'#7fdcff';g.beginPath();g.arc(q[0],q[1],1.5+i*.4,0,TAU);g.fill();g.globalAlpha=1;break}})}
   g.restore()}
-return{setWall:w=>{WALL=w},setLandmarks:a=>{LMK=a},drawGoalX,setCharge:c=>{CHG=c},drawCharge,setQuality,drawCosIcon,drawGoalLine,drawWarning,drawScene,spawnFx,updateFx,clearFx,drawShip,drawPartIcon,drawTitleBg,objK,
+return{setDepth:d=>{DEPTH=d?1:0},setWall:w=>{WALL=w},setLandmarks:a=>{LMK=a},drawGoalX,setCharge:c=>{CHG=c},drawCharge,setQuality,drawCosIcon,drawGoalLine,drawWarning,drawScene,spawnFx,updateFx,clearFx,drawShip,drawPartIcon,drawTitleBg,objK,
   /* extras */cradle:(gear,ang,sc)=>{const i=gear.launcher?gear.launcher[0]:0,Lm=shipPx(gear,sc||14)/(sc||14);return cradle(i,ang,Lm,Lm*BL/lay(gear).len)},shipPx,fitPx};
 })();
