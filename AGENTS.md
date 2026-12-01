@@ -26,7 +26,8 @@ pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke.py      # title -> intro -> flight -> results on 9:16, 1:1, 16:9
 ```
 Store assets: `python3 tools/render_assets.py` re-renders the icon and thumbnails in `assets/` from `tools/render_assets.html`, which stages a flight with the game's own `ART` code (re-run it after art changes). No text or logos in thumbnails.
-Debug hooks in the browser console: `__dbg()` (state), `__give(cash, rp)` (add money/research points).
+Debug hooks in the browser console: `__dbg()` (state, incl. `qTier`), `__give(cash, rp)` (add money/research points), `__quality(0-3)` (force a quality tier).
+Performance: `tools/perf.html` benchmarks `drawScene` at several altitudes (`bench({quality:'low', dpr:1})` in its console; use DevTools CPU throttling). The game auto-steps quality during flight (`f_boot.js`): DPR 2 → DPR 1 → low-quality art (`ART.setQuality`) → 0.75× scale, saved as `save.qTier`. Keep new full-screen passes behind `Q` in `d_draw.js` when they are decorative.
 
 ## Code map (`src/`, concatenated in this order inside one `<script>{ ... }</script>` block)
 | File | Owns | Notes |

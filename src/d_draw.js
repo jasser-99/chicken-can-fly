@@ -849,13 +849,23 @@ function drawFx(ctx,X,Y,sc){
 let NOPAD=false,FDT=0;
 const DASH=[7,6],NODASH=[];
 let lastT=null,emitAcc=0,dmgAcc=0,flipSt=false;
-let skyC=null,skyK='';
+let skyC=null,skyK='',Q=1;   /* Q: 1 = high quality, 0 = low (budget phones) */
+function setQuality(q){Q=q==='low'?0:1;skyK=''}
 function skyFill(g,vw,vh,cy,title){const [top,bot]=skyAt(cy);const gr=g.createLinearGradient(0,0,0,vh);
   if(title){gr.addColorStop(0,'#2f6fd0');gr.addColorStop(.38,'#79b9ef');gr.addColorStop(.62,'#ffd6a0');gr.addColorStop(.8,'#ffb877');gr.addColorStop(1,'#ff9f6a')}
   else{const w=sat(1-cy/2600);gr.addColorStop(0,rgb(top));gr.addColorStop(.55,rgb(mixa(top,bot,.62)));gr.addColorStop(1,rgb(mixa(bot,WARM,w*.7)))}
   g.fillStyle=gr;g.fillRect(0,0,vw,vh)}
 function sunPos(vw,vh,cy,title){return[vw*(title?.74:.82),vh*(title?(vw<vh?.4:.46):.17),Math.min(vw,vh)*(title?.7:.5)*(1+sat((cy-15000)/15000)*.2)]}
 function drawSky(ctx,vw,vh,cy,camx,t,title){
+  if(!Q&&!title){/* low quality: one half-res cache holds gradient, stars and milky way; no god rays, no twinkles. Rebuilt per 40 m low down, per 300 m higher up */
+    const sa=sat((cy-9000)/7000),cb=cy<3200?Math.round(cy/40)*40:Math.round(cy/300)*300,xb=Math.round(camx/2000)*2000,key='L'+cb+'|'+(sa>0?xb:0)+'|'+vw+'|'+vh+'|'+DPR;
+    if(key!==skyK||!skyC){skyK=key;const q=DPR*.5;if(!skyC)skyC=mk(1,1);skyC.width=Math.ceil(vw*q);skyC.height=Math.ceil(vh*q);const g=skyC.getContext('2d');g.setTransform(q,0,0,q,0,0);
+      skyFill(g,vw,vh,cb,false);
+      if(sa>0){const tile=getStarTile(),S=384,ox=-((xb*.01)%S+S)%S,oy=((cb*.004)%S+S)%S-S;g.globalAlpha=sa;for(let x=ox;x<vw;x+=S)for(let y=oy;y<vh;y+=S)g.drawImage(tile,x,y,S,S);
+        const mw=sat((cb-20000)/6000)*sa;if(mw>0){g.globalAlpha=mw;g.drawImage(milky(vw,vh),0,0,vw,vh)}g.globalAlpha=1}}
+    ctx.drawImage(skyC,0,0,vw,vh);
+    const [sx,sy,sz]=sunPos(vw,vh,cy,false);blit(ctx,sunSpr(),sx,sy,sz/240);return;
+  }
   const ra=title?.55:sat(1-cy/3200)*.4;
   if(ra>.01){/* low altitude: sky gradient + god rays baked into a half-res cache (rebuilt per 40 m) */
     const key=(title?'T':Math.round(cy/40))+'|'+vw+'|'+vh+'|'+DPR;
@@ -1079,7 +1089,7 @@ function drawScene(ctx,vw,vh,cam,S,Wd,gear,t,o){
   const shipOn=S&&!(S.end==='boom');
   const cth=Math.cos(th),sth=Math.sin(th);
   if(S&&S.thrusting&&dt>0&&gear.engine){const e=gear.engine[0],nzo=lw2(L.noz-L.mid,-L.midY),nx=S.x+nzo[0],ny=S.y+nzo[1];
-    emitAcc+=dt*(e>=5?28:40);while(emitAcc>=1){emitAcc--;const j=Math.random();
+    emitAcc+=dt*(e>=5?28:40)*(Q?1:.5);while(emitAcc>=1){emitAcc--;const j=Math.random();
       const bx=nx-S.vx*dt*j,by=ny-S.vy*dt*j,ev=-12-Math.random()*10;
       if(e>=5){const p=add(K_FIRE,bx,by,cth*ev+S.vx*.2,sth*ev+S.vy*.2,.45,.8,2.4,7,e===5?3:e===6?4:5);p.dr=2;p.g=0;const q=add(K_PUFF,bx,by,cth*ev*.6+S.vx*.1+2,sth*ev*.6+S.vy*.1,1.4,.8,3.5,6,6);q.dr=1.4;q.al=.35*sat(rho*2+.1);q.g=-1}
       else{const thin=sat(rho*1.3+.15);const p=add(K_PUFF,bx,by,cth*ev+S.vx*.12+rnd(-2,2)+2.5,sth*ev+S.vy*.12+rnd(-2,2),(e===0?1.1:2.2)*(.45+thin*.55),1,e===0?3:5.5,7,e===0?0:e===1?1:0);p.dr=1.6;p.al=(.45+.45*thin);p.g=-1.4;if(e>0&&Math.random()<.35){const q=add(K_PUFF,bx,by,cth*ev*1.4+S.vx*.3,sth*ev*1.4+S.vy*.3,.22,.8,1.8,6,Math.random()<.5?4:5);q.al=.9}
@@ -1118,12 +1128,12 @@ function drawScene(ctx,vw,vh,cam,S,Wd,gear,t,o){
     const deg=Math.round(ang*180/PI)+'\u00b0';ctx.font='900 20px "Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif';const tw=ctx.measureText(deg).width,fx2=Math.max(10,Math.min(X(-9.4),px-R-12)-tw-8),fy2=Y(PIV[li]+1.5);
     ctx.fillStyle=INK;ctx.beginPath();rr(ctx,fx2-8,fy2-15,tw+16,30,10);ctx.fill();ctx.fillStyle='#ffcf33';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(deg,fx2,fy2+1)}
   /* speed vignette */
-  if(S&&!aiming&&sp>160){const a=sat((sp-160)/520)*.55,vg=vignette(vw,vh),kx=vg.width/vw,ky=vg.height/vh,bh=vh*.24,bw=vw*.2;ctx.globalAlpha=a;
+  if(Q&&S&&!aiming&&sp>160){const a=sat((sp-160)/520)*.55,vg=vignette(vw,vh),kx=vg.width/vw,ky=vg.height/vh,bh=vh*.24,bw=vw*.2;ctx.globalAlpha=a;
     ctx.drawImage(vg,0,0,vg.width,bh*ky,0,0,vw,bh);ctx.drawImage(vg,0,(vh-bh)*ky,vg.width,bh*ky,0,vh-bh,vw,bh);ctx.drawImage(vg,0,bh*ky,bw*kx,(vh-2*bh)*ky,0,bh,bw,vh-2*bh);ctx.drawImage(vg,(vw-bw)*kx,bh*ky,bw*kx,(vh-2*bh)*ky,vw-bw,bh,bw,vh-2*bh);ctx.globalAlpha=1}
   /* layer / space colour wash */
   if(WASH.t<WASH.life){const f=WASH.t/WASH.life;ctx.globalAlpha=WASH.a*(1-f)*(1-f);ctx.fillStyle=WASH.col;ctx.fillRect(0,0,vw,vh);ctx.globalAlpha=1}
   /* fast forward vignette */
-  if(o.warp>1){const a=Math.min(.45,.18+(o.warp-1)*.06),g=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.35,vw/2,vh/2,Math.hypot(vw,vh)*.6);g.addColorStop(0,'rgba(40,20,120,0)');g.addColorStop(1,`rgba(40,20,120,${a})`);ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh);ctx.fillStyle='rgba(120,200,255,.05)';ctx.fillRect(0,0,vw,vh)}
+  if(o.warp>1&&Q){const a=Math.min(.45,.18+(o.warp-1)*.06),g=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.35,vw/2,vh/2,Math.hypot(vw,vh)*.6);g.addColorStop(0,'rgba(40,20,120,0)');g.addColorStop(1,`rgba(40,20,120,${a})`);ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh);ctx.fillStyle='rgba(120,200,255,.05)';ctx.fillRect(0,0,vw,vh)}
 }
 
 let vigC=null,vigK='';
@@ -1242,6 +1252,6 @@ function drawWarning(ctx,x,y,t,ang){
   ctx.restore();
 }
 
-return{drawGoalLine,drawWarning,drawScene,spawnFx,updateFx,clearFx,drawShip,drawPartIcon,drawTitleBg,objK,
+return{setQuality,drawGoalLine,drawWarning,drawScene,spawnFx,updateFx,clearFx,drawShip,drawPartIcon,drawTitleBg,objK,
   /* extras */cradle:(gear,ang,sc)=>{const i=gear.launcher?gear.launcher[0]:0,Lm=shipPx(gear,sc||14)/(sc||14);return cradle(i,ang,Lm,Lm*BL/lay(gear).len)},shipPx,fitPx};
 })();

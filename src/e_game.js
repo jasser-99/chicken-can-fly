@@ -226,10 +226,10 @@ function buildBars(){
   requestAnimationFrame(()=>{const r=$('hudTL').getBoundingClientRect();$('toasts').style.setProperty('--tt',Math.round(r.bottom+10)+'px')});
 }
 function updBars(){
-  const f=$('hFuel').querySelectorAll('i');S.stages.forEach((v,i)=>{const e=f[i];if(!e)return;e.firstChild.style.transform=`scaleX(${Math.max(0,v/K.fuel)})`;e.classList.toggle('act',i===S.stage&&S.thrusting);e.classList.toggle('used',i<S.stage)});
-  if(S.hpMax>10){const u=$('hHp').querySelector('u');if(u)u.style.transform=`scaleX(${Math.max(0,S.hp/S.hpMax)})`;const b=$('hHp').querySelector('.hpn');if(b)b.textContent=`${Math.max(0,S.hp)}/${S.hpMax}`}else{const h=$('hHp').querySelectorAll('i');h.forEach((e,i)=>e.classList.toggle('off',i>=S.hp))}
+  const f=he('hFuel').querySelectorAll('i');S.stages.forEach((v,i)=>{const e=f[i];if(!e)return;sty(e.firstChild,'transform',`scaleX(${Math.max(0,v/K.fuel).toFixed(3)})`);e.classList.toggle('act',i===S.stage&&S.thrusting);e.classList.toggle('used',i<S.stage)});
+  if(S.hpMax>10){const u=he('hHp').querySelector('u');if(u)sty(u,'transform',`scaleX(${Math.max(0,S.hp/S.hpMax).toFixed(3)})`);const b=he('hHp').querySelector('.hpn');if(b&&b._t!==S.hp){b._t=S.hp;b.textContent=`${Math.max(0,S.hp)}/${S.hpMax}`}}else{const h=$('hHp').querySelectorAll('i');h.forEach((e,i)=>e.classList.toggle('off',i>=S.hp))}
   if(S.hp<lastHp)replay($('hHp'),'hit');lastHp=S.hp;
-  $('cBn').textContent=S.boosts;$('cB').classList.toggle('dis',S.boosts<=0);
+  txt('cBn',String(S.boosts));he('cB').classList.toggle('dis',S.boosts<=0);
   $('cB').classList.toggle('ready',S.boosts>0&&S.st==='fly'&&!S.end&&!aiming&&S.t>1&&Math.abs(S.vy)<6);
 }
 function boostFx(){replay($('cB'),'fired')}
@@ -283,18 +283,22 @@ function updateCam(dt){
   if(aiming){const k=Math.min(1,dt*4);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}else{cam.x=tx;cam.y=ty}
   cam.sc+=(sc-cam.sc)*Math.min(1,dt*2.5);
 }
+/* HUD writes go through these: cached element lookups, DOM touched only when the value changes */
+const HE={},he=id=>HE[id]||(HE[id]=$(id));
+const txt=(id,v)=>{const e=he(id);if(e._t!==v){e._t=v;e.textContent=v}};
+const sty=(e,p,v)=>{const k='_s'+p;if(e[k]!==v){e[k]=v;e.style[p]=v}};
 function updHud(){
-  const y=Math.max(0,S.y);$('hAlt').textContent=fmt(y);
-  const nc=CHAPTERS.find(c=>c.y>Math.max(S.maxAlt,save.best.alt));$('hLayer').textContent=nc?`${fmt(Math.max(0,nc.y-S.y))} m to go`:LAYERS[layerAt(S.y)].n;
-  const v=Math.hypot(S.vx,S.vy)*3.6;$('hSpd').textContent=fmt(v);
+  const y=Math.max(0,S.y);txt('hAlt',fmt(y));
+  const nc=CHAPTERS.find(c=>c.y>Math.max(S.maxAlt,save.best.alt));txt('hLayer',nc?`${fmt(Math.max(0,nc.y-S.y))} m to go`:LAYERS[layerAt(S.y)].n);
+  const v=Math.hypot(S.vx,S.vy)*3.6;txt('hSpd',fmt(v));
   while(v>spdMax*.97&&spdMax<SPD[SPD.length-1])spdMax=SPD.find(s=>s>spdMax);
-  const f=clamp(v/spdMax,0,1);$('hNeedle').style.transform=`rotate(${(-90+180*f).toFixed(1)}deg)`;$('hArc').style.strokeDashoffset=(100-f*100).toFixed(1);
-  $('hDist').textContent=fmt(Math.max(0,S.x));
-  if(S.coins!==lastCoins){if(lastCoins>=0)replay($('hCoinBox'),'pop');lastCoins=S.coins;$('hCoins').textContent=fmt(S.coins)}
+  const f=clamp(v/spdMax,0,1);sty(he('hNeedle'),'transform',`rotate(${(-90+180*f).toFixed(1)}deg)`);sty(he('hArc'),'strokeDashoffset',(100-f*100).toFixed(1));
+  txt('hDist',fmt(Math.max(0,S.x)));
+  if(S.coins!==lastCoins){if(lastCoins>=0)replay($('hCoinBox'),'pop');lastCoins=S.coins;txt('hCoins',fmt(S.coins))}
   const hi=nc?nc.y:Math.max(SPACE*1.25,save.best.alt*1.1,S.maxAlt*1.1);
   if(hi!==meterHi){meterHi=hi;$('mTop').innerHTML=nc?`${ic('flag')} ${nc.n}<small>${fmt(nc.y)} m</small>`:`${ic('star')} Beyond<small>${fmt(hi)} m</small>`}
-  const fy=clamp(y/hi,0,1);$('mFill').style.transform=`scaleY(${fy.toFixed(4)})`;$('mYou').style.bottom=(fy*100).toFixed(2)+'%';$('mPeak').style.bottom=(clamp(S.maxAlt/hi,0,1)*100).toFixed(2)+'%';
-  const mb=$('mBest');mb.style.display=save.best.alt>0?'':'none';mb.style.bottom=(clamp(save.best.alt/hi,0,1)*100).toFixed(2)+'%';
+  const fy=clamp(y/hi,0,1);sty(he('mFill'),'transform',`scaleY(${fy.toFixed(3)})`);sty(he('mYou'),'bottom',(fy*100).toFixed(1)+'%');sty(he('mPeak'),'bottom',(clamp(S.maxAlt/hi,0,1)*100).toFixed(1)+'%');
+  const mb=he('mBest');sty(mb,'display',save.best.alt>0?'':'none');sty(mb,'bottom',(clamp(save.best.alt/hi,0,1)*100).toFixed(1)+'%');
   updBars();
 }
 const layerAt=y=>{let i=0;while(i<LAYERS.length-1&&y>=LAYERS[i+1].y)i++;return i};
@@ -422,8 +426,10 @@ SDK.onPause(pause);SDK.onResume(()=>{});
 function aimKeys(dt){if(!aiming)return;if(keys.ArrowUp||keys.KeyW)aimAng=Math.min(88*Math.PI/180,aimAng+dt*1.2);if(keys.ArrowDown||keys.KeyS)aimAng=Math.max(12*Math.PI/180,aimAng-dt*1.2)}
 
 /* ===================== frame ===================== */
-let lowRes=false;
-function resize(){DPR=Math.min(lowRes?1:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;if(screen==='hangar'){if(tab==='log'&&!narrow())renderHangar();else drawPreview()}
+/* quality tier (auto, see f_boot.js): 0 = DPR up to 2, full art; 1 = DPR 1; 2 = DPR 1 + low-quality art; 3 = 0.75x render scale */
+let qTier=0;
+function setQTier(n){qTier=clamp(n|0,0,3);try{ART.setQuality(qTier>=2?'low':'high')}catch(e){}resize()}
+function resize(){DPR=qTier>=3?.75:Math.min(qTier>=1?1:2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;if(screen==='hangar'){if(tab==='log'&&!narrow())renderHangar();else drawPreview()}
   if(screen==='fly'&&S)requestAnimationFrame(()=>{const r=$('hudTL').getBoundingClientRect();$('toasts').style.setProperty('--tt',Math.round(r.bottom+10)+'px')})}
 addEventListener('resize',resize);
 function update(dt){
