@@ -55,3 +55,6 @@ Target pacing: story (space at 30 km) in about **70–75 flights, around 1 hour*
 
 ## Backlog ideas (check GitHub Issues for the live list)
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
+
+## Handoff
+New session or account? Read `HANDOFF.md` first for current status, in-flight branches and next steps.
