@@ -26,7 +26,7 @@ for (let i = 0; i < argv.length; i++) {
 const GAME = fs.readFileSync(path.join(ROOT, 'src', 'e_game.js'), 'utf8');
 const grab = name => { const m = new RegExp(`const ${name}=([\\s\\S]*?);\\n`).exec(GAME); if (!m) throw new Error(`could not find ${name} in e_game.js`); return m[1] };
 const ctx = vm.createContext({ Math, Object, save: null, CATS: ['launcher', 'body', 'engine', 'fins', 'boost'], ITEMS: P.ITEMS, RESEARCH: P.RESEARCH, SPACE: P.SPACE });
-const CHAPTERS = vm.runInContext(grab('CHAPTERS'), ctx);
+const CHAPTERS = vm.runInContext(grab('CHAPTERS'), ctx), NL = CHAPTERS.filter(c => c.k === 'dist').length;   // Act 1 landmarks first, then sky chapters
 ctx.CLASSIC = vm.runInContext(/const CLASSIC=(\[[^\]]*\])/.exec(GAME)[1], ctx);
 const ACH = vm.runInContext(grab('ACH'), ctx);
 const CATS = ctx.CATS;
@@ -52,22 +52,22 @@ function offers(s) {
   return o;
 }
 const predCache = new Map();
-function predictAlt(g, rs) {
-  const key = JSON.stringify([g, rs]); if (predCache.has(key)) return predCache.get(key);
-  const S = P.newRun(P.statsOf(g, rs)), ev = []; P.launch(S, 86 * Math.PI / 180); let n = 0;
-  while (!S.end && n++ < 20000) { const va = Math.atan2(S.vy, S.vx), tg = P.fuelLeft(S) > 0 ? 88 * Math.PI / 180 : va; if (S.boosts > 0 && P.fuelLeft(S) <= 0 && S.vy < 25) P.useBoost(S); ev.length = 0; P.flyStep(S, { pitch: clamp(P.wrap(tg - S.th) * 4, -1, 1) }, 1 / 30, null, ev) }
-  predCache.set(key, S.maxAlt); return S.maxAlt;
-}
+function predictAlt(g, rs, md) { const key = md + JSON.stringify([g, rs]); if (!predCache.has(key)) predCache.set(key, P.predictFlight(g, rs, md)); return predCache.get(key) }
 function shop(s, log) {
   for (let guard = 0; guard < 200; guard++) {
     let pick = null;
     const aff = offers(s).filter(o => o.cost <= s.cash);
     if (!aff.length) break;
     if (opt.strategy === 'smart') {           // what the hangar's "BEST" badge suggests: most predicted metres per dollar
-      const g = gearOf(s), base = predictAlt(g, s.rs);
-      for (const o of aff) { const g2 = JSON.parse(JSON.stringify(g)); o.mut(g2); o.gain = predictAlt(g2, s.rs) - base }
+      const md = s.chap < NL ? 'dist' : 'alt', g = gearOf(s), base = predictAlt(g, s.rs, md);
+      for (const o of aff) { const g2 = JSON.parse(JSON.stringify(g)); o.mut(g2); o.gain = predictAlt(g2, s.rs, md) - base }
       const good = aff.filter(o => o.gain > 0);
-      pick = (good.length ? good : aff).reduce((a, b) => (b.gain || 0) / Math.max(1, b.cost) > (a.gain || 0) / Math.max(1, a.cost) ? b : a);
+      if (!good.length) break;                                      // nothing helps: save the money
+      pick = good.reduce((a, b) => b.gain / Math.max(1, b.cost) > a.gain / Math.max(1, a.cost) ? b : a);
+      /* save up when a clearly better buy (more metres per dollar) costs at most two more flights of income */
+      const all = offers(s).filter(o => o.cost > s.cash && o.cost <= s.cash + 2 * (s.lastEarn || 0));
+      for (const o of all) { const g2 = JSON.parse(JSON.stringify(g)); o.mut(g2); o.gain = predictAlt(g2, s.rs, md) - base }
+      if (all.some(o => o.gain / o.cost > 1.5 * pick.gain / Math.max(1, pick.cost))) break;
     } else pick = aff.reduce((a, b) => b.cost < a.cost ? b : a);   // cheapest first
     s.cash -= pick.cost; pick.fn(); if (log) log.push(pick.name);
   }
@@ -87,31 +87,35 @@ function checkAch(s, r) {
 /* ---------- one flight (mirrors startFlight / physTick / pathSpawns / showResults) ---------- */
 const LAT = 1.5;   // typical on-screen lateral spread factor used by pathSpawns
 function fly(s, R) {
-  const K = P.statsOf(gearOf(s), s.rs), S = P.newRun(K), W = P.makeWorld(s.day * 31 + 7); W.k = 1;
+  const act = s.chap < NL ? 1 : 2, K = P.statsOf(gearOf(s), s.rs), S = P.newRun(K), W = act === 1 ? P.makeValley(s.day * 31 + 7) : P.makeWorld(s.day * 31 + 7); W.k = 1;
+  if (act === 1) { S.act = 1; S.noFall = true }
   const run = { stageT: 0, boostsUsed: 0, stagesDropped: 0, fuel: 0, balloons: 0, hitK: {}, bounces: 0, dust: 0 };
-  P.launch(S, 86 * Math.PI / 180);
+  P.launch(S, act === 1 ? P.AIM.dist : 86 * Math.PI / 180);
   const h = 1 / 120, ev = []; let sonic = false, i = 0;
   // collision checks only need nearby objects: rebuild a culled view every 30 ticks (0.25 s). Same results, ~10x faster.
   const V = { coins: [], fuel: [], obs: [], jets: W.jets, k: 1 }, near = (o, r) => Math.abs(o.x - S.x) < r && Math.abs(o.y - S.y) < r;
   while (!S.end && i < 900 * 120) {
     if (i % 30 === 0) { const r = Math.hypot(S.vx, S.vy) * .3 + 120; V.coins = W.coins.filter(o => !o.got && near(o, r)); V.fuel = W.fuel.filter(o => !o.got && near(o, r)); V.obs = W.obs.filter(o => !o.got && near(o, r + 40)) }
-    if (i % 30 === 0 && S.st === 'fly' && !S.apex) {          // pathSpawns
+    if (i % 30 === 0 && S.st === 'fly' && (!S.apex || act === 1)) {          // pathSpawns
       const sp = Math.hypot(S.vx, S.vy);
       if (sp >= 8) {
         const ux = S.vx / sp, uy = S.vy / sp, px = -uy, py = ux;
         if (S.t >= (run.nArc || .8)) { run.nArc = S.t + 2.5; const ahead = sp * 1.3 + 20, side = (R() < .5 ? -1 : 1) * (4 * K.mag * .5 + R() * 14) * Math.min(LAT, 1.5), v = Math.max(3, Math.round(S.y * .0025)), sx = S.x + ux * ahead + px * side, sy = S.y + uy * ahead + py * side, gap = 4 + sp * .01;
           for (let k = 0; k < 5; k++) { const c = { x: sx + ux * k * gap + px * Math.sin(k / 4 * Math.PI) * 4, y: sy + uy * k * gap + py * Math.sin(k / 4 * Math.PI) * 4, v }; W.coins.push(c); V.coins.push(c) } }
         if (S.t >= (run.nFuel || 6) && S.stage < S.stages.length) { run.nFuel = S.t + 10; const ahead = sp * 1.6 + 30, side = (R() < .5 ? -1 : 1) * (30 + R() * 30) * LAT; { const o = { x: S.x + ux * ahead + px * side, y: S.y + uy * ahead + py * side }; W.fuel.push(o); V.fuel.push(o) } }
-        if (S.y > 60 && S.y < 26000 && S.t >= (run.nHaz || 4)) { run.nHaz = S.t + 8 + R() * 3; const [k, dmg, r] = HAZ(S.y, R), ahead = sp * 2.3 + 40, side = (R() - .5) * 36 * LAT;
+        if (S.y > (act === 1 ? 12 : 60) && S.y < 26000 && S.t >= (run.nHaz || 4)) { run.nHaz = S.t + 8 + R() * 3; const [k, dmg, r] = HAZ(S.y, R), ahead = sp * 2.3 + 40, side = (R() - .5) * 36 * LAT;
           const o = P.newObs(k, S.x + ux * ahead + px * side, S.y + uy * ahead + py * side, dmg, r, R() * 7, HAZSP[k] ? (R() < .5 ? -1 : 1) * HAZSP[k] : 0, (R() * 5) | 0, 1); W.obs.push(o); V.obs.push(o) }
       }
     }
     // pilot: hold ~88 deg while burning, then follow velocity; boost in the perfect window at the apex
     const va = Math.atan2(S.vy, S.vx), tg = P.fuelLeft(S) > 0 ? 88 * Math.PI / 180 : va;
+    if (act === 1) { ev.length = 0; P.flyStep(S, { pitch: P.pilot(S, 'dist') }, h, V, ev); P.stepWorld(W, h); i++ }
+    else {
     if (S.boosts > 0 && S.t > 1 && P.fuelLeft(S) <= 0 && Math.abs(S.vy) < 6) {
       const bp = K.bp; K.bp *= 1.3; if (P.useBoost(S)) { S.bonus.push(['Perfect boost', Math.round(40 + S.y * .02)]); run.boostsUsed++ } K.bp = bp;
     }
     ev.length = 0; P.flyStep(S, { pitch: clamp(P.wrap(tg - S.th) * 4, -1, 1) }, h, V, ev); P.stepWorld(W, h); i++;
+    }
     const v = Math.hypot(S.vx, S.vy); if (!sonic && v > 343 && P.rhoAt(S.y) > .05) { sonic = true; S.bonus.push(['Sound barrier', 500]) }
     for (const e of ev) {
       if (e[0] === 'stage') { run.stagesDropped++; run.stageT = S.t } else if (e[0] === 'fuel') run.fuel++; else if (e[0] === 'balloon') run.balloons++; else if (e[0] === 'bounce') run.bounces++; else if (e[0] === 'dust') run.dust++; else if (e[0] === 'hit') run.hitK[e[1].k] = 1;
@@ -125,13 +129,13 @@ function fly(s, R) {
   for (const k in st) if (st[k] > s.best[k]) s.best[k] = Math.round(st[k]);
   for (const k in P.MILES) while (s.miles[k] < P.MILES[k].length && st[k] >= P.MILES[k][s.miles[k]]) { total += Math.round(P.MILES[k][s.miles[k]] * P.MILE_PAY[k]); rpG += 1; s.miles[k]++ }
   const chapters = [];
-  while (s.chap < CHAPTERS.length && S.maxAlt >= CHAPTERS[s.chap].y) { const c = CHAPTERS[s.chap]; total += c.cash; rpG += c.rp; chapters.push(c.n); s.chap++ }
+  while (s.chap < CHAPTERS.length && (CHAPTERS[s.chap].k === 'dist' ? S.dist : S.maxAlt) >= CHAPTERS[s.chap].y) { const c = CHAPTERS[s.chap]; total += c.cash; rpG += c.rp; chapters.push(c.n); s.chap++ }
   s.st.flights++; s.st.coins += S.coins;
   const [ac, ar] = checkAch(s, { alt: S.maxAlt, dist: S.dist, spd: S.maxV * 3.6, time: S.air, coins: S.coins, end: S.end, hits: S.hits, hp: S.hp, loops: S.loops, balloons: run.balloons, fuel: run.fuel, stagesDropped: run.stagesDropped, boostsUsed: run.boostsUsed, eng: !!K.nst, hitK: run.hitK, bounces: run.bounces, dust: run.dust });
   total += ac; rpG += ar;
   if (S.maxAlt >= 10000) rpG += Math.floor(S.maxAlt / 10000);
-  s.cash += total; s.rp += rpG; s.day++;
-  return { alt: S.maxAlt, air: S.air, end: S.end, hits: S.hits, coins: S.coins, earned: total, rp: rpG, chapters };
+  s.cash += total; s.rp += rpG; s.day++; s.lastEarn = total;
+  return { act, dist: S.dist, alt: S.maxAlt, air: S.air, end: S.end, hits: S.hits, coins: S.coins, earned: total, rp: rpG, chapters };
 }
 
 /* ---------- play one story run ---------- */
@@ -143,9 +147,10 @@ function play(seed) {
     const r = fly(s, R); minutes += (opt.overhead + r.air / opt.ff) / 60; air += r.air / opt.ff / 60;
     flights.push(Object.assign({ f, bought: log }, r));
     for (const c of r.chapters) reach[c] = { flights: f, minutes };
-    if (opt.verbose) console.log(`#${String(f).padStart(3)} ${String(Math.round(r.alt)).padStart(6)} m  ${r.end.padEnd(6)} hits ${r.hits}  +$${r.earned} +${r.rp}RP  ${r.chapters.length ? '[' + r.chapters.join(', ') + '] ' : ''}${log.length ? 'bought: ' + log.join(', ') : ''}`);
+    if (opt.verbose) console.log(`#${String(f).padStart(3)} A${r.act} ${String(Math.round(r.act === 1 ? r.dist : r.alt)).padStart(6)} m${r.act === 1 ? '>' : '^'} ${r.end.padEnd(6)} hits ${r.hits}  +$${r.earned} +${r.rp}RP  ${r.chapters.length ? '[' + r.chapters.join(', ') + '] ' : ''}${log.length ? 'bought: ' + log.join(', ') : ''}`);
   }
-  return { reach, flights: flights.length, minutes, air, done: s.chap >= CHAPTERS.length };
+  const early = flights.slice(0, 10).map(x => x.bought.length), cat = flights.findIndex(x => x.bought.includes('Catapult')) + 1;
+  return { reach, flights: flights.length, minutes, air, done: s.chap >= CHAPTERS.length, early, cat };
 }
 
 /* ---------- report ---------- */
@@ -154,12 +159,14 @@ const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? 
 const rows = CHAPTERS.map(c => { const f = runs.map(r => r.reach[c.n]).filter(Boolean); return { chapter: c.n, alt: c.y, flights: med(f.map(x => x.flights)), minutes: med(f.map(x => x.minutes)), reached: f.length } });
 if (opt.json) { console.log(JSON.stringify({ opt, rows, runs: runs.map(r => ({ flights: r.flights, minutes: r.minutes, air: r.air, done: r.done })) }, null, 1)); process.exit(0) }
 console.log(`\nChicken Can Fly pacing  (strategy=${opt.strategy}, ff=${opt.ff}x, overhead=${opt.overhead}s/flight, ${opt.seeds} seeds, median)`);
-console.log('Chapter          Height   Flights   Minutes');
-for (const r of rows) console.log(`${r.chapter.padEnd(15)} ${String(r.alt).padStart(7)}   ${r.reached ? String(r.flights).padStart(7) : '      -'}   ${r.reached ? r.minutes.toFixed(1).padStart(7) : '      -'}${r.reached < runs.length ? `  (${r.reached}/${runs.length} runs)` : ''}`);
+console.log('Chapter          Target   Flights   Minutes');
+for (const [i, r] of rows.entries()) { if (i === 0) console.log('-- Act 1: distance --'); if (i === NL) console.log('-- Act 2: height --'); console.log(`${r.chapter.padEnd(15)} ${String(r.alt).padStart(7)}   ${r.reached ? String(r.flights).padStart(7) : '      -'}   ${r.reached ? r.minutes.toFixed(1).padStart(7) : '      -'}${r.reached < runs.length ? `  (${r.reached}/${runs.length} runs)` : ''}`) }
+const a1 = rows[NL - 1];
+console.log(`\nEarly game (median): items bought before flights 1-10: ${[...Array(10).keys()].map(k => med(runs.map(r => r.early[k] || 0))).join(' ')}; Catapult bought before flight ${med(runs.map(r => r.cat))}`);
+console.log(`Act 1 done: ${a1.reached ? `${a1.flights} flights, ${a1.minutes.toFixed(0)} min` : 'not reached'}   target ~17 flights (Learn to Fly 1 'good player' pace)`);
 const sp = rows[rows.length - 1];
-const ok = sp.reached === runs.length && sp.flights >= 70 && sp.flights <= 75;
 const ma = med(runs.map(r => r.air)), mm = med(runs.map(r => r.minutes));
 console.log(`\nWhole story: ${mm.toFixed(0)} min = ${ma.toFixed(0)} min in the air (at ${opt.ff}x) + ${(mm - ma).toFixed(0)} min on the pad, results and hangar`);
 const sf = runs.filter(r => r.done).map(r => r.flights).sort((x, y) => x - y);
 if (sf.length) console.log(`Spread over ${runs.length} seeds: ${sf[0]}-${sf[sf.length - 1]} flights to space (middle half ${sf[sf.length >> 2]}-${sf[(sf.length * 3) >> 2]})`);
-console.log(`Space: ${sp.reached ? `${sp.flights} flights, ${sp.minutes.toFixed(0)} min` : 'not reached'}   target 70-75 flights, ~60 min   ${ok ? 'ON TARGET' : 'OFF TARGET'}`);
+console.log(`Space: ${sp.reached ? `${sp.flights} flights, ${sp.minutes.toFixed(0)} min` : 'not reached'}   Act 2 target ~70 flights after Act 1 (~87 total)`);

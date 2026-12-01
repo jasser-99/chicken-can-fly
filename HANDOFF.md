@@ -39,8 +39,8 @@ Update 2026-12-01 (afternoon ET): none of the 8 task branches from the original 
 
 ## Key decisions (don't undo without asking Jasser)
 - Hero is an **original chicken** (not the LtF penguin); no LtF names/assets anywhere.
-- **LtF3-style**: auto-firing stages, flight ends after apex, free fast-forward (players hated paid FF in LtF3).
-- Story length ≈ **1 hour** (Jasser pointed at the walkthrough beating the game at 1:05:38).
+- **Two acts (changed by Jasser 2026-12-01)**: Act 1 = fly FAR past 5 landmarks (LtF1/LtF2-style pacing), Act 2 = climb to space (LtF3-style: auto-firing stages, flight ends after apex, free fast-forward).
+- Story length: Act 1 ≈ LtF1 pace (~20 flights), Act 2 ≈ LtF3 pace; space ≈ 80–90 flights for the sim bot (~1 h; people take longer). Early shop rhythm matches LtF1 (one small upgrade after flight 1). Research notes: Jayisgames reviews of Learn to Fly 1 and 2 (day-by-day buy list, player day counts).
 - Next tier always beats the previous tier maxed (an earlier bug made new parts downgrades).
 - Repo is public (required for free GitHub Pages and the "public link" on the YouTube form). Only the built game + source are here; no secrets.
 

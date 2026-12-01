@@ -267,6 +267,7 @@ b,strong{font-weight:900}
 .rung.cur .dot{background:var(--y);animation:curPulse 1.4s ease-in-out infinite}
 @keyframes curPulse{50%{box-shadow:0 0 0 5px rgba(255,207,51,.5)}}
 .rung.lock{opacity:.55}
+.rung.sep{height:30px;padding-left:40px;font-size:11.5px;opacity:.7;letter-spacing:.01em}
 .rung .rn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rung.ok .rn{opacity:.6}
 .rung .ra{font-size:12px;opacity:.7;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -627,7 +628,7 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
   <div class="tVig"></div>
   <div class="tCol">
     <h1 class="logo" aria-label="Chicken Can Fly"><span class="w w1" aria-hidden="true"><i class="lt" data-t="C" style="--i:0">C</i><i class="lt" data-t="H" style="--i:1">H</i><i class="lt" data-t="I" style="--i:2">I</i><i class="lt" data-t="C" style="--i:3">C</i><i class="lt" data-t="K" style="--i:4">K</i><i class="lt" data-t="E" style="--i:5">E</i><i class="lt" data-t="N" style="--i:6">N</i></span><span class="w w2" aria-hidden="true"><i class="lt" data-t="C" style="--i:8">C</i><i class="lt" data-t="A" style="--i:9">A</i><i class="lt" data-t="N" style="--i:10">N</i><i class="lt sp" data-t=" " style="--i:11"> </i><i class="lt" data-t="F" style="--i:12">F</i><i class="lt" data-t="L" style="--i:13">L</i><i class="lt" data-t="Y" style="--i:14">Y</i></span></h1>
-    <div class="ribbon">Build a rocket. Reach space.</div>
+    <div class="ribbon">Build a rocket. Fly across the valley, then all the way to space.</div>
     <div class="tProg" id="tProg" hidden></div>
     <button class="btn play" id="bPlay"><svg class="ic" style="color:#fff"><use href="#i-play"/></svg><span>PLAY</span></button>
   </div>

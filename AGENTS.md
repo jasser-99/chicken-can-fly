@@ -53,7 +53,9 @@ Everything shares one scope: don't redeclare top-level names that already exist 
 - Initial bundle far under 30 MB (we are ~0.3 MB). No compression formats, no external calls.
 
 ## Balance
-Target pacing: story (space at 30 km) in about **70–75 flights, around 1 hour**, matching the Learn to Fly 3 full walkthrough (beaten at 1:05:38, Day ~72). Post-game modes (Classic, Payload, Sandbox) extend total playtime toward 3–4 hours.
+The story has **two acts** (Jasser's call, 2026-12-01): **Act 1, distance**: fly FAR past 5 landmarks across the valley (Duck Pond 60 m, Cornfield 250, Old Windmill 650, River Crossing 1,600, County Fair 3,500); flights last until you land. **Act 2, height**: climb through 10 sky chapters (Thunderhead 3 km … SPACE 30 km).
+Targets come from the Learn to Fly series' pacing (not its content): Act 1 ≈ Learn to Fly 1 (good players 15–18 days; first-timers 20–40), the early shop rhythm of LtF1 (one small upgrade after flight 1, a new part every few flights), Act 2 ≈ Learn to Fly 3 (space around day 70). Bot targets: **Act 1 ≈ 17–20 flights, space ≈ 80–90 flights total (~1 h for the bot, longer for people)**.
+Prices: `itemCost`/`upCost` run raw prices through `early()` in `phys.js` (`EARLY_A/EARLY_P` make cheap items relatively dearer; `LATE_L/LATE_P` make big-ticket parts dearer for Act 2). Act 1 pays mostly for distance (`PAY1`), Act 2 for height (`PAYB`).
 `phys.js` exports for Node (`require('./src/phys.js')`). Report flights and minutes to each chapter before/after any number change, using the simulator:
 
 ```
@@ -62,11 +64,11 @@ node tools/sim.js --strategy cheap     # pessimistic bound: always buys the chea
 node tools/sim.js --ff 1 --verbose     # no fast-forward, print every flight and purchase
 node tools/sim.js --json               # machine-readable report
 ```
-The bot uses the real physics, costs, payouts, milestones, chapters and achievements (`CHAPTERS`/`ACH` are read from `e_game.js`), simulates the in-path coin arcs, fuel cans and hazards, fires boosts at the apex, and never steers toward coins (so real players earn a bit more).
+The bot uses the real physics, costs, payouts, milestones, chapters and achievements (`CHAPTERS`/`ACH` are read from `e_game.js`); in Act 1 it flies the `pilot(S,'dist')` autopilot over `makeValley`, in Act 2 straight up, simulates the in-path coin arcs, fuel cans and hazards, fires boosts at the apex, and never steers toward coins (so real players earn a bit more).
 `--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
 Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
-Baseline (2026-12-01, `node tools/sim.js`, 15 seeds): space in **~67–69 flights / ~53 min** (median; spread across seeds 61–85, so always compare medians over 15 seeds). Chapters: Treetops 3, Cloud Deck 12, High Sky 18, Thunderhead ~26, Jet Stream ~30, Upper Sky 40, Stratosphere ~53, Mesosphere ~55, Space ~68. A little under the 70–75 target: retune after the special parts (#1) land. The last chapter (Mesosphere → Space) is the longest stretch.
+Baseline (2026-12-01, two acts, `node tools/sim.js`, 15 seeds): **Act 1 done in 20 flights (~10 min); space in 81 flights / ~64 min** (spread 81–92). Landmarks at flights 3 / 5 / 11 / 16 / 20; sky chapters at 21, 34, 38, 42, 55, 59, 67, 72, 74, 81. Catapult usually bought around flights 5–15 (the bot saves for the rocket first); items bought per flight early: 0 1 2 9 3 3 0 0 3 4. The sim bot now saves up when a clearly better buy is within two flights of income.
 
 ## Feature notes (so you don't break them)
 - **Save fields** (all optional, old saves must keep working): `equip`/`sp` (part equip + special parts), `cos` (cosmetics), `daily`/`dStreak`/`dLast` (Daily), `qTier` (quality tier), `cl`/`pl` (Classic/Payload).
