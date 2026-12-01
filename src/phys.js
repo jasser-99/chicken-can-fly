@@ -102,6 +102,22 @@ function makeWorld(seed){
   add('rocket',12,12000,30000,3,7);add('dust',14,14000,32000,0,30);add('panel',14,22000,40000,2,10);
   return{coins,fuel,obs,jets};
 }
+/* Daily Sky Challenge course: the date-seeded world plus a fixed winding route of coin arcs, fuel and hazards up to `top` m.
+   Pure function of (seed, top): everyone gets the same layout on the same date. Course coins carry d:1. */
+const DHAZ=[[900,[['bird',1,4],['kite',1,6],['paperplane',1,6]]],[6000,[['plane',2,9],['heli',2,9]]],[13000,[['jet',3,10],['blimp',2,14]]],[20000,[['ufo',2,8],['wballoon',1,6],['rocket',3,7]]],[26000,[['meteor',3,7],['panel',2,10]]],[1e9,[['sat',2,8],['panel',2,10]]]];
+function makeDaily(seed,top){
+  const W=makeWorld(seed),R=rng(seed*13+5),p1=R()*6.28,p2=R()*6.28;W.daily=1;
+  const cx=y=>Math.sin(y/420+p1)*Math.min(70,8+y*.012)+Math.sin(y/1500+p2)*Math.min(140,y*.01);
+  let y=70,n=0;
+  while(y<top){const v=Math.max(3,Math.round(y*.0025)),gap=3+y*.004,x0=cx(y),w=R()<.5?-1:1;
+    for(let k=0;k<5;k++){const yy=y+k*gap;W.coins.push({x:cx(yy)+w*Math.sin(k/4*Math.PI)*4,y:yy,v,d:1})}
+    const dy=30+y*.06;
+    if(n%2===1){const L=DHAZ.find(h=>y<h[0])[1],[k,dmg,r]=L[(R()*L.length)|0],hy=y+dy*.55,side=R()<.5?-1:1;
+      W.obs.push(newObs(k,cx(hy)+side*(r*.4+R()*8),hy,dmg,r,R()*7,(R()-.5)*4,(R()*5)|0))}
+    if(n%4===3){const fy=y+dy*.3;W.fuel.push({x:cx(fy)+(R()<.5?-1:1)*(10+R()*10),y:fy})}
+    y+=dy;n++}
+  return W;
+}
 /* horizontal speed spread per kind (m/s, centred on 0) */
 const OSP={plane:60,bird:6,paperplane:28,duster:50,blimp:8,heli:14,panel:6,hotair:3,dust:4,rocket:6};
 /* each kind's motion code (0 = straight drift at o.sp). Moving kinds keep o.vx/o.vy for the collision-course warning (see obsVel). */
@@ -122,4 +138,4 @@ const PAY={alt:.4,dist:.06,spd:.5,time:1};
 function payout(S){const kmh=S.maxV*3.6,c=S.K.cash;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c)],['Air time',Math.round(S.air),'s',Math.round(S.air*PAY.time*c)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.5,dist:.15,spd:1,time:6};
-if(typeof module!=='undefined')module.exports={HB,hbOf,newObs,obsVel,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(typeof module!=='undefined')module.exports={HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
