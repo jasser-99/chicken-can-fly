@@ -17,24 +17,18 @@ Done and on `main`:
 - Playables compliance: SDK firstFrameReady → gameReady order, global system pause (stops render+audio+gameplay), platform mute respected, saves via SDK, rewarded "double it" + interstitial every 3rd flight after flight 5 (no timers), no external calls, ~0.26 MB single file.
 - Balance: story ≈ **74 flights / ~65 min** for a bot (matches the LtF3 walkthrough: beaten at 1:05:38, Day ~72). Post-game modes extend toward 3–4 h.
 
-In progress (started 04:19 ET from the original Claude session; one agent per GitHub issue, each on its own branch):
-| Issue | Branch | Task |
-|---|---|---|
-| #1 | `claude/1-special-parts` | Charge Cannon launcher (hold-to-charge meter), Parachute, Glider wing + equip switching |
-| #2 | `claude/2-cosmetics` | Style tab: hats, trails, paint (post-space cash sink) |
-| #3 | `claude/3-daily` | Daily Sky Challenge (date seed, 3 stars, streak) |
-| #4 | `claude/4-music` | Synthesized music engine (title/hangar/flight) |
-| #5 | `claude/5-obstacles` | 6+ new obstacles per layer |
-| #6 | `claude/6-perf` | Low-end phone quality level + HUD DOM-write reduction |
-| #7 | `claude/7-assets` | Icon + thumbnails (16:9, 1:1, 9:16), `tools/render_assets.html`, `assets/` |
-| #8 | `claude/8-sim` | `tools/sim.js` balance simulator + pacing report |
-
-These branches get pushed to GitHub as PRs when each agent finishes. **Check open PRs and branches first.** If a branch for an issue exists, continue it rather than starting over. If an issue has no branch/PR after a few hours, assume it wasn't finished and pick it up fresh from `main`.
-
-Merge order that minimises conflicts: 8 → 7 → 4 → 6 → 5 → 3 → 2 → 1 (#1 and #2 touch the most code).
+Update 2026-12-01 ~11:45 ET: none of the 8 task branches from the original session ever reached GitHub, so a new session (branch `claude/optimistic-davinci-etok4s`, one commit per issue, in merge order) is redoing them:
+| Issue | Status on `claude/optimistic-davinci-etok4s` |
+|---|---|
+| #8 sim | done: `node tools/sim.js` → space in 75 flights / ~63 min (hangar-guided bot, 2× FF); cheapest-first bot 81 |
+| #7 assets | done: `assets/` icon + 3 thumbnails, `tools/render_assets.html` + `.py` |
+| #4 music | done: `MUS` in `b_core.js` (farm + layered flight themes) |
+| #6 perf | done: auto quality tiers (`qTier`), `ART.setQuality`, HUD write cache, `tools/perf.html` |
+| #5 obstacles | in progress |
+| #3 daily, #2 cosmetics, #1 special parts | not started |
 
 ## Next steps (priority)
-1. Merge the 8 task PRs (rebase on main, `python3 build.py`, smoke test, merge).
+1. Open a PR from `claude/optimistic-davinci-etok4s` (or split it) once the remaining issues are done; close issues #8/#7/#4/#6 when merged.
 2. QA pass on the merged build at 405×720, 700×700, 1280×720, 780×390; fix regressions.
 3. Re-run `node tools/sim.js` after #1/#5 merge; keep space ≈ 70–75 flights.
 4. Submission prep: Pages link live, assets from #7, final Playables checklist (see AGENTS.md).
