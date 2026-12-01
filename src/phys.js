@@ -10,6 +10,13 @@ const ITEMS={
   boost:['Spring Kick','Gas Canister','Nitro Bottle','Pulse Charge','Warp Kick'],
   stages:['1 Stage','2 Stages','3 Stages','4 Stages']
 };
+/* special parts (#1): alternatives you can equip instead of the ladder part in that slot. Their index sits just past the ladder.
+   need = ladder tiers you must own before the special is offered. No upgrade levels. */
+const SPECIAL={
+  launcher:{i:8,n:'Charge Cannon',cost:15000,need:7,d:'Hold while aiming: release at the top of the power meter for up to +25% launch speed.'},
+  fins:{i:6,n:'Albatross Wing',cost:6000,need:5,d:'Huge lift for long glides, but turns slowly. Great in Classic, worse for straight climbs.'},
+  boost:{i:5,n:'Parachute',cost:4000,need:3,d:'Replaces boosts. After the top of your flight, tap CHUTE to float for 20 s: more air time and distance.'}};
+const CHARGE_MIN=.8,CHARGE_MAX=1.25,CHUTE_T=20;
 const CDIV=2.4,BASE_COST={launcher:90/CDIV,body:80/CDIV,engine:140/CDIV,fins:60/CDIV,boost:220/CDIV};
 const CMULT={launcher:2.25,body:2.25,engine:2.3,fins:2.5,boost:2.6};
 const STAGE_COST=[0,2000/CDIV,12000/CDIV,70000/CDIV].map(v=>Math.round(v/10)*10);
@@ -19,8 +26,12 @@ const RESEARCH={aero:{n:'Aerodynamics',d:'-2.5% drag per level',max:10},fuel:{n:
 const rpCost=(k,l)=>1+l;
 /* gear = {launcher:[i,l], body:[i,l], engine:[i,l]|null, fins:[i,l], boost:[i,l]|null, stages:n} ; rs = research levels */
 function statsOf(gear,rs={}){
-  const r=k=>rs[k]||0,L=gear.launcher,B=gear.body,E=gear.engine,F=gear.fins,X=gear.boost;
-  return{
+  const r=k=>rs[k]||0,B=gear.body,E=gear.engine;
+  /* specials: the cannon launches like a maxed Mag Rail before the charge bonus; the wing is a stretched top-tier fin */
+  const cannon=gear.launcher[0]===SPECIAL.launcher.i,L=cannon?[6,3]:gear.launcher;
+  const glider=!!gear.fins&&gear.fins[0]===SPECIAL.fins.i,F=glider?[5,3]:gear.fins;
+  const chute=!!gear.boost&&gear.boost[0]===SPECIAL.boost.i,X=chute?null:gear.boost;
+  const K={
     v0:24*Math.pow(1.24,L[0])*(1+.06*L[1])*(1+.03*r('launch')),
     cd:.0046*Math.pow(.74,B[0])*(1-.05*B[1])*(1-.025*r('aero')),
     m:1+.05*B[0],hp:2+B[0]*3+B[1]+r('hull'),
@@ -29,9 +40,15 @@ function statsOf(gear,rs={}){
     nst:E?gear.stages:0,
     kl:.0006+.0007*F[0]+.00015*F[1],rot:1.7+.32*F[0]+.08*F[1],aoa:1.6-.2*F[0]-.05*F[1],
     nb:X?1+Math.floor((X[0]+(X[1]>=3?1:0))/2):0,bp:X?(24+10*X[0]+3*X[1])*(1+.1*r('boost')):0,
-    mag:1+.35*r('magnet'),cash:1+.06*r('cash'),payload:0
+    mag:1+.35*r('magnet'),cash:1+.06*r('cash'),payload:0,cannon:cannon?1:0,chute:chute?1:0
   };
+  if(glider){K.kl*=1.6;K.rot=1.7+.32*1+.08*F[1];K.aoa*=.8}
+  return K;
 }
+/* Charge Cannon: charge 0..1 scales launch speed CHARGE_MIN..CHARGE_MAX (perfect = near 1) */
+const chargeMul=c=>CHARGE_MIN+(CHARGE_MAX-CHARGE_MIN)*Math.max(0,Math.min(1,c));
+/* Parachute: usable once, after the apex */
+function deployChute(S){if(!S.K.chute||S.chuteUsed||S.st!=='fly'||S.end||!S.apex)return false;S.chuteUsed=1;S.chuteT=CHUTE_T;return true}
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const rhoAt=y=>Math.exp(-Math.max(0,y)/HSCALE);
 function newRun(K){
@@ -55,6 +72,7 @@ function flyStep(S,inp,dt,W,ev){
   S.ign=(S.ign||0)+dt;
   if(S.ign>.3&&S.stage<S.stages.length){S.thrusting=true;ax+=K.th/m*Math.cos(S.th);ay+=K.th/m*Math.sin(S.th);if(!S.infFuel)S.stages[S.stage]-=dt;
     if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
+  if(S.chuteT>0){S.chuteT-=dt;if(S.vy<-5)ay+=Math.min(60,(-5-S.vy)*3);const gv=S.vx<0?-1:1;if(Math.abs(S.vx)<30)ax+=gv*4}   /* float down at ~5 m/s, gliding forward */
   if(W)for(const j of W.jets)if(S.y>j.y0&&S.y<j.y1)ax+=j.f*rho;
   S.vx+=ax*dt;S.vy+=ay*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;
   const rot=K.rot*(rho>.05?1:.6+8*rho);
@@ -64,7 +82,7 @@ function flyStep(S,inp,dt,W,ev){
   if(S.y>S.maxAlt){S.maxAlt=S.y;while(S.layer<LAYERS.length-1&&S.maxAlt>=LAYERS[S.layer+1].y){S.layer++;ev.push(['layer',S.layer])}}
   if(!S.space&&S.y>=SPACE){S.space=true;ev.push(['space'])}
   if(!S.apex&&S.vy<0&&S.stage>=S.stages.length&&S.t>.5){S.apex=true;ev.push(['apex'])}
-  if(!S.noFall&&S.apex&&S.vy<0&&S.y<S.maxAlt-(S.boosts?Math.max(30,S.maxAlt*.12):Math.max(8,S.maxAlt*.04))){S.end='fall';ev.push(['fall']);return}
+  if(!S.noFall&&!(S.chuteT>0)&&S.apex&&S.vy<0&&S.y<S.maxAlt-(S.boosts?Math.max(30,S.maxAlt*.12):Math.max(8,S.maxAlt*.04))){S.end='fall';ev.push(['fall']);return}
   if(W){
     const near=(o,rx,ry)=>Math.abs(S.x-o.x)<rx&&Math.abs(S.y-o.y)<ry;
     const mg=4*K.mag;for(const c of W.coins)if(!c.got&&near(c,mg,mg)){c.got=1;S.coins+=c.v;ev.push(['coin',c])}
@@ -138,4 +156,4 @@ const PAY={alt:.4,dist:.06,spd:.5,time:1};
 function payout(S){const kmh=S.maxV*3.6,c=S.K.cash;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c)],['Air time',Math.round(S.air),'s',Math.round(S.air*PAY.time*c)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.5,dist:.15,spd:1,time:6};
-if(typeof module!=='undefined')module.exports={HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(typeof module!=='undefined')module.exports={SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};

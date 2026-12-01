@@ -44,6 +44,8 @@ const ACH=[
  ['dust','Dust Bunny','Fly through a cosmic dust cloud',8000,2,r=>r.dust>=1],
  ['tier','Top of the Line','Own a top-tier part',10000,2,()=>CATS.some(c=>(save.own[c]||[]).length>=ITEMS[c].length)],
  ['style1','Dressed Up','Equip a hat',500,1,()=>!!(save.cos&&save.cos.hat)],
+ ['perfl','Bullseye Blast','Get a PERFECT LAUNCH from the Charge Cannon',4000,2,r=>!!r.perfL],
+ ['chute','Gentle Descent','Float down under a parachute',2000,1,r=>!!r.chute],
  ['maxup','Fully Tuned','Fully upgrade a part',300,1,()=>CATS.some(c=>(save.own[c]||[]).some(l=>l>=3))],
  ['st4','Four Stages','Fit 4 rocket stages',20000,3,()=>save.stages>=4],
  ['res','Lab Chicken','Max out any research',2000,2,()=>Object.keys(RESEARCH).some(k=>(save.rs[k]||0)>=RESEARCH[k].max)],
@@ -57,8 +59,13 @@ const ACH=[
 const CHAPTERS=[['Treetops',200,'Pip clears the barn roof. The hens gasp.'],['Cloud Deck',600,'Pip pokes a cloud. It is damp.'],['High Sky',1500,'The barn is a tiny red dot now.'],['Thunderhead',2500,'Lightning crackles nearby. Pip keeps climbing.'],['Jet Stream',4000,'Wind rushes past at jet speed. Hold on to your comb!'],['Upper Sky',8000,'The sky turns deep blue. Pip feels very small.'],['Stratosphere',13000,'The air is too thin to cluck in.'],['Mesosphere',20000,'Shooting stars whizz by. Pip makes a wish.'],['SPACE',30000,'Pip floats among the stars. Chickens CAN fly.']].map((c,i)=>({n:c[0],y:c[1],f:c[2],cash:[100,300,800,2000,4000,9000,14000,20000,80000][i],rp:[2,3,4,5,6,7,8,9,12][i]}));
 
 function newSave(){return{cash:0,rp:0,day:1,own:{launcher:[0],body:[0],fins:[0],engine:[],boost:[]},stages:1,rs:{},best:{alt:0,dist:0,spd:0,time:0},miles:{alt:0,dist:0,spd:0,time:0},chap:0,ach:{},space:0,tut:{},mute:false,st:{flights:0,coins:0}}}
-const act=c=>{const o=save.own[c];return o&&o.length?o.length-1:-1};
-function gearOf(){const g={stages:save.stages};for(const c of CATS){const i=act(c);g[c]=i<0?null:[i,save.own[c][i]]}return g}
+/* active ladder part: save.equip[c] picks an owned tier (default: the newest). 'sp' = the special part for that slot (#1) */
+const act=c=>{const o=save.own[c];if(!o||!o.length)return -1;const e=save.equip&&save.equip[c];return typeof e==='number'&&e>=0&&e<o.length?e:o.length-1};
+const topOf=c=>{const o=save.own[c];return o&&o.length?o.length-1:-1};
+const spOwned=c=>!!(SPECIAL[c]&&save.sp&&save.sp[c]);
+const spOn=c=>spOwned(c)&&!!save.equip&&save.equip[c]==='sp';
+function setEq(c,v){save.equip=save.equip||{};if(v==null)delete save.equip[c];else save.equip[c]=v}
+function gearOf(){const g={stages:save.stages};for(const c of CATS){const i=act(c);g[c]=spOn(c)?[SPECIAL[c].i,0]:i<0?null:[i,save.own[c][i]]}return g}
 /* ===== cosmetics (#2): [name, price, unlocking achievement]; index 0 = none. Looks only: no stat changes ===== */
 const COS={
   hat:[['No hat',0],['Party Hat',5000],['Propeller Beanie',12000],['Chef Hat',20000],['Cowboy Hat',35000],['Viking Helmet',60000],['Crown',150000],['Space Helmet',0,'a20k'],['Halo',0,'space']],
@@ -148,13 +155,20 @@ function cardShell(c,key,cat,name,tierHtml,none){const el=document.createElement
   el.innerHTML=`<div class="phd"><div class="pic"><canvas width="108" height="108"></canvas></div><div class="pinfo"><div class="cat">${cat}</div><div class="nm">${name}</div><div class="tier">${tierHtml}</div></div></div><div class="stats"></div><div class="acts"></div>`;return el}
 function iconTo(el,c,i){try{const g=el.querySelector('canvas').getContext('2d');g.setTransform(2,0,0,2,0,0);ART.drawPartIcon(g,c,Math.max(0,i),54)}catch(e){}}
 function partCard(c,acts){
-  const i=act(c),names=ITEMS[c],lvl=i>=0?save.own[c][i]:0,next=i+1<names.length?i+1:-1,k0=statsOf(gearOf(),save.rs);
-  const el=cardShell(c,c,CAT[c],i>=0?names[i]:'Not installed',`${stars(i+1,names.length)}${i>=0?pips(lvl,3):''}`,i<0);
-  el.querySelector('.stats').innerHTML=statBars(c,k0)+(i<0&&DESC[c][0]?`<div class="desc">${DESC[c][0]}</div>`:'');
-  iconTo(el,c,i);const A=el.querySelector('.acts');
-  if(i>=0&&lvl<3){const mut=g=>{g[c][1]++};const b=buyBtn({t:'Upgrade',s:`Mk ${ROM[lvl+1]}`,cost:upCost(c,i,lvl),fn:()=>{save.own[c][i]++;},gain:gainOf(mut),k2:sim(mut),key:c});A.appendChild(b);acts.push(b)}
-  if(next>=0){const mut=g=>{g[c]=[next,0];if(c==='engine'&&!g.stages)g.stages=1};const b=buyBtn({t:i<0?'Install':'Next part',s:names[next],cost:itemCost(c,next),fn:()=>{save.own[c].push(0)},gain:gainOf(mut),k2:sim(mut),key:c});A.appendChild(b);acts.push(b)}
-  if(i>=0&&lvl>=3&&next<0){el.insertAdjacentHTML('afterbegin','<div class="ribbonMax">MAX</div>');A.insertAdjacentHTML('beforeend',`<div class="buy max">${ic('star')} FULLY MAXED</div>`)}
+  const i=act(c),tp=topOf(c),names=ITEMS[c],lvl=i>=0?save.own[c][i]:0,next=tp+1<names.length?tp+1:-1,k0=statsOf(gearOf(),save.rs),SP=SPECIAL[c],so=spOn(c);
+  const el=cardShell(c,c,CAT[c],so?`${SP.n}<span class="spTag">SPECIAL</span>`:i>=0?names[i]:'Not installed',so?'':`${stars(i+1,names.length)}${i>=0?pips(lvl,3):''}`,i<0&&!so);
+  el.querySelector('.stats').innerHTML=statBars(c,k0)+(so?`<div class="desc">${SP.d}</div>`:i<0&&DESC[c][0]?`<div class="desc">${DESC[c][0]}</div>`:'');
+  iconTo(el,c,so?SP.i:i);const A=el.querySelector('.acts');
+  /* equip switcher: every owned tier plus the special part */
+  {const opts=[];for(let k=0;k<=tp;k++)opts.push([k,names[k]]);if(spOwned(c))opts.push(['sp',SP.n]);
+    if(opts.length>1){const row=document.createElement('div');row.className='eqRow';row.setAttribute('role','group');row.setAttribute('aria-label','Equip');
+      for(const [v,n] of opts){const on=v==='sp'?so:!so&&v===i,b=document.createElement('button');b.className='chip'+(v==='sp'?' sp':'')+(on?' on':'');b.textContent=n;b.setAttribute('aria-pressed',on);
+        b.onclick=()=>{unlockAudio();SND.click();setEq(c,v===tp?null:v);persist();renderHangar()};row.appendChild(b)}
+      A.appendChild(row);requestAnimationFrame(()=>{const o=row.querySelector('.on');if(o)row.scrollLeft=o.offsetLeft-row.clientWidth/2+o.clientWidth/2})}}
+  if(SP&&!spOwned(c)&&tp+1>=SP.need){const mut=g=>{g[c]=[SP.i,0]};const b=buyBtn({t:'Special',s:SP.n,cost:SP.cost,fn:()=>{save.sp=save.sp||{};save.sp[c]=1;setEq(c,'sp')},gain:gainOf(mut),k2:sim(mut),key:c});b.title=SP.d;A.appendChild(b);acts.push(b)}
+  if(!so&&i>=0&&lvl<3){const mut=g=>{g[c][1]++};const b=buyBtn({t:'Upgrade',s:`Mk ${ROM[lvl+1]}`,cost:upCost(c,i,lvl),fn:()=>{save.own[c][i]++;},gain:gainOf(mut),k2:sim(mut),key:c});A.appendChild(b);acts.push(b)}
+  if(next>=0){const mut=g=>{g[c]=[next,0];if(c==='engine'&&!g.stages)g.stages=1};const b=buyBtn({t:i<0?'Install':'Next part',s:names[next],cost:itemCost(c,next),fn:()=>{save.own[c].push(0);setEq(c,null)},gain:gainOf(mut),k2:sim(mut),key:c});A.appendChild(b);acts.push(b)}
+  if(!so&&i>=0&&lvl>=3&&next<0&&i===tp){el.insertAdjacentHTML('afterbegin','<div class="ribbonMax">MAX</div>');A.insertAdjacentHTML('beforeend',`<div class="buy max">${ic('star')} FULLY MAXED</div>`)}
   wireCard(el,c,k0);return el;
 }
 function stageCard(acts){
@@ -179,7 +193,7 @@ function buyBtn(o){const b=document.createElement('button');const bal=o.rp?save.
   b._k2=o.k2;b._gain=o.gain;b._cost=o.cost;b._ok=ok;
   b.onclick=()=>{unlockAudio();const have=o.rp?save.rp:save.cash;if(have<o.cost){SND.no();replay(b,'shake');toast(`Need ${o.rp?'':'$'}${fmt(o.cost-have)}${o.rp?' RP':''} more`,o.rp?'rp':'coin');return}
     if(o.rp)save.rp-=o.cost;else save.cash-=o.cost;o.fn();SND.buy();lastBuy=o.key;checkAch(null);persist();renderHangar()};return b}
-function affordCount(){let n=0;for(const c of CATS){const i=act(c),l=i>=0?save.own[c][i]:0;if(i>=0&&l<3&&save.cash>=upCost(c,i,l))n++;if(i+1<ITEMS[c].length&&save.cash>=itemCost(c,i+1))n++}
+function affordCount(){let n=0;for(const c of CATS){const i=act(c),tp=topOf(c),l=i>=0?save.own[c][i]:0;if(!spOn(c)&&i>=0&&l<3&&save.cash>=upCost(c,i,l))n++;if(tp+1<ITEMS[c].length&&save.cash>=itemCost(c,tp+1))n++}
   if(save.stages<4&&act('engine')>=0&&save.cash>=itemCost('stages',save.stages))n++;return n}
 function renderTabs(){const T=$('tabs'),na=Object.keys(save.ach).length;if(achSeen===null)achSeen=na;if(tab==='ach')achSeen=na;
   const nAff=affordCount(),nRes=Object.keys(RESEARCH).filter(k=>(save.rs[k]||0)<RESEARCH[k].max&&save.rp>=rpCost(k,save.rs[k]||0)).length;
@@ -252,9 +266,9 @@ function startFlight(){
   aiming=true;drag=null;warp=1;shake=0;endT=0;sonicDone=false;skipReq=false;inp={pitch:0,boost:false};
   cam={x:6,y:22,sc:14};try{ART.clearFx()}catch(e){}
   screen='fly';show('hud');MUS.play('flight');MUS.level(0);
-  $('cB').style.display=K.nb?'':'none';ff=1;ffLabel();
+  $('cB').style.display=K.nb||K.chute?'':'none';$('cBl').textContent=K.chute?'CHUTE':'BOOST';$('cB').setAttribute('aria-label',K.chute?'Parachute':'Boost');$('cB').querySelector('use').setAttribute('href',K.chute?'#i-wind':'#i-boost');chg={t:0,c:0};ff=1;ffLabel();
   setCtl(false);buildBars();
-  $('hHint').classList.add('aimh');hint(save.tut.aim?'':'Drag back to aim, release to launch');
+  $('hHint').classList.add('aimh');hint(K.cannon?'Hold and drag to aim: release at the top of the POWER meter':save.tut.aim?'':'Drag back to aim, release to launch');
 }
 function setCtl(on){$('ctlL').style.visibility=on?'visible':'hidden';$('ctlR').style.visibility=on?'visible':'hidden'}
 function hint(t){const h=$('hHint');h.hidden=!t;h.textContent=t}
@@ -270,11 +284,16 @@ function updBars(){
   const f=he('hFuel').querySelectorAll('i');S.stages.forEach((v,i)=>{const e=f[i];if(!e)return;sty(e.firstChild,'transform',`scaleX(${Math.max(0,v/K.fuel).toFixed(3)})`);e.classList.toggle('act',i===S.stage&&S.thrusting);e.classList.toggle('used',i<S.stage)});
   if(S.hpMax>10){const u=he('hHp').querySelector('u');if(u)sty(u,'transform',`scaleX(${Math.max(0,S.hp/S.hpMax).toFixed(3)})`);const b=he('hHp').querySelector('.hpn');if(b&&b._t!==S.hp){b._t=S.hp;b.textContent=`${Math.max(0,S.hp)}/${S.hpMax}`}}else{const h=$('hHp').querySelectorAll('i');h.forEach((e,i)=>e.classList.toggle('off',i>=S.hp))}
   if(S.hp<lastHp)replay($('hHp'),'hit');lastHp=S.hp;
-  txt('cBn',String(S.boosts));he('cB').classList.toggle('dis',S.boosts<=0);
-  $('cB').classList.toggle('ready',S.boosts>0&&S.st==='fly'&&!S.end&&!aiming&&S.t>1&&Math.abs(S.vy)<6);
+  txt('cBn',String(K.chute?(S.chuteUsed?0:1):S.boosts));he('cB').classList.toggle('dis',K.chute?!!S.chuteUsed||!S.apex:S.boosts<=0);
+  $('cB').classList.toggle('ready',K.chute?!!S.apex&&!S.chuteUsed&&!S.end:S.boosts>0&&S.st==='fly'&&!S.end&&!aiming&&S.t>1&&Math.abs(S.vy)<6);
 }
 function boostFx(){replay($('cB'),'fired')}
-function doLaunch(){aiming=false;$('hHint').classList.remove('aimh');launch(S,aimAng);save.tut.aim=1;hint('');setCtl(true);SND.launch();shake=8;try{ART.spawnFx('launch',0,8,{ang:aimAng})}catch(e){}
+/* Charge Cannon: the power meter swings 0 -> 1 -> 0 every 1.3 s while you hold; release near the top for a PERFECT LAUNCH */
+let chg={t:0,c:0};
+function chargeTick(dt){if(!aiming||!K||!K.cannon){try{ART.setCharge(0)}catch(e){}return}chg.t+=dt;chg.c=.5-.5*Math.cos(chg.t*2*Math.PI/1.3);try{ART.setCharge(chg.c)}catch(e){}}
+function doLaunch(){aiming=false;$('hHint').classList.remove('aimh');
+  if(K.cannon){const c=chg.c;K.v0*=chargeMul(c);run.perfL=c>.93;try{ART.setCharge(0)}catch(e){}if(run.perfL){S.bonus.push(['Perfect launch',150]);setTimeout(()=>{toast('PERFECT LAUNCH!','speed');SND.mile()},60)}else toast(`Launch power ${Math.round(chargeMul(c)*100)}%`,'speed')}
+  launch(S,aimAng);save.tut.aim=1;hint('');setCtl(true);SND.launch();shake=8;try{ART.spawnFx('launch',0,8,{ang:aimAng})}catch(e){}
   if(!save.tut.steer){setTimeout(()=>{if(S&&!S.end&&!aiming)hint('Steer with the arrow buttons')},700)}}
 function handleEv(e){
   const [k,a]=e;
@@ -289,7 +308,7 @@ function handleEv(e){
   else if(k==='layer'){const L=LAYERS[a];SND.layer();MUS.level(a);try{ART.spawnFx('layer',S.x,S.y)}catch(_){}banner(L.n,`${fmt(L.y)} m`)}
   else if(k==='space'){SND.space();try{ART.spawnFx('space',S.x,S.y)}catch(_){}}
   else if(k==='loop'){SND.loop();toast('Loop!','loop');S.bonus.push(['Loop',100])}
-  else if(k==='apex'){if(S.boosts>0){hint('Tap BOOST for a kick!');setTimeout(()=>hintClear('Tap'),2500)}}
+  else if(k==='apex'){if(S.boosts>0){hint('Tap BOOST for a kick!');setTimeout(()=>hintClear('Tap'),2500)}else if(S.K.chute&&!S.chuteUsed){hint('Tap CHUTE to float down slowly!');setTimeout(()=>hintClear('Tap'),2500)}}
   else if(k==='land'){SND.land();shake=10;try{ART.spawnFx('land',S.x,0)}catch(_){}}
 }
 function banner(t,s){const b=$('banner');b.className=t==='SPACE'?'space':'';b.innerHTML=`<div class="bnIn"><small>NOW ENTERING</small><b>${t}</b><span>${ic('alt')}${s}</span></div>`;b.hidden=false;replay(b,'go');clearTimeout(bannerT);bannerT=setTimeout(()=>{b.hidden=true},2700)}
@@ -372,7 +391,7 @@ function showResults(){
   if(!sb)for(const k in MILES){while(save.miles[k]<MILES[k].length&&st[k]>=MILES[k][save.miles[k]]){const m=MILES[k][save.miles[k]],c=Math.round(m*MILE_PAY[k]);extra.push(['mile',`Milestone: ${fmt(m)} ${k==='alt'||k==='dist'?'m':k==='spd'?'km/h':'s'} ${k==='alt'?'up':k==='dist'?'far':''}`,c,1]);save.miles[k]++}}
   while(!sb&&save.chap<CHAPTERS.length&&S.maxAlt>=CHAPTERS[save.chap].y){const c=CHAPTERS[save.chap];extra.push(['bonus',`Chapter: ${c.n}<br><small style="opacity:.8">${c.f}</small>`,c.cash,c.rp]);save.chap++}
   save.st.flights++;save.st.coins+=S.coins;save.hist=(save.hist||[]).concat(Math.round(S.maxAlt)).slice(-24);
-  const r={alt:S.maxAlt,dist:S.dist,spd:S.maxV*3.6,time:S.air,coins:S.coins,end:S.end,hits:S.hits,hp:S.hp,loops:S.loops,balloons:run.balloons,fuel:run.fuel,stagesDropped:run.stagesDropped,boostsUsed:run.boostsUsed,eng:!!K.nst,hitK:run.hitK,bounces:run.bounces,dust:run.dust};
+  const r={alt:S.maxAlt,dist:S.dist,spd:S.maxV*3.6,time:S.air,coins:S.coins,end:S.end,hits:S.hits,hp:S.hp,loops:S.loops,balloons:run.balloons,fuel:run.fuel,stagesDropped:run.stagesDropped,boostsUsed:run.boostsUsed,eng:!!K.nst,hitK:run.hitK,bounces:run.bounces,dust:run.dust,perfL:run.perfL,chute:run.chute};
   const achs=sb?[]:checkAch(r);
   if(S.mode==='daily'){const D=S.daily,ok=[S.coins>=D.X,S.maxAlt>=D.Y,S.maxAlt>=D.H&&S.hits===0],lab=DLAB(D);let first=!dailyStars(D);
     for(let i=0;i<3;i++)if(ok[i]&&!D.got[i]){D.got[i]=1;extra.push(['bonus',`Daily star: ${lab[i]}`,Math.round(D.Y*.3),DSTAR_RP]);
@@ -452,7 +471,7 @@ $('bPlay').onclick=()=>{unlockAudio();SND.click();if(!save.tut.intro)showIntro()
 $('bLaunch').onclick=()=>{unlockAudio();SND.click();startFlight()};
 for(const id of['tSnd','hSnd'])$(id).onclick=()=>{unlockAudio();userMute=!userMute;save.mute=userMute;persist();if(AC){if(muted())AC.suspend();else AC.resume()}refreshSnd()};
 /* ===================== input ===================== */
-cv.addEventListener('pointerdown',e=>{unlockAudio();if(screen==='fly'&&aiming){drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+cv.addEventListener('pointerdown',e=>{unlockAudio();if(screen==='fly'&&aiming){chg.t=0;drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;drag.x=e.clientX;drag.y=e.clientY;const dx=drag.x0-drag.x,dy=drag.y-drag.y0;if(Math.hypot(dx,dy)>8)aimAng=clamp(Math.atan2(dy,Math.max(1,dx)),12*Math.PI/180,88*Math.PI/180)});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const d=Math.hypot(drag.x-drag.x0,drag.y-drag.y0);drag=null;if(screen==='fly'&&aiming&&d>24)doLaunch()});
 cv.addEventListener('pointercancel',()=>drag=null);
@@ -461,7 +480,9 @@ hold('cL',()=>{inp.pitch=1;save.tut.steer=1;hintClear('Steer')},()=>{if(inp.pitc
 hold('cR',()=>{inp.pitch=-1;save.tut.steer=1;hintClear('Steer')},()=>{if(inp.pitch===-1)inp.pitch=0});
 $('cB').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();doBoost()});
 function hintClear(p){if($('hHint').textContent.startsWith(p))hint('')}
-function doBoost(){if(!S||S.end||aiming||S.st!=='fly')return;const perfect=S.boosts>0&&(Math.abs(S.vy)<6||(run.stageT&&S.t-run.stageT<.4&&S.stage<=S.stages.length));const bp=S.K.bp;if(perfect)S.K.bp*=1.3;const ok=useBoost(S);S.K.bp=bp;
+function doBoost(){if(!S||S.end||aiming||S.st!=='fly')return;
+  if(S.K.chute){if(deployChute(S)){run.chute=1;boostFx();SND.balloon();toast('Parachute open!','wind');hintClear('Tap')}return}
+ const perfect=S.boosts>0&&(Math.abs(S.vy)<6||(run.stageT&&S.t-run.stageT<.4&&S.stage<=S.stages.length));const bp=S.K.bp;if(perfect)S.K.bp*=1.3;const ok=useBoost(S);S.K.bp=bp;
   if(ok&&perfect){const c=Math.round(40+S.y*.02);S.bonus.push(['Perfect boost',c]);toast(`PERFECT BOOST! +$${fmt(c)}`,'boost');SND.mile()}
   if(ok){boostFx();run.boostsUsed++;SND.boost();shake=10;try{ART.spawnFx('boost',S.x,S.y,{th:S.th})}catch(_){}}}
 let ff=1;function ffLabel(){$('hFF').innerHTML=`<svg viewBox="0 0 24 20"><use href="#i-ff"/></svg>${ff}×`;$('hFF').classList.toggle('on',ff>1)}ffLabel();
@@ -493,13 +514,14 @@ function resize(){DPR=qTier>=3?.75:Math.min(qTier>=1?1:2,devicePixelRatio||1);W=
 addEventListener('resize',resize);
 function update(dt){
   if(screen==='fly'&&S&&!paused){
-    aimKeys(dt);physTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
+    aimKeys(dt);chargeTick(dt);physTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
     if(S.st==='fly'&&!S.end){const sp=Math.hypot(S.vx,S.vy),rho=rhoAt(S.y);setLoop('wind',Math.min(.22,sp*sp*rho/40000),300+Math.min(1800,sp*4));setLoop('rocket',S.thrusting?.3:0,S.thrusting?380+act('engine')*40:300)}else{setLoop('wind',0);setLoop('rocket',0)}
     shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud();if(S.st==='fly'&&!S.end){courseCheck();if(S.daily)dailyTick()}}
     Wd.k=ART.objK?ART.objK(700/(H/cam.sc)):1;
   }
 }
 function drawOverlay(t){const vw=W-50;
+  if(aiming&&K&&K.cannon){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,chg.c,t)}catch(e){}}
   if(S.mode==='daily'&&S.daily&&!aiming){const D=S.daily;try{if(!D.got[1])ART.drawGoalLine(cx,vw,H,cam,D.Y,`Daily \u2605 ${fmt(D.Y)} m`,'#8b5cf6');if(!D.got[2]&&S.hits===0)ART.drawGoalLine(cx,vw,H,cam,D.H,`No-hit \u2605 ${fmt(D.H)} m`,'#0ca678')}catch(e){}}
   const nc=CHAPTERS.find(c=>c.y>Math.max(S.maxAlt,save.best.alt));if(nc&&!aiming&&S.mode!=='daily')try{ART.drawGoalLine(cx,vw,H,cam,nc.y,`${nc.n} \u00b7 ${fmt(nc.y)} m`,'#e8590c')}catch(e){}
   if(save.best.alt>30&&!aiming&&S.mode!=='daily'&&(!nc||Math.abs(save.best.alt-nc.y)>20))try{ART.drawGoalLine(cx,vw,H,cam,save.best.alt,`Best ${fmt(save.best.alt)} m`,'#1c7ed6')}catch(e){}

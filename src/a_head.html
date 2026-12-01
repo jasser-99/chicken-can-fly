@@ -236,6 +236,10 @@ b,strong{font-weight:900}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{border:2.5px solid var(--ink);border-radius:20px;padding:5px 11px;font-weight:900;font-size:12.5px;background:#fff;min-height:36px;box-shadow:0 2px 0 var(--ink)}
 .chip.on{background:var(--y)}.chip.done::after{content:' \2713';color:var(--gd)}
+.eqRow{display:flex;gap:5px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:thin}
+.eqRow .chip{min-height:32px;padding:3px 9px;font-size:11.5px;white-space:nowrap;flex:none}
+.eqRow .chip.sp{background:#efe4ff}.eqRow .chip.sp.on{background:#c4a6ff}
+.spTag{display:inline-block;font-size:10px;font-weight:900;background:#8b5cf6;color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}
 .dstars{display:grid;gap:5px;margin-top:8px}
 .dstar{display:flex;align-items:center;gap:7px;font-weight:900;font-size:12.5px;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:5px 9px;box-shadow:0 2px 0 var(--ink)}
 .dstar .ic{width:16px;height:16px;color:#9aa1b0;flex:none}
@@ -668,7 +672,7 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
   <div class="meter" id="hMeter"><div class="mBar"><i class="mFill" id="mFill"></i></div><div class="mTop" id="mTop"></div><i class="mBest" id="mBest"><span>BEST</span></i><i class="mPeak" id="mPeak"></i><i class="mYou" id="mYou"><svg class="ic"><use href="#i-chick"/></svg></i></div>
   <div id="banner" hidden></div>
   <div class="ctl l" id="ctlL"><button class="cb" id="cL" aria-label="Rotate left"><svg><use href="#i-l"/></svg></button><button class="cb" id="cR" aria-label="Rotate right"><svg><use href="#i-r"/></svg></button></div>
-  <div class="ctl r" id="ctlR"><button class="cb bst" id="cB" aria-label="Boost"><svg><use href="#i-boost"/></svg>BOOST<b id="cBn">0</b></button></div>
+  <div class="ctl r" id="ctlR"><button class="cb bst" id="cB" aria-label="Boost"><svg><use href="#i-boost"/></svg><span id="cBl">BOOST</span><b id="cBn">0</b></button></div>
   <div class="hint" id="hHint" hidden></div>
 </div>
 <div class="ov" id="oRes" hidden><div class="card res" id="rCard">
