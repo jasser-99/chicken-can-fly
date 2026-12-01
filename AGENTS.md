@@ -1,0 +1,57 @@
+# AGENTS.md: instructions for every AI agent (Claude, Gemini, Copilot, Codex, Jules, ...)
+
+This is the single source of truth for any AI agent working on this repo. Read it fully before changing anything.
+`CLAUDE.md` and `GEMINI.md` just point here.
+
+## What this is
+**Chicken Can Fly**: an original HTML5 launch-and-upgrade game (inspired by the *Learn to Fly 3* loop) for **YouTube Playables**.
+Pip the chicken builds a rocket, launches from a farm, and climbs through 9 sky layers to space (30 km).
+Live: https://jasser-99.github.io/chicken-can-fly/  Owner: Jasser (@jasser-99).
+
+## Golden rules
+1. **Never edit `index.html` by hand.** Edit files in `src/`, then run `python3 build.py` and commit both.
+2. **One task per branch and PR.** Branch name: `<agent>/<short-task>` (e.g. `gemini/hangar-tooltips`, `claude/payload-crates`). Never push to `main` directly.
+3. **Stay in your lane.** Each PR should touch the files its task needs (see ownership below). If you must cross into another area, say so in the PR description.
+4. **Keep it a single self-contained file.** No external assets, fonts, CDNs, analytics or network calls (Playables rejects games that make any call outside YouTube). Only the YouTube SDK `<script>` in `src/a_head.html` is allowed.
+5. **Everything must be original.** No copyrighted characters, names, art or music (no Learn to Fly names/assets, no penguins, no brands).
+6. **Do not change economy/physics numbers in `src/phys.js` without simulating** (see "Balance" below) and stating the before/after pacing in the PR.
+7. **Run checks before opening a PR:** `python3 build.py` (syntax) and `python3 tests/smoke.py` (needs Playwright). CI runs both on every PR.
+8. Write clear PR descriptions: what changed, why, screenshots for visual changes, and anything another agent must know.
+
+## Build & test
+```
+python3 build.py            # concatenates src/ -> index.html and syntax-checks the JS (needs node)
+python3 build.py --check    # CI: fails if index.html is stale
+pip install playwright && python3 -m playwright install chromium
+python3 tests/smoke.py      # title -> intro -> flight -> results on 9:16, 1:1, 16:9
+```
+Debug hooks in the browser console: `__dbg()` (state), `__give(cash, rp)` (add money/research points).
+
+## Code map (`src/`, concatenated in this order inside one `<script>{ ... }</script>` block)
+| File | Owns | Notes |
+|---|---|---|
+| `a_head.html` | HTML + CSS for all screens/overlays/HUD | UI area |
+| `b_core.js` | Playables SDK wrapper, synthesized audio, save object | SDK calls must stay correct (see below) |
+| `phys.js` | Physics, parts/items, costs, research, payouts, milestones, world generation | Balance area. Pure JS, no DOM; also loadable in Node for sims |
+| `d_draw.js` | All canvas rendering: `const ART = {...}` (drawScene, drawShip, spawnFx, drawPartIcon, drawTitleBg, drawGoalLine, drawWarning, ...) | Art area. Procedural Canvas 2D only; keep drawScene under ~3 ms CPU |
+| `e_game.js` | Game flow, hangar/results/HUD DOM, input, modes, achievements, chapters | Gameplay + UI glue |
+| `f_boot.js` | Frame loop, system pause, load/save merge, debug hooks | Keep small |
+
+Everything shares one scope: don't redeclare top-level names that already exist in another file.
+
+## YouTube Playables requirements (must keep passing)
+- `ytgame.game.firstFrameReady()` after the first frame, then `gameReady()` only when the player can interact (already wired in `f_boot.js`).
+- System pause (`ytgame.system.onPause`) must immediately stop rendering, audio and gameplay; resume on `onResume`. Never use the Page Visibility API inside YouTube.
+- Platform mute must silence everything, and the in-game sound toggle must never override it.
+- Saves only through `ytgame.game.saveData/loadData` (localStorage fallback outside YouTube). Save under 3 MiB.
+- Ads: rewarded (optional "double it") and interstitial between flights only, never with a timer/countdown and never mid-flight.
+- UI must be bright and readable, and work at 9:16, 1:1 and 16:9 with tap targets of at least 44 px. Respect `prefers-reduced-motion`.
+- Minimal onboarding (players bounce in 30 s): keep the intro short and skippable.
+- Initial bundle far under 30 MB (we are ~0.3 MB). No compression formats, no external calls.
+
+## Balance
+Target pacing: story (space at 30 km) in about **70–75 flights, around 1 hour**, matching the Learn to Fly 3 full walkthrough (beaten at 1:05:38, Day ~72). Post-game modes (Classic, Payload, Sandbox) extend total playtime toward 3–4 hours.
+`phys.js` exports for Node (`require('./src/phys.js')`), so you can write a bot that buys the cheapest upgrade each flight and flies straight up. Report flights and minutes to each chapter before/after any number change.
+
+## Backlog ideas (check GitHub Issues for the live list)
+Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.

@@ -2375,7 +2375,7 @@ function physTick(dt){
 let lead={x:0,y:0};
 function updateCam(dt){
   let tx,ty,vh;
-  if(aiming){vh=46;const sc=H/vh;tx=Math.max(10,(W*.5-Math.min(W*.32,220))/sc);ty=24;lead.x=lead.y=0}
+  if(aiming){vh=46;const sc=H/vh;tx=Math.max(2,(W*.5-Math.min(W*.32,220))/sc);ty=24;lead.x=lead.y=0}
   else{const sp=Math.hypot(S.vx,S.vy);vh=clamp(48+sp*.55,48,300);const amt=Math.min(.28,sp/700)*vh,d=sp>1?1/sp:0,k=Math.min(1,dt*3);
     lead.x+=(S.vx*d*amt-lead.x)*k;lead.y+=(S.vy*d*amt-lead.y)*k;tx=S.x+lead.x;ty=S.y+lead.y;if(S.y<vh*.42)ty=Math.max(ty,vh*.42-6)}
   const sc=H/vh;
