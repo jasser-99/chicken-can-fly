@@ -1207,6 +1207,9 @@ function drawClouds(ctx,cam,X,Y,x0,x1,y0,y1,front,t){
   if(y1>520&&y0<1200){const cw=90,ch=100;for(let j=Math.floor(560/ch);j<=1150/ch;j++){if((j+1)*ch<y0-60||j*ch>y1+60)continue;
       for(let c=Math.floor((x0-80)/cw);c<=(x1+80)/cw;c++){const h=hs(c,j,51);if(h>.74)continue;const isF=h<.16;if(isF!==front)continue;
         const cx=c*cw+hs(c,j,52)*cw,cy=j*ch+hs(c,j,53)*ch;if(cy<600||cy>1100)continue;const w=(80+hs(c,j,54)*90)*sc;drawCloud(ctx,(c+j*3&7),X(cx),Y(cy),w,front?.42:1)}}}
+  /* low wisps: small clouds below the scattered layer (kept clear of the farm and pad) */
+  if(y1>20&&y0<160){const cw=95,ch=45;for(let j=1;j<=3;j++){if((j+1)*ch<y0-30||j*ch>y1+30)continue;for(let c=Math.floor((x0-60)/cw);c<=(x1+60)/cw;c++){const h=hs(c,j,81);if(h>.3)continue;if((h<.08)!==front)continue;
+      const cx=c*cw+hs(c,j,82)*cw;if(cx<80)continue;const cy=j*ch+hs(c,j,83)*ch*.8;const w=(16+hs(c,j,84)*22)*sc*(front?1.2:1);drawCloud(ctx,(c*3+j&7),X(cx),Y(cy),w,front?.3:.8)}}}
   /* scattered */
   if(y1>120&&y0<4200){const cw=170,ch=140;for(let j=Math.floor(Math.max(150,y0-60)/ch);j<=Math.min(4000,y1+60)/ch;j++)for(let c=Math.floor((x0-120)/cw);c<=(x1+120)/cw;c++){const h=hs(c,j,61);if(h>.34)continue;if((h<.07)!==front)continue;
       const cx=c*cw+hs(c,j,62)*cw,cy=j*ch+hs(c,j,63)*ch;if(cy<150||cy>4000||(cy>560&&cy<1150))continue;const w=(40+hs(c,j,64)*70)*sc*(front?1.3:1);const a=front?.38:cy>2500?.85:1;drawCloud(ctx,(c*5+j&7),X(cx),Y(cy),w,a)}}
@@ -1296,6 +1299,23 @@ function drawObjects(ctx,Wd,X,Y,x0,x1,y0,y1,sc,t){
     }
   }
 }
+/* ---- air streaks: motes fixed in the air, drawn as short motion-blur lines, so speed reads even with nothing else nearby ---- */
+let AIRM=[];
+function drawAir(ctx,vw,vh,cam,X,Y,S){
+  if(!S||S.st!=='fly'||S.end){AIRM.length=0;return}
+  const sp=Math.hypot(S.vx,S.vy),a=sat((sp-6)/30)*sat((22000-S.y)/8000);if(a<=0||sp<1)return;
+  const sc=cam.sc,hw=vw/2/sc*1.08,hh=vh/2/sc*1.08,ux=S.vx/sp,uy=S.vy/sp,n=Q?56:26,L=Math.min(.08,9/sp+.04);
+  /* a recycled mote goes to a random spot, pushed forward along the flight path to just outside the view, so it streams in from ahead */
+  const put=(m,first)=>{let px=(Math.random()*2-1)*hw,py=(Math.random()*2-1)*hh;
+    if(!first){const sx=ux>1e-4?(hw-px)/ux:ux<-1e-4?(-hw-px)/ux:1e9,sy=uy>1e-4?(hh-py)/uy:uy<-1e-4?(-hh-py)/uy:1e9,k=Math.min(sx,sy)+Math.random()*hw*.3;px+=ux*k;py+=uy*k}
+    m.x=cam.x+px;m.y=cam.y+py;m.k=.35+Math.random()*.65};
+  ctx.lineCap='round';
+  for(let i=0;i<n;i++){let m=AIRM[i];if(!m){m=AIRM[i]={};put(m,1)}
+    const rx=m.x-cam.x,ry=m.y-cam.y;if((Math.abs(rx)>hw||Math.abs(ry)>hh)&&(rx*ux+ry*uy<0||rx*rx+ry*ry>9*(hw*hw+hh*hh)))put(m,0);
+    if(m.y<.6)continue;const x=X(m.x),y=Y(m.y),l=sp*L*sc*(.6+.4*m.k);
+    const al=a*(.45+.5*m.k),w=1.5+2.5*m.k;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-ux*l,y+uy*l);
+    ctx.strokeStyle=`rgba(70,120,185,${(al*.3).toFixed(3)})`;ctx.lineWidth=w+2.5;ctx.stroke();ctx.strokeStyle=`rgba(255,255,255,${al.toFixed(3)})`;ctx.lineWidth=w;ctx.stroke()}
+}
 function drawScene(ctx,vw,vh,cam,S,Wd,gear,t,o){
   o=o||{};FR++;built=0;PULL=o.pull!=null?o.pull:.47;
   const tr=ctx.getTransform();DPR=tr.a||1;
@@ -1313,6 +1333,7 @@ function drawScene(ctx,vw,vh,cam,S,Wd,gear,t,o){
   drawJet(ctx,cam,X,Y,x0,x1,y0,y1,t,vw);
   const gvis=Y(0)<vh+300;
   if(gvis){drawGround(ctx,vw,vh,cam,X,Y,x0,x1,t);drawDecor(ctx,cam,X,Y,x0,x1,t)}
+  drawAir(ctx,vw,vh,cam,X,Y,S);
   /* ship geometry */
   const aiming=S&&S.st==='aim',ang=o.aimAng!=null?o.aimAng:(S?S.th:PI/4);
   const pl=o.payload|0,L=lay(gear,S?S.stages.length-S.stage:undefined,pl),spx=shipPx(gear,sc,pl),Lm=spx/sc,mpu=Lm/L.len;

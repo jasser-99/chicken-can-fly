@@ -66,7 +66,15 @@ const bestOf=c=>c.k==='dist'?save.best.dist:save.best.alt;
 const chVal=(c,alt,dist)=>c.k==='dist'?dist:alt;
 /* ===== Act 1 goals (Learn to Fly 1 rules, see docs/ECONOMY_PROVENANCE.md): each landmark is a stage with 4 one-time goals ===== */
 const G1N=['Fly','Climb','Hit','Stay up'],G1I=['dist','alt','speed','time'];
-const g1Txt=(s2,k)=>{const v=a1Need(s2,k);return k===0?`${G1N[0]} ${fmt(v)} m`:k===1?`${G1N[1]} ${fmt(v)} m`:k===2?`${G1N[2]} ${fmt(v)} km/h`:`${G1N[3]} ${fmt(v)} s`};
+/* display units: imperial (ft, mph; default) or metric (m, km/h). Physics stays metric; only text converts */
+const IMP=()=>save.units!=='met',dL=m=>IMP()?m*3.28084:m,dS=k=>IMP()?k/1.609344:k,uL=()=>IMP()?'ft':'m',uS=()=>IMP()?'mph':'km/h';
+const fL=m=>fmt(dL(m))+' '+uL(),fS=k=>fmt(dS(k))+' '+uS();
+const uCv=(v,u)=>u==='m'?[dL(v),uL()]:u==='km/h'?[dS(v),uS()]:[v,u];
+/* unit words inside fixed texts (achievement descriptions) */
+const uTxt=t=>IMP()?t.replace(/([\d,.]+) (km\/h|km|m)(?![a-z])/g,(_,n,u)=>{const v=+n.replace(/,/g,'');return u==='km/h'?fS(v):u==='km'?(v*.621371<10?(v*.621371).toFixed(1):fmt(v*.621371))+' mi':fL(v)}):t;
+function refreshUnits(){for(const id of['tUnit','hUnit']){const b=$(id);if(b){b.textContent=IMP()?'MPH':'KM/H';b.setAttribute('aria-label','Units: '+(IMP()?'feet and mph':'metres and km/h'))}}
+  document.querySelectorAll('.uL').forEach(e=>e.textContent=uL());document.querySelectorAll('.uS').forEach(e=>e.textContent=uS().toUpperCase())}
+const g1Txt=(s2,k)=>{const v=a1Need(s2,k);return `${G1N[k]} ${k<2?fL(v):k===2?fS(v):fmt(v)+' s'}`};
 const g1Arr=()=>{if(!Array.isArray(save.g1))save.g1=[];return save.g1};
 const curOf=()=>actOf()===1?1:A2CUR;                                   /* Act 2 money scale */
 const achCash=a=>Math.round(a[3]*(actOf()===1?.1:A2CUR));             /* Act 1 pays 10% achievement cash (the reference has none) */
@@ -105,7 +113,7 @@ function counter(id,v){const el=$(id);if(!el)return;const from=shown[id];shown[i
 function show(id){for(const s of['sTitle','sHangar','hud']){const e=$(s),on=s===id;if(on&&e.hidden){e.hidden=false;replay(e,'scrIn')}else if(!on)e.hidden=true}
   document.body.dataset.scr=id;replay($('wipe'),'go');$('toasts').innerHTML=''}
 function goTitle(){screen='title';show('sTitle');loopsOff();MUS.play('farm');const f=Math.min(1,save.chap/CHAPTERS.length);
-  $('tProg').innerHTML=save.st.flights?`${ic('flag')}<span>Chapter ${Math.min(save.chap+1,CHAPTERS.length)}/${CHAPTERS.length}</span><i class="mini"><u style="width:${(f*100).toFixed(0)}%"></u></i><span>${actOf()===1?ic('dist'):ic('alt')} ${fmt(actOf()===1?save.best.dist:save.best.alt)} m</span>`:'';$('tProg').hidden=!save.st.flights}
+  $('tProg').innerHTML=save.st.flights?`${ic('flag')}<span>Chapter ${Math.min(save.chap+1,CHAPTERS.length)}/${CHAPTERS.length}</span><i class="mini"><u style="width:${(f*100).toFixed(0)}%"></u></i><span>${actOf()===1?ic('dist'):ic('alt')} ${fL(actOf()===1?save.best.dist:save.best.alt)}</span>`:'';$('tProg').hidden=!save.st.flights}
 let tab='parts',mode='story',plTier=1,sbOpt={inf:false,lowg:false,noobs:false,thr:false};
 const CLASSIC=[5000,15000,40000,80000,150000],PL_MASS=[0,.07,.14,.21,.28],PL_NAME=['','Wooden Crate','Steel Crate','Safe','Grand Piano'];
 /* ===== Daily Sky Challenge: date-seeded course (device clock, no network), 3 stars, streak ===== */
@@ -120,10 +128,10 @@ function dailyInfo(){const key=dayKey();let D=save.daily;
   if(save.dLast&&save.dLast!==key&&save.dLast!==prevKey(key))save.dStreak=0;   // missed a day
   return D}
 const dailyStars=D=>D.got.filter(Boolean).length;
-const DLAB=D=>[`Collect $${fmt(D.X)} of coins`,`Reach ${fmt(D.Y)} m`,`Reach ${fmt(D.H)} m with 0 hits`];
+const DLAB=D=>[`Collect $${fmt(D.X)} of coins`,`Reach ${fL(D.Y)}`,`Reach ${fL(D.H)} with 0 hits`];
 const MODES={story:{n:'Story',d:()=>actOf()===1?'Act 1: fly as FAR as you can across the valley, past every landmark.':'Act 2: climb through every layer of the sky and reach space.',ok:()=>true},
   daily:{n:'Daily',d:()=>{dailyInfo();return `Today's sky is the same for everyone. Each star pays ${DSTAR_RP} RP once a day.${save.dStreak?` Streak: ${save.dStreak} day${save.dStreak>1?'s':''}.`:''}`},ok:()=>save.chap>=1,lock:'Reach the Treetops'},
-  classic:{n:'Classic',d:()=>`Fly as FAR as you can. No early landing, distance pays triple. Next goal: ${fmt(CLASSIC[Math.min(CLASSIC.length-1,save.cl||0)])} m.`,ok:()=>save.chap>=NL,lock:'Finish Act 1'},
+  classic:{n:'Classic',d:()=>`Fly as FAR as you can. No early landing, distance pays triple. Next goal: ${fL(CLASSIC[Math.min(CLASSIC.length-1,save.cl||0)])}.`,ok:()=>save.chap>=NL,lock:'Finish Act 1'},
   payload:{n:'Payload',d:()=>'Haul heavy cargo all the way to space. Pays extra per kg.',ok:()=>!!save.space,lock:'Reach space'},
   sandbox:{n:'Sandbox',d:()=>'Mess with physics. No earnings.',ok:()=>!!save.space,lock:'Reach space'}};
 function renderModes(){const M=$('modes');if(!MODES[mode].ok())mode='story';const ks=Object.keys(MODES);
@@ -135,7 +143,7 @@ function goalBoard(){const G=g1Arr(),op=a1Open(G),done=a1Done(G);let h='<div cla
   for(let s2=0;s2<5;s2++){const c=CHAPTERS[s2];
     if(s2>=op){h+=`<div class="gstage lock">${ic('lock')}<b>${c.n}</b><span>Opens at ${A1.OPEN[s2]} goals (you have ${done})</span></div>`;break}
     h+=`<div class="gstage"><b>${c.n}</b><span class="gpay">${ic('coin')}${fmt(A1.REWARD[s2])} each</span><div class="gchips">${[0,1,2,3].map(k=>`<span class="gch ${G[s2*4+k]?'done':''}">${ic(G[s2*4+k]?'check':G1I[k])}${g1Txt(s2,k)}</span>`).join('')}</div></div>`}
-  if(save.chap===NL-1)h+=`<div class="gstage fin">${ic('flag')}<b>Finale</b><span>Smash the hay-bale wall at ${fmt(wallX())} m: arrive at ${fmt(wallNeed(save.wallKnock))} km/h or more</span></div>`;
+  if(save.chap===NL-1)h+=`<div class="gstage fin">${ic('flag')}<b>Finale</b><span>Smash the hay-bale wall at ${fL(wallX())}: arrive at ${fS(wallNeed(save.wallKnock))} or more</span></div>`;
   return h+'</div>'}
 function modeDetail(){
   $('mDesc').innerHTML=MODES[mode].ok()?MODES[mode].d():'';
@@ -155,11 +163,11 @@ let MAXK=null,lastBuy=null,achSeen=null;
 function maxK(){if(MAXK)return MAXK;const g={stages:4};for(const c of CATS)g[c]=[ITEMS[c].length-1,3];const rs={};for(const k in RESEARCH)rs[k]=RESEARCH[k].max;return MAXK=statsOf(g,rs)}
 // [icon, label, value(k), format, lowerIsBetter]
 const SD={
-  launcher:[['speed','Launch speed',k=>k.v0*3.6,v=>fmt(v)+' km/h']],
+  launcher:[['speed','Launch speed',k=>k.v0*3.6,v=>fS(v)]],
   body:[['hull','Hull',k=>k.hp,v=>fmt(v)],['wind','Drag',k=>k.cd*1e4,v=>v.toFixed(1),1]],
   engine:[['flame','Thrust',k=>k.th,v=>fmt(v)],['fuel','Burn / stage',k=>k.fuel,v=>v.toFixed(1)+' s']],
   fins:[['loop','Turn',k=>k.rot,v=>v.toFixed(1)],['wind','Lift',k=>k.kl*1e4,v=>fmt(v)]],
-  boost:[['boost','Kicks',k=>k.nb,v=>fmt(v)],['speed','Kick power',k=>k.bp*3.6,v=>'+'+fmt(v)+' km/h']],
+  boost:[['boost','Kicks',k=>k.nb,v=>fmt(v)],['speed','Kick power',k=>k.bp*3.6,v=>'+'+fS(v)]],
   stages:[['stack','Stages',k=>k.nst,v=>fmt(v)],['fuel','Total burn',k=>k.fuel*k.nst,v=>v.toFixed(1)+' s']]};
 function sFrac(c,j,v){const d=SD[c][j],M=maxK();if(d[4]){const mn=M.cd*1e4;return clamp(Math.log(46/v)/Math.log(46/mn),0,1)}const mx=d[2](c==='stages'?Object.assign({},M,{nst:4}):M);return clamp(mx?v/mx:0,0,1)}
 function statBars(c,k){return SD[c].map((d,j)=>{const v=d[2](k),f=sFrac(c,j,v);return `<div class="sb"><span class="sl">${ic(d[0])}${d[1]}</span><span class="sv"><b>${d[3](v)}</b><em></em></span><div class="st"><i class="cur" style="width:${Math.max(4,f*100).toFixed(1)}%"></i><i class="aft"></i></div></div>`}).join('')}
@@ -208,7 +216,7 @@ function predictAlt(g,rs){const md=actOf()===1?'dist':'alt',k2=md+JSON.stringify
 function gainOf(mut){const g=gearOf(),rs=Object.assign({},save.rs),base=predictAlt(g,save.rs);const g2=JSON.parse(JSON.stringify(g)),r2=Object.assign({},rs);mut(g2,r2);return Math.round(predictAlt(g2,r2)-base)}
 function buyBtn(o){const b=document.createElement('button');const bal=o.rp?save.rp:save.cash,ok=bal>=o.cost;
   b.className='buy'+(o.rp?' rp':'')+(ok?'':' no');
-  b.innerHTML=`<span class="bl"><span class="bt">${o.t}</span><span class="bs">${o.s}</span></span><span class="bp">${ic(o.rp?'rp':'coin')}${fmt(o.cost)}</span>${o.gain>0?`<em class="gb">+${fmt(o.gain)} m</em>`:''}`;
+  b.innerHTML=`<span class="bl"><span class="bt">${o.t}</span><span class="bs">${o.s}</span></span><span class="bp">${ic(o.rp?'rp':'coin')}${fmt(o.cost)}</span>${o.gain>0?`<em class="gb">+${fL(o.gain)}</em>`:''}`;
   b.setAttribute('aria-label',`${o.t}: ${o.s}. Costs ${fmt(o.cost)} ${o.rp?'RP':'dollars'}${o.gain>0?`. About ${fmt(o.gain)} meters higher`:''}`);
   b._k2=o.k2;b._gain=o.gain;b._cost=o.cost;b._ok=ok;
   b.onclick=()=>{unlockAudio();const have=o.rp?save.rp:save.cash;if(have<o.cost){SND.no();replay(b,'shake');toast(`Need ${o.rp?'':'$'}${fmt(o.cost-have)}${o.rp?' RP':''} more`,o.rp?'rp':'coin');return}
@@ -244,20 +252,20 @@ function achProg(id){const s=save,b=s.best,f=s.st.flights,T={first:[f,1],f10:[f,
 function renderAch(P){const n=Object.keys(save.ach).length;
   P.insertAdjacentHTML('beforeend',`<div class="achHead panel">${ic('trophy')}<div class="hs"><b>${n} / ${ACH.length} unlocked</b><div class="apb"><u style="width:${(n/ACH.length*100).toFixed(1)}%"></u></div></div></div>`);
   for(const a of ACH){const d=!!save.ach[a[0]],p=d?null:achProg(a[0]),el=document.createElement('div');el.className='part ach'+(d?'':' lock');
-    el.innerHTML=`<div class="medal"><svg viewBox="0 0 48 48" style="color:${MEDAL(a[4])}"><use href="#i-medal"/></svg></div><div style="min-width:0;flex:1"><div class="nm">${a[1]}</div><div class="desc">${a[2]}</div>${p?`<div class="apb"><u style="width:${Math.min(100,p[0]/p[1]*100).toFixed(1)}%"></u></div><div class="apt">${fmt(Math.min(p[0],p[1]))} / ${fmt(p[1])}</div>`:''}<div class="rw"><span class="pill">${ic('coin')}${fmt(achCash(a))}</span><span class="pill rp">${ic('rp')}${a[4]}</span>${d?`<span class="pill" style="background:var(--g)">${ic('check')}</span>`:''}</div></div>`;
+    el.innerHTML=`<div class="medal"><svg viewBox="0 0 48 48" style="color:${MEDAL(a[4])}"><use href="#i-medal"/></svg></div><div style="min-width:0;flex:1"><div class="nm">${a[1]}</div><div class="desc">${uTxt(a[2])}</div>${p?`<div class="apb"><u style="width:${Math.min(100,p[0]/p[1]*100).toFixed(1)}%"></u></div><div class="apt">${fmt(Math.min(p[0],p[1]))} / ${fmt(p[1])}</div>`:''}<div class="rw"><span class="pill">${ic('coin')}${fmt(achCash(a))}</span><span class="pill rp">${ic('rp')}${a[4]}</span>${d?`<span class="pill" style="background:var(--g)">${ic('check')}</span>`:''}</div></div>`;
     P.appendChild(el)}}
 function ladderHtml(){const N=CHAPTERS.length,k=save.chap,cur=CHAPTERS[k],b=cur?bestOf(cur):save.best.alt;let h='';
-  const you=b>0?`<div class="you">${ic('chick')}<span>YOUR BEST ${fmt(b)} m${cur&&cur.k==='dist'?' far':''}</span></div>`:'';if(k>=N)h+=you;
+  const you=b>0?`<div class="you">${ic('chick')}<span>YOUR BEST ${fL(b)}${cur&&cur.k==='dist'?' far':''}</span></div>`:'';if(k>=N)h+=you;
   for(let i=N-1;i>=0;i--){const c=CHAPTERS[i],ok=i<k,cu=i===k;
     if(i===N-1)h+=`<div class="rung sep"><span class="rn">Act 2 · To space</span></div>`;
     if(i===NL-1)h+=`<div class="rung sep"><span class="rn">Act 1 · Across the valley</span></div>`;
-    h+=`<div class="rung ${ok?'ok':cu?'cur':'lock'} ${i===N-1?'space':''}"><b class="dot">${ok?ic('check'):i===N-1?ic('star'):i+1}</b><span class="rn">${c.n}</span><span class="ra">${fmt(c.y)} m${c.k==='dist'?' far':''}</span></div>`;if(cu)h+=you}
+    h+=`<div class="rung ${ok?'ok':cu?'cur':'lock'} ${i===N-1?'space':''}"><b class="dot">${ok?ic('check'):i===N-1?ic('star'):i+1}</b><span class="rn">${c.n}</span><span class="ra">${fL(c.y)}${c.k==='dist'?' far':''}</span></div>`;if(cu)h+=you}
   const fillN=k+(k>=NL?1:0);
   return `<div class="ladder"><i class="lfill" style="height:${b>0||k>0?Math.max(0,fillN*30-2):0}px"></i>${h}</div>`}
-function recsHtml(){return [['alt','Height',fmt(save.best.alt)+' m'],['dist','Distance',fmt(save.best.dist)+' m'],['speed','Top speed',fmt(save.best.spd)+' km/h'],['time','Air time',fmt(save.best.time)+' s']].map(r=>`<div class="rec">${ic(r[0])}<span style="min-width:0"><small>${r[1]}</small><div>${r[2]}</div></span></div>`).join('')}
+function recsHtml(){return [['alt','Height',fL(save.best.alt)],['dist','Distance',fL(save.best.dist)],['speed','Top speed',fS(save.best.spd)],['time','Air time',fmt(save.best.time)+' s']].map(r=>`<div class="rec">${ic(r[0])}<span style="min-width:0"><small>${r[1]}</small><div>${r[2]}</div></span></div>`).join('')}
 function renderHangar(){
   if(tab==='log'&&!narrow())tab='parts';
-  $('hDay').innerHTML=`${ic('flag')}<span><small>FLIGHT</small><b>${save.day}</b></span>`;counter('hCash',save.cash);counter('hRp',save.rp);refreshSnd();
+  $('hDay').innerHTML=`${ic('flag')}<span><small>FLIGHT</small><b>${save.day}</b></span>`;counter('hCash',save.cash);counter('hRp',save.rp);refreshSnd();refreshUnits();
   renderTabs();
   const P=$('parts'),st=$('sHangar').scrollTop,cb=document.querySelector('.colB'),cst=cb?cb.scrollTop:0;P.innerHTML='';P.className='parts tab-'+tab;
   if(tab==='parts'){const acts=[];for(const c of CATS)P.appendChild(partCard(c,acts));P.appendChild(stageCard(acts));
@@ -270,10 +278,10 @@ function renderHangar(){
   $('goals').innerHTML=ladderHtml();$('recs').innerHTML=recsHtml();
   const nc=nextChapter(),pc=CHAPTERS[save.chap-1];
   const lo0=pc&&nc&&pc.k===nc.k?pc.y:0;
-  $('mobGoal').innerHTML=nc?`${ic(nc.k==='dist'?'dist':'flag')}<div class="ngT"><small>${nc.k==='dist'?'NEXT LANDMARK':'NEXT CHAPTER'}</small>${nc.n} · ${fmt(nc.y)} m${nc.k==='dist'?' away':''}</div><div class="ngBar"><u style="width:${(clamp((bestOf(nc)-lo0)/(nc.y-lo0),0,1)*100).toFixed(1)}%"></u></div><span class="ngBest">Best ${fmt(bestOf(nc))} m</span>`:`${ic('star')}<div class="ngT"><small>ALL CHAPTERS CLEARED</small>Best ${fmt(save.best.alt)} m</div>`;
+  $('mobGoal').innerHTML=nc?`${ic(nc.k==='dist'?'dist':'flag')}<div class="ngT"><small>${nc.k==='dist'?'NEXT LANDMARK':'NEXT CHAPTER'}</small>${nc.n} · ${fL(nc.y)}${nc.k==='dist'?' away':''}</div><div class="ngBar"><u style="width:${(clamp((bestOf(nc)-lo0)/(nc.y-lo0),0,1)*100).toFixed(1)}%"></u></div><span class="ngBest">Best ${fL(bestOf(nc))}</span>`:`${ic('star')}<div class="ngT"><small>ALL CHAPTERS CLEARED</small>Best ${fL(save.best.alt)}</div>`;
   $('tipBox').innerHTML=tipHtml();
   {const g=gearOf(),k=statsOf(g,save.rs);let est=0;try{est=predictAlt(g,save.rs)}catch(e){}
-    $('stInfo').innerHTML=`<span class="stChip">${ic(actOf()===1?'dist':'alt')}~${fmt(est)} m<small>${actOf()===1?'far':'up'}</small></span><span class="stChip">${ic('hull')}${k.hp}</span>${k.nb?`<span class="stChip">${ic('boost')}${k.nb}</span>`:''}`}
+    $('stInfo').innerHTML=`<span class="stChip">${ic(actOf()===1?'dist':'alt')}~${fL(est)}<small>${actOf()===1?'far':'up'}</small></span><span class="stChip">${ic('hull')}${k.hp}</span>${k.nb?`<span class="stChip">${ic('boost')}${k.nb}</span>`:''}`}
   renderModes();drawPreview();
   if(lastBuy){const c=P.querySelector(`[data-key="${lastBuy}"]`);if(c)replay(c,'bought');replay($('stage'),'flash');lastBuy=null}
 }
@@ -337,13 +345,13 @@ function handleEv(e){
   else if(k==='bounce'){SND.bounce();run.bounces++;shake=8;try{ART.spawnFx('balloon',S.x,S.y)}catch(_){}toast('Boing!','alt')}
   else if(k==='dust'){SND.dust();run.dust++;toast('Space dust! It slows you down','wind')}
   else if(k==='smash'){try{ART.setWall({knock:1,broken:true})}catch(_){}SND.boom();shake=30;try{ART.spawnFx('boom',S.x,S.y);ART.spawnFx('balloon',S.x,S.y+4)}catch(_){}banner('SMASH!','The hay-bale wall is down!')}
-  else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fmt(wallNeed(save.wallKnock))} km/h to smash it`,'speed')}
+  else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fS(wallNeed(save.wallKnock))} to smash it`,'speed')}
   else if(k==='wallover'){toast('Fly INTO the wall to smash it!','flag')}
   else if(k==='skip'){SND.bounce();shake=6;run.skips=(run.skips||0)+1;try{ART.spawnFx('land',S.x,0)}catch(_){}if(run.skips===1)toast('Skip! Land fast and level to bounce on','alt')}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
-  else if(k==='layer'){const L=LAYERS[a];SND.layer();MUS.level(a);try{ART.spawnFx('layer',S.x,S.y)}catch(_){}banner(L.n,`${fmt(L.y)} m`)}
+  else if(k==='layer'){const L=LAYERS[a];SND.layer();MUS.level(a);try{ART.spawnFx('layer',S.x,S.y)}catch(_){}banner(L.n,`${fL(L.y)}`)}
   else if(k==='space'){SND.space();try{ART.spawnFx('space',S.x,S.y)}catch(_){}}
   else if(k==='loop'){SND.loop();toast('Loop!','loop');S.bonus.push(['Loop',100*S.cur])}
   else if(k==='apex'){if(S.boosts>0){hint('Tap BOOST for a kick!');setTimeout(()=>hintClear('Tap'),2500)}else if(S.K.chute&&!S.chuteUsed){hint('Tap CHUTE to float down slowly!');setTimeout(()=>hintClear('Tap'),2500)}}
@@ -360,7 +368,7 @@ const QUIP=['Quack!','Pop goes the corn!','Wheee!','No getting wet today!','Ferr
 /* Act 1 goal bar (open goals, ticked off mid-flight) and a line from Pip at each landmark */
 function goalBar(){const B=he('gBar');if(!S||S.act!==1){B.hidden=true;return}const G=g1Arr(),op=a1Open(G),list=[];
   for(let s2=0;s2<op&&list.length<4;s2++)for(let k=0;k<4&&list.length<4;k++)if(!G[s2*4+k])list.push([s2,k]);
-  if(!list.length&&save.chap===NL-1){B.innerHTML=`<span class="gch">${ic('flag')}Smash the wall: ${fmt(wallNeed(save.wallKnock))} km/h</span>`;B.hidden=false;return}
+  if(!list.length&&save.chap===NL-1){B.innerHTML=`<span class="gch">${ic('flag')}Smash the wall: ${fS(wallNeed(save.wallKnock))}</span>`;B.hidden=false;return}
   run.gl=list;B.innerHTML=list.map(([s2,k])=>`<span class="gch" data-g="${s2*4+k}">${ic(G1I[k])}${g1Txt(s2,k).replace(/^\S+ /,'')}</span>`).join('');B.hidden=!list.length}
 function goalTick(){if(S.act!==1)return;const got=run.ggot||(run.ggot={});for(const gl of a1Check(g1Arr(),S)){const i=gl.s*4+gl.k;if(got[i])continue;got[i]=1;
     const el=he('gBar').querySelector(`[data-g="${i}"]`);if(el){el.classList.add('done');replay(el,'pop')}toast(`Goal! ${g1Txt(gl.s,gl.k)} · +$${fmt(gl.pay)}`,'star');SND.mile()}
@@ -409,17 +417,17 @@ const HE={},he=id=>HE[id]||(HE[id]=$(id));
 const txt=(id,v)=>{const e=he(id);if(e._t!==v){e._t=v;e.textContent=v}};
 const sty=(e,p,v)=>{const k='_s'+p;if(e[k]!==v){e[k]=v;e.style[p]=v}};
 function updHud(){
-  const y=Math.max(0,S.y);txt('hAlt',fmt(y));
+  const y=Math.max(0,S.y);txt('hAlt',fmt(dL(y)));
   const A1=S.act===1,pos=A1?Math.max(0,S.x):y,pk=A1?S.dist:S.maxAlt,bst=A1?save.best.dist:save.best.alt;
   const nc=(S.daily&&S.maxAlt<S.daily.Y?{n:'Daily \u2605',y:S.daily.Y}:null)||(A1?(()=>{const c=CHAPTERS[save.chap];return c&&c.k==='dist'&&(c.fin?wallX():c.y)>pk?{n:c.n,y:c.fin?wallX():c.y}:null})():CHAPTERS.find(c=>c.k==='alt'&&c.y>Math.max(pk,bst)));
-  txt('hLayer',nc?(A1?`${fmt(Math.max(0,nc.y-pos))} m to ${nc.n}`:`${fmt(Math.max(0,nc.y-S.y))} m to go`):A1?'Keep gliding!':LAYERS[layerAt(S.y)].n);
-  const v=Math.hypot(S.vx,S.vy)*3.6;txt('hSpd',fmt(v));
+  txt('hLayer',nc?(A1?`${fL(Math.max(0,nc.y-pos))} to ${nc.n}`:`${fL(Math.max(0,nc.y-S.y))} to go`):A1?'Keep gliding!':LAYERS[layerAt(S.y)].n);
+  const v=Math.hypot(S.vx,S.vy)*3.6;txt('hSpd',fmt(dS(v)));
   while(v>spdMax*.97&&spdMax<SPD[SPD.length-1])spdMax=SPD.find(s=>s>spdMax);
   const f=clamp(v/spdMax,0,1);sty(he('hNeedle'),'transform',`rotate(${(-90+180*f).toFixed(1)}deg)`);sty(he('hArc'),'strokeDashoffset',(100-f*100).toFixed(1));
-  txt('hDist',fmt(Math.max(0,S.x)));
+  txt('hDist',fmt(dL(Math.max(0,S.x))));
   if(S.coins!==lastCoins){if(lastCoins>=0)replay($('hCoinBox'),'pop');lastCoins=S.coins;txt('hCoins',fmt(S.coins))}
   const hi=nc?nc.y:A1?Math.max(bst*1.1,pk*1.1,100):Math.max(SPACE*1.25,save.best.alt*1.1,S.maxAlt*1.1);
-  if(hi!==meterHi){meterHi=hi;$('mTop').innerHTML=nc?`${ic('flag')} ${nc.n}<small>${fmt(nc.y)} m</small>`:`${ic('star')} Beyond<small>${fmt(hi)} m</small>`}
+  if(hi!==meterHi){meterHi=hi;$('mTop').innerHTML=nc?`${ic('flag')} ${nc.n}<small>${fL(nc.y)}</small>`:`${ic('star')} Beyond<small>${fL(hi)}</small>`}
   const fy=clamp(pos/hi,0,1);sty(he('mFill'),'transform',`scaleY(${fy.toFixed(3)})`);sty(he('mYou'),'bottom',(fy*100).toFixed(1)+'%');sty(he('mPeak'),'bottom',(clamp(pk/hi,0,1)*100).toFixed(1)+'%');
   const mb=he('mBest');sty(mb,'display',bst>0?'':'none');sty(mb,'bottom',(clamp(bst/hi,0,1)*100).toFixed(1)+'%');
   updBars();
@@ -435,9 +443,9 @@ function showResults(){
   let total=rows.reduce((a,r)=>a+r[3],0);const newBest={};
   if(!sb)for(const k in st)if(st[k]>save.best[k]){newBest[k]=save.best[k]>0;save.best[k]=Math.round(st[k])}
   const extra=[];
-  if(S.mode==='classic')while((save.cl||0)<CLASSIC.length&&S.dist>=CLASSIC[save.cl||0]){const g=CLASSIC[save.cl||0];extra.push(['bonus',`Classic goal: ${fmt(g)} m`,Math.round(g*.6*A2CUR),4+(save.cl||0)*2]);save.cl=(save.cl||0)+1}
+  if(S.mode==='classic')while((save.cl||0)<CLASSIC.length&&S.dist>=CLASSIC[save.cl||0]){const g=CLASSIC[save.cl||0];extra.push(['bonus',`Classic goal: ${fL(g)}`,Math.round(g*.6*A2CUR),4+(save.cl||0)*2]);save.cl=(save.cl||0)+1}
   if(S.mode==='payload'&&S.maxAlt>=SPACE&&!(save.pl||{})[plTier]){save.pl=save.pl||{};save.pl[plTier]=1;extra.push(['bonus',`Delivered the ${PL_NAME[plTier]} to space`,25000*plTier*A2CUR,8+plTier*2])}
-  if(!sb)for(const k in MILES){while(save.miles[k]<MILES[k].length&&st[k]>=MILES[k][save.miles[k]]){const m=MILES[k][save.miles[k]],c=S.act===1?0:Math.round(m*MILE_PAY[k]*S.cur);extra.push(['mile',`Milestone: ${fmt(m)} ${k==='alt'||k==='dist'?'m':k==='spd'?'km/h':'s'} ${k==='alt'?'up':k==='dist'?'far':''}`,c,1]);save.miles[k]++}}
+  if(!sb)for(const k in MILES){while(save.miles[k]<MILES[k].length&&st[k]>=MILES[k][save.miles[k]]){const m=MILES[k][save.miles[k]],c=S.act===1?0:Math.round(m*MILE_PAY[k]*S.cur);extra.push(['mile',`Milestone: ${k==='alt'||k==='dist'?fL(m):k==='spd'?fS(m):fmt(m)+' s'} ${k==='alt'?'up':k==='dist'?'far':''}`,c,1]);save.miles[k]++}}
   if(S.act===1){const G=g1Arr(),op0=a1Open(G);for(const gl of a1Check(G,S)){G[gl.s*4+gl.k]=1;extra.push(['bonus',`Goal: ${g1Txt(gl.s,gl.k)}<br><small style="opacity:.8">${CHAPTERS[gl.s].n} stage</small>`,gl.pay,1])}
     const op1=a1Open(G);if(op1>op0&&op1<=5)setTimeout(()=>toast(`New stage open: ${CHAPTERS[op1-1].n}!`,'flag'),700)}
   if(S.wallHit&&!S.wallBroken)save.wallKnock=wallAfterHit(save.wallKnock,S.wallHit);
@@ -449,7 +457,7 @@ function showResults(){
     for(let i=0;i<3;i++)if(ok[i]&&!D.got[i]){D.got[i]=1;extra.push(['bonus',`Daily star: ${lab[i]}`,Math.round(D.Y*.3*S.cur),DSTAR_RP]);
       if(first){first=false;save.dStreak=save.dLast===prevKey(D.key)?(save.dStreak||0)+1:save.dLast===D.key?(save.dStreak||1):1;save.dLast=D.key;
         if(save.dStreak>1)extra.push(['bonus',`Daily streak: ${save.dStreak} days`,0,Math.min(5,save.dStreak-1)])}}}
-  if(!sb&&S.maxAlt>=10000){const d=Math.floor(S.maxAlt/10000);extra.push(['bonus',`Research data (${fmt(S.maxAlt)} m)`,0,d])}
+  if(!sb&&S.maxAlt>=10000){const d=Math.floor(S.maxAlt/10000);extra.push(['bonus',`Research data (${fL(S.maxAlt)})`,0,d])}
   let rpG=0;for(const e of extra){total+=e[2];rpG+=e[3]}
   let wb=false;if(save.wb&&!sb){wb=true;total*=2;save.wb=0}
   save.cash+=total;save.rp+=rpG;save.day++;
@@ -460,7 +468,7 @@ function showResults(){
   $('rTitle').innerHTML=`<span>${title}</span>`;
   $('rSub').textContent=`Flight ${save.day-1} · ${MODES[S.mode].n} · ${S.act===1?(()=>{const l=CHAPTERS.filter(c=>c.k==='dist'&&S.dist>=c.y).pop();return l?`Past the ${l.n}`:'Near the farm'})():LAYERS[layerAt(S.maxAlt)].n}`+(sb?' · no earnings in Sandbox':'');
   const RICON={'Max height':'alt','Distance':'dist','Top speed':'speed','Air time':'time','Coins':'coin','Loop':'loop','Sound barrier':'speed','Perfect boost':'boost'};
-  $('rRows').innerHTML=rows.map(rw=>{const has=rw[1]!=='',nb=newBest[keyOf[rw[0]]];return `<div class="row pre ${has?'':'bonus'}" data-c="${rw[3]}" data-v="${has?rw[1]:''}"><span class="ri">${ic(RICON[rw[0]]||'star')}</span><span class="k">${rw[0]}${has?`<b><span class="rvv">${fmt(rw[1])}</span> ${rw[2]}</b>`:''}</span><span class="rc">+$${fmt(rw[3])}</span>${nb?'<i class="stamp">NEW BEST</i>':''}</div>`}).join('');
+  $('rRows').innerHTML=rows.map(rw=>{const has=rw[1]!=='',nb=newBest[keyOf[rw[0]]];return `<div class="row pre ${has?'':'bonus'}" data-c="${rw[3]}" data-v="${has?uCv(rw[1],rw[2])[0]:''}"><span class="ri">${ic(RICON[rw[0]]||'star')}</span><span class="k">${rw[0]}${has?`<b><span class="rvv">${fmt(uCv(rw[1],rw[2])[0])}</span> ${uCv(rw[1],rw[2])[1]}</b>`:''}</span><span class="rc">+$${fmt(rw[3])}</span>${nb?'<i class="stamp">NEW BEST</i>':''}</div>`}).join('');
   const xc=(cls,icon,title,c,rp,tag)=>{const m=/^(.*?)<br><small[^>]*>(.*)<\/small>$/.exec(title);return `<div class="xc pre ${cls}" data-c="${c}"><span class="xi">${ic(icon)}</span><span class="xt">${tag?`<em>${tag}</em>`:''}${m?`${m[1]}<small>${m[2]}</small>`:title}</span><span class="xr">${c?`<span class="pill">${ic('coin')}${fmt(c)}</span>`:''}${rp?`<span class="pill rp">${ic('rp')}${rp}</span>`:''}</span></div>`};
   {const ms=extra.filter(x=>x[0]==='mile'),ot=extra.filter(x=>x[0]!=='mile');let h='';
     if(ms.length>3)h+=xc('mile','flag',`${ms.length} milestones`,ms.reduce((a,x)=>a+x[2],0),ms.reduce((a,x)=>a+x[3],0),'MILESTONES');
@@ -470,10 +478,10 @@ function showResults(){
     if(wb)h+=`<div class="xc pre bonus" data-x2="1"><span class="xi">${ic('coin')}</span><span class="xt"><em>BONUS</em>Welcome back</span><span class="xr"><span class="pill" style="background:var(--r);color:#fff">×2</span></span></div>`;
     $('rExtra').innerHTML=h}
   const achTot=achs.reduce((s,a)=>s+achCash(a),0);
-  {const hs=save.hist||[],mx=Math.max(...hs,save.best.alt,1);$('rSpark').innerHTML=hs.length>=2?`<div class="spark" title="Height per flight"><div class="sh"><span>HEIGHT · LAST ${hs.length} FLIGHTS</span><span>BEST ${fmt(save.best.alt)} m</span></div><div class="sbars"><div class="bl" style="bottom:${(Math.sqrt(save.best.alt/mx)*100).toFixed(1)}%"></div>${hs.map((v,i)=>`<i class="${i===hs.length-1?'cur':''}" style="height:${Math.max(4,Math.sqrt(v/mx)*100).toFixed(1)}%;animation-delay:${i*25}ms"></i>`).join('')}</div></div>`:''}
+  {const hs=save.hist||[],mx=Math.max(...hs,save.best.alt,1);$('rSpark').innerHTML=hs.length>=2?`<div class="spark" title="Height per flight"><div class="sh"><span>HEIGHT · LAST ${hs.length} FLIGHTS</span><span>BEST ${fL(save.best.alt)}</span></div><div class="sbars"><div class="bl" style="bottom:${(Math.sqrt(save.best.alt/mx)*100).toFixed(1)}%"></div>${hs.map((v,i)=>`<i class="${i===hs.length-1?'cur':''}" style="height:${Math.max(4,Math.sqrt(v/mx)*100).toFixed(1)}%;animation-delay:${i*25}ms"></i>`).join('')}</div></div>`:''}
   let pf0=0,pf1=0;{const nc=CHAPTERS[save.chap],pc=CHAPTERS[save.chap-1];if(nc){const lo=pc&&pc.k===nc.k?pc.y:0,pb=nc.k==='dist'?prevBestD:prevBestA;pf1=clamp((bestOf(nc)-lo)/(nc.y-lo),0,1);pf0=save.chap===prevChap?clamp((pb-lo)/(nc.y-lo),0,1):0;
-      $('rProg').innerHTML=`<div class="prog"><div class="pl">${ic(nc.k==='dist'?'dist':'flag')}Next: ${nc.n}<span>${fmt(bestOf(nc))} / ${fmt(nc.y)} m</span></div><div class="pb"><i id="rPb" style="width:${(pf0*100).toFixed(1)}%"></i></div></div>`}
-    else $('rProg').innerHTML=`<div class="prog"><div class="pl">${ic('star')}Every chapter cleared!<span>Best ${fmt(save.best.alt)} m</span></div><div class="pb"><i id="rPb" style="width:100%"></i></div></div>`}
+      $('rProg').innerHTML=`<div class="prog"><div class="pl">${ic(nc.k==='dist'?'dist':'flag')}Next: ${nc.n}<span>${fmt(dL(bestOf(nc)))} / ${fL(nc.y)}</span></div><div class="pb"><i id="rPb" style="width:${(pf0*100).toFixed(1)}%"></i></div></div>`}
+    else $('rProg').innerHTML=`<div class="prog"><div class="pl">${ic('star')}Every chapter cleared!<span>Best ${fL(save.best.alt)}</span></div><div class="pb"><i id="rPb" style="width:100%"></i></div></div>`}
   $('rAd').hidden=!SDK.on;$('rAd').disabled=false;$('rAd').dataset.v=total;
   $('rTotBox').querySelectorAll('.x2').forEach(e=>e.remove());$('oRes').hidden=false;$('rBody').scrollTop=0;
   runRes(total+achTot,pf1);
@@ -521,6 +529,7 @@ $('iNext').onclick=()=>{SND.click();introI++;if(introI>=INTRO.length){introDone(
 $('iSkip').onclick=()=>{SND.click();introDone()};
 $('bPlay').onclick=()=>{unlockAudio();SND.click();if(!save.tut.intro)showIntro();else goHangar()};
 $('bLaunch').onclick=()=>{unlockAudio();SND.click();startFlight()};
+for(const id of['tUnit','hUnit'])$(id).onclick=()=>{save.units=IMP()?'met':'imp';persist();refreshUnits();if(screen==='hangar')renderHangar()};
 for(const id of['tSnd','hSnd'])$(id).onclick=()=>{unlockAudio();userMute=!userMute;save.mute=userMute;persist();if(AC){if(muted())AC.suspend();else AC.resume()}refreshSnd()};
 /* ===================== input ===================== */
 cv.addEventListener('pointerdown',e=>{unlockAudio();if(screen==='fly'&&aiming){chg.t=0;drag={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
@@ -567,7 +576,7 @@ addEventListener('resize',resize);
 function update(dt){
   if(screen==='fly'&&S&&!paused){
     aimKeys(dt);chargeTick(dt);physTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
-    if(S.st==='fly'&&!S.end){const sp=Math.hypot(S.vx,S.vy),rho=rhoAt(S.y);setLoop('wind',Math.min(.22,sp*sp*rho/40000),300+Math.min(1800,sp*4));setLoop('rocket',S.thrusting?.3:0,S.thrusting?380+act('engine')*40:300)}else{setLoop('wind',0);setLoop('rocket',0)}
+    if(S.st==='fly'&&!S.end){const sp=Math.hypot(S.vx,S.vy),rho=rhoAt(S.y);setLoop('wind',Math.min(.24,sp*sp*rho/9000),300+Math.min(1800,sp*5));setLoop('rocket',S.thrusting?.3:0,S.thrusting?380+act('engine')*40:300)}else{setLoop('wind',0);setLoop('rocket',0)}
     shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud();if(S.st==='fly'&&!S.end){courseCheck();if(S.daily)dailyTick();goalTick()}}
     Wd.k=ART.objK?ART.objK(700/(H/cam.sc)):1;
   }
@@ -575,10 +584,10 @@ function update(dt){
 function drawOverlay(t){const vw=W-50;
   if(aiming&&slingOn&&drag){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,pullOf(),t)}catch(e){}}
   if(aiming&&K&&K.cannon){const h=clamp(H*.28,90,170);try{ART.drawCharge(cx,W-96,H-140,h,chg.c,t)}catch(e){}}
-  if(S.mode==='daily'&&S.daily&&!aiming){const D=S.daily;try{if(!D.got[1])ART.drawGoalLine(cx,vw,H,cam,D.Y,`Daily \u2605 ${fmt(D.Y)} m`,'#8b5cf6');if(!D.got[2]&&S.hits===0)ART.drawGoalLine(cx,vw,H,cam,D.H,`No-hit \u2605 ${fmt(D.H)} m`,'#0ca678')}catch(e){}}
-  if(S.act===1){const nl=(()=>{const c=CHAPTERS[save.chap];return c&&c.k==='dist'?{n:c.n,y:c.fin?wallX():c.y}:null})();if(!aiming)try{if(nl)ART.drawGoalX(cx,W,H,cam,nl.y,`${nl.n} \u00b7 ${fmt(nl.y)} m`,'#e8590c');if(save.best.dist>40&&(!nl||Math.abs(save.best.dist-nl.y)>20))ART.drawGoalX(cx,W,H,cam,save.best.dist,`Best ${fmt(save.best.dist)} m`,'#1c7ed6')}catch(e){}}
-  const nc=S.act===1?null:CHAPTERS.find(c=>c.k==='alt'&&c.y>Math.max(S.maxAlt,save.best.alt));if(nc&&!aiming&&S.mode!=='daily')try{ART.drawGoalLine(cx,vw,H,cam,nc.y,`${nc.n} \u00b7 ${fmt(nc.y)} m`,'#e8590c')}catch(e){}
-  if(S.act!==1&&save.best.alt>30&&!aiming&&S.mode!=='daily'&&(!nc||Math.abs(save.best.alt-nc.y)>20))try{ART.drawGoalLine(cx,vw,H,cam,save.best.alt,`Best ${fmt(save.best.alt)} m`,'#1c7ed6')}catch(e){}
+  if(S.mode==='daily'&&S.daily&&!aiming){const D=S.daily;try{if(!D.got[1])ART.drawGoalLine(cx,vw,H,cam,D.Y,`Daily \u2605 ${fL(D.Y)}`,'#8b5cf6');if(!D.got[2]&&S.hits===0)ART.drawGoalLine(cx,vw,H,cam,D.H,`No-hit \u2605 ${fL(D.H)}`,'#0ca678')}catch(e){}}
+  if(S.act===1){const nl=(()=>{const c=CHAPTERS[save.chap];return c&&c.k==='dist'?{n:c.n,y:c.fin?wallX():c.y}:null})();if(!aiming)try{if(nl)ART.drawGoalX(cx,W,H,cam,nl.y,`${nl.n} \u00b7 ${fL(nl.y)}`,'#e8590c');if(save.best.dist>40&&(!nl||Math.abs(save.best.dist-nl.y)>20))ART.drawGoalX(cx,W,H,cam,save.best.dist,`Best ${fL(save.best.dist)}`,'#1c7ed6')}catch(e){}}
+  const nc=S.act===1?null:CHAPTERS.find(c=>c.k==='alt'&&c.y>Math.max(S.maxAlt,save.best.alt));if(nc&&!aiming&&S.mode!=='daily')try{ART.drawGoalLine(cx,vw,H,cam,nc.y,`${nc.n} \u00b7 ${fL(nc.y)}`,'#e8590c')}catch(e){}
+  if(S.act!==1&&save.best.alt>30&&!aiming&&S.mode!=='daily'&&(!nc||Math.abs(save.best.alt-nc.y)>20))try{ART.drawGoalLine(cx,vw,H,cam,save.best.alt,`Best ${fL(save.best.alt)}`,'#1c7ed6')}catch(e){}
   warnings=warnings.filter(o=>!o.got&&S&&!S.end&&Math.hypot(o.x-S.x,o.y-S.y)<1400);
   for(const o of warnings){const sx=W/2+(o.x-cam.x)*cam.sc,sy=H/2-(o.y-cam.y)*cam.sc;if(sx>20&&sx<W-20&&sy>20&&sy<H-20)continue;
     const x=clamp(sx,34,W-70),y=clamp(sy,110,H-120);try{ART.drawWarning(cx,x,y,t,Math.atan2(sy-y,sx-x))}catch(e){}}
