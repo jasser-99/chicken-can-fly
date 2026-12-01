@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chicken Can Fly: store assets</title>
+<style>
+  body{margin:0;padding:16px;background:#1d2230;color:#eef;font:14px system-ui,sans-serif}
+  h1{font-size:18px;margin:0 0 12px}
+  .grid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+  figure{margin:0;background:#2a3142;padding:8px;border-radius:10px}
+  figcaption{margin-top:6px;display:flex;gap:8px;justify-content:space-between}
+  canvas{display:block;max-width:min(90vw,480px);height:auto;border-radius:6px}
+  a{color:#ffcf33}
+  .small canvas{max-width:none}
+</style></head>
+<body>
+<h1>Chicken Can Fly: icon + thumbnails (rendered with the game's own ART)</h1>
+<p>Open this file in a browser to preview and download, or run <code>python3 tools/render_assets.py</code> to write the PNGs into <code>assets/</code>.</p>
+<div class="grid" id="out"></div>
+<h1 style="margin-top:20px">Small-size check</h1>
+<div class="grid small" id="small"></div>
+<!-- the real game code: physics (newRun/statsOf) and the procedural art module (ART) -->
+<script src="../src/phys.js"></script>
+<script src="../src/d_draw.js"></script>
+<script>
+'use strict';
+/* Each asset is a staged moment from a real flight: a real gear set, a real run state, the real drawScene.
+   No text, logos or branding are drawn (Playables thumbnails must not carry overlays). */
+const ASSETS = [
+  { file: 'icon_512.png',         w: 512,  h: 512,  kind: 'icon' },
+  { file: 'thumb_16x9_1920.png',  w: 1920, h: 1080, kind: 'thumb' },
+  { file: 'thumb_1x1_1080.png',   w: 1080, h: 1080, kind: 'thumb' },
+  { file: 'thumb_9x16_1080.png',  w: 1080, h: 1920, kind: 'thumb' }
+];
+// a bright mid-game rocket: tin capsule, model rocket, steel fins, 2 stages
+const GEAR = { launcher: [2, 1], body: [3, 2], engine: [3, 2], fins: [2, 1], boost: [1, 0], stages: 2 };
+
+function fakeRun(x, y, ang, speed) {
+  const S = newRun(statsOf(GEAR, {}));
+  S.st = 'fly'; S.x = x; S.y = y; S.th = ang; S.vx = Math.cos(ang) * speed; S.vy = Math.sin(ang) * speed;
+  S.thrusting = true; S.t = 3; S.maxAlt = y; return S;
+}
+/* Fly the staged run for ~1.5 s of frames so the exhaust trail and smoke build up naturally, then return the final frame. */
+function render(a, scale) {
+  const c = document.createElement('canvas'), k = scale || 1;
+  c.width = Math.round(a.w * k); c.height = Math.round(a.h * k);
+  const g = c.getContext('2d'), vw = a.w, vh = a.h, port = vh > vw * 1.2, sq = !port && vh > vw * .8;
+  ART.clearFx();
+  let S, cam, Wd, fr = 90;
+  // framing by screen fractions: body = ship body size / short side, (fx, fy) = ship centre, gy = ground line, lx = launcher
+  const F = a.kind === 'icon' ? { body: .27, fx: .46, fy: .5, ang: 60, alt: 420, coins: [[.72, .34], [.85, .13]] }
+    : port ? { body: .26, fx: .55, fy: .5, gy: .93, lx: .2, ang: 70, coins: [[.82, .5], [.86, .36], [.84, .22]], balloon: [.24, .3], bird: [.72, .1] }
+    : sq ? { body: .22, fx: .52, fy: .48, gy: .92, lx: .14, ang: 64, coins: [[.78, .64], [.84, .44]], balloon: [.86, .2], bird: [.26, .17] }
+    : { body: .25, fx: .58, fy: .44, gy: .92, lx: .2, ang: 56, coins: [[.74, .62], [.78, .41], [.79, .2]], balloon: [.9, .3], bird: [.37, .2] };
+  const ang = F.ang * Math.PI / 180, sc = F.body * Math.min(vw, vh) / 7;
+  const at = f => [cam.x + (f[0] - .5) * vw / sc, cam.y + (.5 - f[1]) * vh / sc];   // screen fraction -> world metres
+  if (a.kind === 'icon') {
+    // close-up: Pip's rocket climbing through bright sky toward a pair of coins
+    S = fakeRun(0, F.alt, ang, 30);
+    cam = { x: S.x - (F.fx - .5) * vw / sc, y: S.y + (F.fy - .5) * vh / sc, sc };
+    Wd = { coins: [], fuel: [], obs: [], jets: [], k: 1 };
+  } else {
+    // wide: just launched from the farm, coins arcing ahead, a balloon and a bird nearby
+    cam = { x: (.5 - F.lx) * vw / sc, y: (F.gy - .5) * vh / sc, sc };
+    S = fakeRun(cam.x + (F.fx - .5) * vw / sc, cam.y + (.5 - F.fy) * vh / sc, ang, 34);
+    Wd = { coins: [], fuel: [], obs: [], jets: [], k: 1 };
+    const [bx, by] = at(F.balloon), [qx, qy] = at(F.bird);
+    Wd.obs.push({ k: 'balloon', x: bx, y: by, dmg: 0, r: 5, ph: 1.3, sp: 0, c: 2 });
+    Wd.obs.push({ k: 'bird', x: qx, y: qy, dmg: 1, r: 4, ph: 2.1, sp: 0, c: 0 });
+  }
+  // coin arc placed by screen fractions so it frames the rocket at every aspect ratio
+  for (const f of F.coins) { const [x, y] = at(f); Wd.coins.push({ x, y, v: 9 }) }
+  const back = fr / 60, sx = S.x, sy = S.y;
+  for (let i = 0; i <= fr; i++) {
+    const t = 10 + i / 60, f = (i - fr) / 60;          // f <= 0: seconds before the final pose
+    S.x = sx + S.vx * f; S.y = Math.max(PAD_Y, sy + S.vy * f); S.t = 3 + f + back;
+    const cm = Object.assign({}, cam, { x: cam.x + S.vx * f, y: cam.y + S.vy * f });
+    g.setTransform(k, 0, 0, k, 0, 0); if (i) ART.updateFx(1 / 60);
+    ART.drawScene(g, vw, vh, i === fr ? cam : cm, S, Wd, GEAR, t, { aimAng: null, aiming: false, warp: 1, shake: 0, mode: 'story', payload: 0 });
+  }
+  return c;
+}
+const out = document.getElementById('out'), small = document.getElementById('small');
+window.renderAll = () => ASSETS.map(a => ({ file: a.file, url: render(a).toDataURL('image/png') }));
+for (const a of ASSETS) {
+  const c = render(a), f = document.createElement('figure');
+  f.appendChild(c);
+  const cap = document.createElement('figcaption'), dl = document.createElement('a');
+  dl.textContent = 'download'; dl.download = a.file; dl.href = c.toDataURL('image/png');
+  cap.innerHTML = `<span>${a.file} · ${a.w}×${a.h}</span>`; cap.appendChild(dl); f.appendChild(cap); out.appendChild(f);
+  // how it reads in a feed: ~ 168 px wide (16:9) / 96 px icon
+  const s = document.createElement('figure'), tw = a.kind === 'icon' ? 96 : 168, sc2 = tw / a.w, sm = document.createElement('canvas');
+  sm.width = tw; sm.height = Math.round(a.h * sc2); sm.getContext('2d').drawImage(c, 0, 0, sm.width, sm.height); s.appendChild(sm); small.appendChild(s);
+}
+</script>
+</body></html>
