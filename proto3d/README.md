@@ -10,5 +10,8 @@ A 3D version of Act 1, to compare the feel with the 2D game. Not part of the gam
 
 Build: `python3 proto3d/build.py` writes `proto3d/index.html` (about 0.65 MB).
 
-Controls: aim with the arrows, LAUNCH, then hold the up and down buttons (or arrow keys / W and S) to steer, BOOST (or B) when you have kicks. Top right picks the gear (Starter, Mid, Late) and the camera (3/4, Behind, Side; C cycles).
-Link options: `#starter`, `#late`, `#behind`, `#side`, combinable (e.g. `#late-behind`).
+Controls: aim with the arrows, then LAUNCH. Two control styles (top right):
+- **Hold** (default, one touch, like hold-to-fly mobile games): hold anywhere (or Space / up arrow) to fire the engine and pull up; keep holding to loop. Let go: the engine stops and the nose eases to a gentle glide. The fuel bar shows what is left.
+- **Buttons**: nose up / nose down (or arrow keys / W and S); the rocket stages burn on their own, as in the game.
+BOOST (or B) when you have kicks. Loops are allowed in both styles (`S.a1free`). Top right picks the gear (Starter, Mid, Late) and the camera (3/4, Behind, Side; C cycles).
+Link options: `#starter`, `#late`, `#behind`, `#side`, `#buttons`, combinable (e.g. `#late-behind`).

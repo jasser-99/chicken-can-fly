@@ -38,6 +38,7 @@ With this model the Act 1 goal and payout numbers are used unchanged (`A1.KD = K
 
 ## Our adaptations (not from the reference)
 - **Units**: since Act 1 now flies the reference physics, its goals and payouts use the reference numbers unchanged (1 m = 1 ft). The first landmark needs at least 45 m (`A1DMIN`) so its art clears the launch pad.
+- **3D test options** (not used by the game): `S.a1free` lifts the 85° steering limit so loops work, and then uses `sin(heading)` in place of `heading/90` in the energy trade (the same near level flight, sensible upside down); `inp.thr` makes the engine burn only while the player holds.
 - **Hay-bale wall**: arrive at `A1.WALL_V` (90 km/h) or faster to smash it; each failed hit knocks bales loose and lowers the speed needed (`wallNeed`, `wallAfterHit`). Our design.
 - **Act 1 has no cash from milestones** (RP only), **coins are worth $1**, **achievements pay 10% of their cash**: the reference pays none of these.
 - **Act 2** (height) keeps our own economy at a ×`A2CUR` (8.5) money scale so it continues from the Act 1 price ladders.

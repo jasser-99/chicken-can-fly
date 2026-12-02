@@ -26,19 +26,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:sy
 #toast{position:fixed;left:50%;top:34%;transform:translateX(-50%);font-weight:900;font-size:26px;line-height:1;font-family:inherit;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 8px rgba(0,0,0,.4);pointer-events:none}
 #fps{position:fixed;right:10px;top:calc(var(--sat) + 104px);font:700 11px/1 monospace;opacity:.6;pointer-events:none}
 .tag{position:fixed;left:50%;top:calc(var(--sat) + 8px);transform:translateX(-50%);font-weight:900;font-size:11px;line-height:1;font-family:inherit;background:var(--ink);color:#fff;padding:5px 9px;border-radius:9px;letter-spacing:.06em;pointer-events:none}
+.fbar{display:inline-block;width:70px;height:10px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff;vertical-align:middle}.fbar i{display:block;height:100%;background:linear-gradient(90deg,#ff922b,#ffd43b);width:100%}
+#holdHint{position:fixed;left:50%;bottom:calc(var(--sab) + 110px);transform:translateX(-50%);text-align:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px rgba(0,0,0,.5);pointer-events:none;line-height:1.3}#holdHint small{font-size:14px}
+.holdOn #c{cursor:pointer}
 [hidden]{display:none!important}
 @media(max-width:600px){.tag{top:auto;bottom:calc(var(--sab) + 92px)}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="tag">3D TEST</div>
 <div class="hud"><div class="chip big"><span id="hD">0</span><small>ft</small></div><div class="chip nx" id="hN">Fly to the Duck Pond</div>
-  <div class="chip"><span id="hS">0</span><small>mph</small></div><div class="chip"><span id="hA">0</span><small>ft up</small></div><div class="chip">🪙 <span id="hC">0</span></div></div>
+  <div class="chip"><span id="hS">0</span><small>mph</small></div><div class="chip"><span id="hA">0</span><small>ft up</small></div><div class="chip">🪙 <span id="hC">0</span></div><div class="chip" id="hFuelC">⛽ <span class="fbar"><i id="hFuel"></i></span></div></div>
 <div class="top"><div class="seg"><button data-pre="Starter">Starter</button><button data-pre="Mid">Mid</button><button data-pre="Late">Late</button></div>
+  <div class="seg"><button data-ctl="hold">Hold</button><button data-ctl="buttons">Buttons</button></div>
   <div class="seg"><button data-cam="0">3/4</button><button data-cam="1">Behind</button><button data-cam="2">Side</button></div></div>
 <div class="aim" id="aimUI"><button class="btn" id="aDn" aria-label="Aim lower">▼</button><button class="go" id="bLaunch">LAUNCH <span id="aA" style="font-size:16px">25°</span></button><button class="btn" id="aUp" aria-label="Aim higher">▲</button></div>
 <div class="bar" id="fly" hidden><div class="col"><button class="btn" id="bUp" aria-label="Nose up">▲</button><button class="btn" id="bDn" aria-label="Nose down">▼</button></div><button class="go boost" id="bBoost">BOOST</button></div>
 <div class="card" id="res" hidden><h2>Touchdown!</h2><div class="d" id="rDist">0 ft</div><p id="rInfo"></p><p id="rBest" style="font-weight:800"></p><button class="go" id="bAgain">AGAIN</button></div>
-<div id="toast" hidden></div><div id="fps"></div>
+<div id="holdHint" hidden>HOLD anywhere: engine on, climb<br><small>Let go: glide down</small></div><div id="toast" hidden></div><div id="fps"></div>
 <script>
 /**
  * @license
@@ -153,13 +157,15 @@ function motionA1(S,inp,dt,ev){
   /* outside pushes (bounces, hits, boosts) since last tick land on the thrown-object part */
   if(A.lvx===A.lvx){A.bx+=(S.vx-A.lvx)/U;A.by+=(S.vy-A.lvy)/U}
   let hd=S.th*180/Math.PI;
-  if(inp.pitch){const tspin=Math.max(0,1.5-3*A.vm/X.gl.m);hd=Math.max(-85,Math.min(85,hd+inp.pitch*(P.SPIN+tspin)*f))}
+  /* S.a1free (3D test option, our change): no 85-degree limit, so loops work */
+  if(inp.pitch){const tspin=Math.max(0,1.5-3*A.vm/X.gl.m);hd+=inp.pitch*(P.SPIN+tspin)*f;hd=S.a1free?((hd+540)%360)-180:Math.max(-85,Math.min(85,hd))}
   const c=Math.cos(hd*Math.PI/180),sn=Math.sin(hd*Math.PI/180);
   S.thrusting=false;S.ign=(S.ign||0)+dt;
-  if(S.ign>.3&&S.stage<S.stages.length){S.thrusting=true;A.vm+=X.rp*f;A.bx+=c*X.rp*f;A.by+=sn*X.rp*f;if(!S.infFuel)S.stages[S.stage]-=dt;
+  /* inp.thr (3D test option): the engine burns only while it is true; left out, stages burn on their own as in the game */
+  if(S.ign>.3&&S.stage<S.stages.length&&(inp.thr===undefined||inp.thr)){S.thrusting=true;A.vm+=X.rp*f;A.bx+=c*X.rp*f;A.by+=sn*X.rp*f;if(!S.infFuel)S.stages[S.stage]-=dt;
     if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
   const sinkDeg=Math.atan(X.gl.s)*180/Math.PI,spd=Math.hypot(S.vx,S.vy)/U;
-  let dg=(sinkDeg+hd)/90;if(spd>X.gl.m)dg+=(spd-X.gl.m)/X.gl.m*1.5;
+  let dg=S.a1free?(sinkDeg+90*Math.sin(hd*Math.PI/180))/90:(sinkDeg+hd)/90;if(spd>X.gl.m)dg+=(spd-X.gl.m)/X.gl.m*1.5;
   A.vm*=Math.pow(Math.max(0,1-X.af*dg*A.gr),f);A.vm=Math.max(0,A.vm-P.G*dg*f);
   const span=X.gl.g-X.gl.f,tgt=span>0?(A.vm-X.gl.f)/span:-1;A.gr=Math.max(0,Math.min(1,A.gr+Math.max(-P.GADJ*f,Math.min(P.GADJ*f,tgt-A.gr))));
   A.by-=P.G*f;A.by*=Math.pow(1-.1*A.gr,f)*Math.pow(1-X.af/15,f);A.bx*=Math.pow(A.bx>A.vm?1-X.af:1-X.af/10,f);
@@ -359,8 +365,8 @@ const PRE={
   Starter:{stages:1,launcher:[0,0],body:[0,0],engine:null,fins:[0,0],boost:null},
   Mid:{stages:2,launcher:[3,1],body:[3,1],engine:[3,1],fins:[3,1],boost:[1,0]},
   Late:{stages:3,launcher:[6,2],body:[7,2],engine:[6,2],fins:[5,2],boost:[3,1]}};
-let preset='Mid',camMode=0;
-try{const h=location.hash;if(/starter/i.test(h))preset='Starter';if(/late/i.test(h))preset='Late';if(/behind/i.test(h))camMode=1;if(/side/i.test(h))camMode=2}catch(e){}
+let preset='Mid',camMode=0,ctl='hold',holding=false;
+try{const h=location.hash;if(/buttons/i.test(h))ctl='buttons';if(/starter/i.test(h))preset='Starter';if(/late/i.test(h))preset='Late';if(/behind/i.test(h))camMode=1;if(/side/i.test(h))camMode=2}catch(e){}
 const LMK=['Duck Pond','Cornfield','Old Windmill','River Crossing','County Fair'].map((n,i)=>({n,x:a1Need(i,0),i}));
 LMK.push({n:'Hay-Bale Wall',x:A1.FINISH*A1.FIN_M/A1.KD,i:5});
 
@@ -504,20 +510,26 @@ const streaks=[],NS=46,stG=new THREE.BoxGeometry(1,.05,.05);for(let i=0;i<NS;i++
 
 /* ---------- flight state (real game physics) ---------- */
 let S,W,K,aimAng=25*Math.PI/180,pitch=0,keyP=0,btnP=0,shake=0,lastCoins=0,best=0,ended=0;
-function reset(){K=statsOf(PRE[preset],{});S=newRun(K);S.act=1;S.noFall=true;S.cur=1;S.mode='story';
+function reset(){K=statsOf(PRE[preset],{});S=newRun(K);S.act=1;S.noFall=true;S.cur=1;S.mode='story';S.a1free=true;holding=false;
   W=makeValley(31*7+7);W.obs=[];W.k=1;buildShip(PRE[preset]);ended=0;$('res').hidden=true;$('aimUI').hidden=false;$('fly').hidden=true;
   for(const s of smoke){s.t=9;s.m.visible=false}for(const m of streaks)m.visible=false;camInit=false;
   document.querySelectorAll('[data-pre]').forEach(b=>b.classList.toggle('on',b.dataset.pre===preset));
   document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',+b.dataset.cam===camMode));
-  $('bBoost').hidden=!K.nb}
-function doLaunch(){if(S.st!=='aim')return;launch(S,aimAng);$('aimUI').hidden=true;$('fly').hidden=false}
+  $('bBoost').hidden=!K.nb;setCtl(ctl)}
+/* controls: 'hold' = one touch (hold: engine + climb, let go: glide), 'buttons' = nose up / nose down */
+function setCtl(c){ctl=c;document.querySelectorAll('[data-ctl]').forEach(b=>b.classList.toggle('on',b.dataset.ctl===ctl));const fl=S&&S.st==='fly'&&!S.end;
+  $('bUp').hidden=$('bDn').hidden=ctl==='hold';$('holdHint').hidden=!(ctl==='hold'&&fl&&S.t<4);$('hFuelC').hidden=!K.nst;document.body.classList.toggle('holdOn',ctl==='hold')}
+function doLaunch(){if(S.st!=='aim')return;launch(S,aimAng);$('aimUI').hidden=true;$('fly').hidden=false;setCtl(ctl)}
 function boost(){if(S&&S.st==='fly'&&!S.end&&useBoost(S)){shake=.35;$('bBoost').textContent='BOOST ×'+S.boosts;if(!S.boosts)$('bBoost').hidden=true}}
 
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowUp'||k==='w'||k==='W')keyP=1;else if(k==='ArrowDown'||k==='s'||k==='S')keyP=-1;else if(k===' '||k==='Enter'){if(S.st==='aim')doLaunch();else if(ended)reset()}else if(k==='b'||k==='B')boost();else if(k==='c'||k==='C'){camMode=(camMode+1)%3;reset2cam()}});
-addEventListener('keyup',e=>{const k=e.key;if((k==='ArrowUp'||k==='w'||k==='W')&&keyP>0||(k==='ArrowDown'||k==='s'||k==='S')&&keyP<0)keyP=0});
+addEventListener('keydown',e=>{const k=e.key;if(e.repeat)return;if(k===' '||k==='Enter'){if(S.st==='aim')doLaunch();else if(ended)reset();else if(ctl==='hold')holding=true}else if(ctl==='hold'&&(k==='ArrowUp'||k==='w'||k==='W'))holding=true;else if(k==='ArrowUp'||k==='w'||k==='W')keyP=1;else if(k==='ArrowDown'||k==='s'||k==='S')keyP=-1;else if(k==='b'||k==='B')boost();else if(k==='c'||k==='C'){camMode=(camMode+1)%3;reset2cam()}});
+addEventListener('keyup',e=>{const k=e.key;if(k===' '||k==='Enter'||k==='ArrowUp'||k==='w'||k==='W')holding=false;if((k==='ArrowUp'||k==='w'||k==='W')&&keyP>0||(k==='ArrowDown'||k==='s'||k==='S')&&keyP<0)keyP=0});
 function hold(id,v){const b=$(id);const on=e=>{e.preventDefault();btnP=v;b.classList.add('down')},off=()=>{if(btnP===v)btnP=0;b.classList.remove('down')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)}
 hold('bUp',1);hold('bDn',-1);
+cv.addEventListener('pointerdown',e=>{if(ctl==='hold'&&S.st==='fly'&&!S.end){e.preventDefault();holding=true}});
+for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,()=>{holding=false});
+document.querySelectorAll('[data-ctl]').forEach(b=>b.onclick=()=>setCtl(b.dataset.ctl));
 $('aUp').onclick=()=>{aimAng=Math.min(80,Math.round(aimAng*180/Math.PI)+5)*Math.PI/180};$('aDn').onclick=()=>{aimAng=Math.max(5,Math.round(aimAng*180/Math.PI)-5)*Math.PI/180};
 $('bLaunch').onclick=doLaunch;$('bAgain').onclick=reset;$('bBoost').onclick=boost;
 document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{preset=b.dataset.pre;reset()});
@@ -525,10 +537,16 @@ function reset2cam(){camInit=false;document.querySelectorAll('[data-cam]').forEa
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{camMode=+b.dataset.cam;reset2cam()});
 
 /* ---------- per-frame ---------- */
-const v3=new THREE.Vector3(),camPos=new THREE.Vector3(),camLook=new THREE.Vector3(),mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),qs=new THREE.Vector3(1,1,1);let camInit=false;
-function step(dt){if(S.st!=='fly'||S.end)return;const n=Math.min(240,Math.max(1,Math.round(dt*120))),h=1/120,ev=[];pitch=keyP||btnP;
-  for(let i=0;i<n&&!S.end;i++){ev.length=0;flyStep(S,{pitch},h,W,ev);stepWorld(W,h);
-    for(const e of ev){if(e[0]==='skip'){shake=.5;toast('Skip!')}else if(e[0]==='stage'){toast('Stage dropped')}}}
+const v3=new THREE.Vector3(),camPos=new THREE.Vector3(),camLook=new THREE.Vector3(),camOffP=new THREE.Vector3(),camOffL=new THREE.Vector3(),mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),qs=new THREE.Vector3(1,1,1);let camInit=false;
+const wrapA=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a},GLIDE=-7*Math.PI/180;
+function step(dt){if(S.st!=='fly'||S.end)return;const n=Math.min(240,Math.max(1,Math.round(dt*120))),h=1/120,ev=[];
+  for(let i=0;i<n&&!S.end;i++){ev.length=0;
+    /* hold: engine on and nose up (keep holding to loop); let go: engine off, nose eases to a gentle glide */
+    let inp;if(ctl==='hold'){pitch=holding?2.6:cl(wrapA(GLIDE-S.th)*3,-1.6,1.6);inp={pitch,thr:holding}}else{pitch=keyP||btnP;inp={pitch}}
+    flyStep(S,inp,h,W,ev);stepWorld(W,h);
+    for(const e of ev){if(e[0]==='skip'){shake=.5;toast('Belly bounce!')}else if(e[0]==='stage'){toast('Stage dropped')}else if(e[0]==='loop'){toast(S.loops>1?`Loop ×${S.loops}!`:'Loop-de-loop!')}}}
+  if(K.nst){let f=0;for(const v of S.stages)f+=v;$('hFuel').style.width=(100*f/(K.fuel*K.nst)).toFixed(1)+'%'}
+  if(S.t>4&&!$('holdHint').hidden)$('holdHint').hidden=true;
   if(S.end&&!ended){ended=performance.now();best=Math.max(best,S.dist);setTimeout(()=>{$('rDist').textContent=fmt(S.dist*FT)+' ft';$('rInfo').textContent=`Top speed ${fmt(S.maxV*MPH)} mph · height ${fmt(S.maxAlt*FT)} ft · ${fmt(S.air)} s · ${S.coins} coins`;$('rBest').textContent='Best '+fmt(best*FT)+' ft';$('res').hidden=false;$('fly').hidden=true},900)}}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;toastT=1.4}
 
@@ -538,7 +556,7 @@ function frame(dt,t){
   /* ship pose: the game's 2D state on the z = 0 plane */
   const th=aim?aimAng:S.th;
   if(aim){ship.position.set(-.4+Math.cos(aimAng)*1,6+.7,0)}else ship.position.set(S.x,Math.max(.45,S.y+.2),0);
-  ship.rotation.set(0,0,th);ship.rotation.x=aim?0:cl(-pitch*.25,-.3,.3);
+  ship.rotation.set(0,0,th);ship.rotation.x=aim?0:cl(-pitch*.12,-.3,.3);
   ramp3.position.set(-.4,6,0);ramp3.rotation.z=aimAng;ramp3.visible=true;
   if(flame){const on=S.thrusting&&!S.end;flame.visible=on;if(on)flame.scale.set(.42,1+Math.random()*.8,.42)}
   if(scarf)scarf.rotation.z=Math.sin(t*18)*.25*cl(sp/40,0,1);
@@ -559,7 +577,8 @@ function frame(dt,t){
   else{tp=new THREE.Vector3(P.x+3,P.y+4,15+sp*.05);tl=new THREE.Vector3(P.x+5,P.y+.5,0)}
   if(!aim)fov=60+Math.min(28,sp*.16);
   tp.y=Math.max(1.3,tp.y);
-  const k=camInit?Math.min(1,dt*(aim?3:6)):1;camPos.lerp(tp,k);camLook.lerp(tl,k);camInit=true;
+  /* smooth the camera's offset from Pip, not its position, so it never falls behind at speed */
+  const k=camInit?Math.min(1,dt*(aim?3:4)):1;camOffP.lerp(tp.sub(P),k);camOffL.lerp(tl.sub(P),k);camPos.copy(P).add(camOffP);camLook.copy(P).add(camOffL);camPos.y=Math.max(1.3,camPos.y);camInit=true;
   cam.position.copy(camPos);if(shake>0){shake=Math.max(0,shake-dt);cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}
   cam.lookAt(camLook);cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();
   /* speed streaks: fixed in the air ahead of Pip, the camera flies through them */

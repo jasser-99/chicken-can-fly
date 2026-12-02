@@ -101,13 +101,15 @@ function motionA1(S,inp,dt,ev){
   /* outside pushes (bounces, hits, boosts) since last tick land on the thrown-object part */
   if(A.lvx===A.lvx){A.bx+=(S.vx-A.lvx)/U;A.by+=(S.vy-A.lvy)/U}
   let hd=S.th*180/Math.PI;
-  if(inp.pitch){const tspin=Math.max(0,1.5-3*A.vm/X.gl.m);hd=Math.max(-85,Math.min(85,hd+inp.pitch*(P.SPIN+tspin)*f))}
+  /* S.a1free (3D test option, our change): no 85-degree limit, so loops work */
+  if(inp.pitch){const tspin=Math.max(0,1.5-3*A.vm/X.gl.m);hd+=inp.pitch*(P.SPIN+tspin)*f;hd=S.a1free?((hd+540)%360)-180:Math.max(-85,Math.min(85,hd))}
   const c=Math.cos(hd*Math.PI/180),sn=Math.sin(hd*Math.PI/180);
   S.thrusting=false;S.ign=(S.ign||0)+dt;
-  if(S.ign>.3&&S.stage<S.stages.length){S.thrusting=true;A.vm+=X.rp*f;A.bx+=c*X.rp*f;A.by+=sn*X.rp*f;if(!S.infFuel)S.stages[S.stage]-=dt;
+  /* inp.thr (3D test option): the engine burns only while it is true; left out, stages burn on their own as in the game */
+  if(S.ign>.3&&S.stage<S.stages.length&&(inp.thr===undefined||inp.thr)){S.thrusting=true;A.vm+=X.rp*f;A.bx+=c*X.rp*f;A.by+=sn*X.rp*f;if(!S.infFuel)S.stages[S.stage]-=dt;
     if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
   const sinkDeg=Math.atan(X.gl.s)*180/Math.PI,spd=Math.hypot(S.vx,S.vy)/U;
-  let dg=(sinkDeg+hd)/90;if(spd>X.gl.m)dg+=(spd-X.gl.m)/X.gl.m*1.5;
+  let dg=S.a1free?(sinkDeg+90*Math.sin(hd*Math.PI/180))/90:(sinkDeg+hd)/90;if(spd>X.gl.m)dg+=(spd-X.gl.m)/X.gl.m*1.5;
   A.vm*=Math.pow(Math.max(0,1-X.af*dg*A.gr),f);A.vm=Math.max(0,A.vm-P.G*dg*f);
   const span=X.gl.g-X.gl.f,tgt=span>0?(A.vm-X.gl.f)/span:-1;A.gr=Math.max(0,Math.min(1,A.gr+Math.max(-P.GADJ*f,Math.min(P.GADJ*f,tgt-A.gr))));
   A.by-=P.G*f;A.by*=Math.pow(1-.1*A.gr,f)*Math.pow(1-X.af/15,f);A.bx*=Math.pow(A.bx>A.vm?1-X.af:1-X.af/10,f);
