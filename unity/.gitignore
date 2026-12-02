@@ -1,0 +1,22 @@
+# Unity generated folders and files (the project lives in unity/WhenPigsFly once created in Unity Hub)
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/MemoryCaptures/
+*.csproj
+!CoreTests/CoreTests.csproj
+*.sln
+*.pidb
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+# .NET build output of the C# check
+CoreTests/bin/
+CoreTests/obj/
