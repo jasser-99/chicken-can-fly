@@ -71,6 +71,9 @@ Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
 Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules **and physics**, `node tools/sim.js`, 15 seeds): **Act 1 in 28 flights; space in 90 flights / ~72 min** (spread 84–102). Longest Act 1 run without a goal: 12 flights. Act 1 flights use `motionA1()` (reference glide model, skip, slide); Act 2 uses our own model. Sources in `docs/ECONOMY_PROVENANCE.md`.
 
+## 3D test
+`proto3d/` is a separate prototype (not part of the game build): Act 1 rendered in 3D with three.js, using `src/phys.js` unchanged. Build with `python3 proto3d/build.py`; see `proto3d/README.md`.
+
 ## Feature notes (so you don't break them)
 - **Save fields** (all optional, old saves must keep working): `equip`/`sp` (part equip + special parts), `cos` (cosmetics), `daily`/`dStreak`/`dLast` (Daily), `qTier` (quality tier), `cl`/`pl` (Classic/Payload). `units` (`'met'` = metres and km/h; anything else = feet and mph, the default).
 - **Units**: physics and saves are always metric. Show lengths and speeds through `fL()`/`fS()` (or `dL()`/`dS()` for bare numbers) in `e_game.js`, never with a hard-coded `m` or `km/h`.
