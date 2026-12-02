@@ -83,6 +83,7 @@ Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules **and physics**, `node too
 - **Music** (`MUS` in `b_core.js`) is ticked from the frame loop and uses the shared AudioContext, so pause/mute work for free. Don't add timers.
 
 ## Backlog ideas (check GitHub Issues for the live list)
+**Saved for a possible future game (Jasser, 2026-12-02):** a contraption builder: place bought parts on a small grid (crates, wings, rockets, fans, balloons). "B-lite" version: the build sets the flight numbers, the Learn to Fly 1 model still flies the craft, and parts wobble on springy joints and break off in crashes. Keep it clearly unlike Bad Piggies (no green pigs, no similar name or look).
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
 
 ## Handoff
