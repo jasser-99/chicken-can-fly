@@ -4,8 +4,8 @@ This is the single source of truth for any AI agent working on this repo. Read i
 `CLAUDE.md` and `GEMINI.md` just point here.
 
 ## What this is
-**Chicken Can Fly**: an original HTML5 launch-and-upgrade game (inspired by the *Learn to Fly 3* loop) for **YouTube Playables**.
-Pip the chicken builds a rocket, launches from a farm, and climbs through 9 sky layers to space (30 km).
+**When Pigs Fly** (working title; was Chicken Can Fly, the repo keeps that name): an original HTML5 launch-and-upgrade game (inspired by the *Learn to Fly 3* loop) for **YouTube Playables**.
+Pip the pig builds a rocket, flies and belly-slides across the farm valley (Act 1), then climbs through the sky layers to space (30 km, Act 2). Switched from a chicken on 2026-12-02 (Jasser's call) so the mud belly-slide fits the hero.
 Live: https://jasser-99.github.io/chicken-can-fly/  Owner: Jasser (@jasser-99).
 
 ## Golden rules

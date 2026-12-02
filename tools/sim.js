@@ -167,7 +167,7 @@ const runs = []; for (let k = 0; k < opt.seeds; k++) { if (opt.verbose) console.
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : NaN };
 const rows = CHAPTERS.map(c => { const f = runs.map(r => r.reach[c.n]).filter(Boolean); return { chapter: c.n, alt: c.y, flights: med(f.map(x => x.flights)), minutes: med(f.map(x => x.minutes)), reached: f.length } });
 if (opt.json) { console.log(JSON.stringify({ opt, rows, runs: runs.map(r => ({ flights: r.flights, minutes: r.minutes, air: r.air, done: r.done })) }, null, 1)); process.exit(0) }
-console.log(`\nChicken Can Fly pacing  (strategy=${opt.strategy}, ff=${opt.ff}x, overhead=${opt.overhead}s/flight, ${opt.seeds} seeds, median)`);
+console.log(`\nWhen Pigs Fly pacing  (strategy=${opt.strategy}, ff=${opt.ff}x, overhead=${opt.overhead}s/flight, ${opt.seeds} seeds, median)`);
 console.log('Chapter          Target   Flights   Minutes');
 for (const [i, r] of rows.entries()) { if (i === 0) console.log('-- Act 1: distance --'); if (i === NL) console.log('-- Act 2: height --'); console.log(`${r.chapter.padEnd(15)} ${String(r.alt).padStart(7)}   ${r.reached ? String(r.flights).padStart(7) : '      -'}   ${r.reached ? r.minutes.toFixed(1).padStart(7) : '      -'}${r.reached < runs.length ? `  (${r.reached}/${runs.length} runs)` : ''}`) }
 const a1 = rows[NL - 1];

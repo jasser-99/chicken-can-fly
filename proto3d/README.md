@@ -1,5 +1,7 @@
 # 3D test (prototype)
 
+When Pigs Fly, Act 1 in 3D.
+
 A 3D version of Act 1, to compare the feel with the 2D game. Not part of the game build.
 
 - The flight is the game's real physics: `src/phys.js` is included unchanged (Act 1 flight model, skip, slide, coins).

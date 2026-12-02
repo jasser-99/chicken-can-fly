@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Chicken 3D Test</title>
+<title>Pigs Fly 3D Test</title>
 <style>
 :root{--ink:#1f2430;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -343,7 +343,7 @@ if(typeof module!=='undefined')module.exports={wallNeed,wallAfterHit,A2CUR,predi
 
 </script>
 <script>
-/* Chicken Can Fly — 3D test (prototype).
+/* When Pigs Fly — 3D test (prototype).
    Renders Act 1 in 3D with three.js. The flight itself is the real game code from src/phys.js
    (motionA1, skip, slide, coins), so it flies exactly like the 2D game; only the look and camera change.
    Gameplay stays on one flight plane (z = 0); everything else is scenery. */
@@ -369,8 +369,8 @@ const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPrefere
 R.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const scene=new THREE.Scene(),SKY=new THREE.Color(0x8fd3ff);scene.background=SKY;scene.fog=new THREE.Fog(0xcdeeff,140,900);
 const cam=new THREE.PerspectiveCamera(60,1,.1,3000);
-scene.add(new THREE.HemisphereLight(0xffffff,0xd8e8c8,.75));
-const sun=new THREE.DirectionalLight(0xfff4dd,.85);sun.position.set(-40,90,60);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff,0xd8e8c8,.55));
+const sun=new THREE.DirectionalLight(0xfff4dd,.6);sun.position.set(-40,90,60);scene.add(sun);
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
@@ -481,12 +481,16 @@ function buildShip(g){ship.clear();
   else flame=null;
   /* Pip */
   const pip=new THREE.Group();pip.position.set(.15,.55,0);
-  pip.add(inked(mesh(G.sph,0xffffff,{p:[0,.15,0],s:[.38,.34,.32]}),.07));
-  pip.add(inked(mesh(G.sph,0xffffff,{p:[.3,.55,0],s:[.24,.24,.24]}),.08));
-  for(let k=0;k<3;k++)pip.add(mesh(G.sph,0xe03131,{p:[.22+k*.09,.8+(k===1?.05:0),0],s:[.08,.09,.06]}));
-  pip.add(inked(mesh(G.cone,0xff922b,{p:[.58,.52,0],r:[0,0,-Math.PI/2],s:[.12,.22,.12]}),.1));
-  for(const z of[-.17,.17]){pip.add(mesh(G.cyl,0x343a40,{p:[.42,.6,z],r:[Math.PI/2,0,0],s:[.16,.05,.16]}));pip.add(mesh(G.sph,0x9ad1ff,{p:[.43,.6,z*1.12],s:[.06,.06,.03]}))}
-  pip.add(mesh(G.box,0x343a40,{p:[.3,.6,0],s:[.3,.05,.5]}));
+  /* Pip the pig: round pink body and head, snout with nostrils, floppy ears, curly tail, goggles */
+  const PK=0xf2899f,PKD=0xd9607c;
+  pip.add(inked(mesh(G.sph,PK,{p:[0,.15,0],s:[.42,.36,.34]})));
+  pip.add(inked(mesh(G.sph,PK,{p:[.32,.56,0],s:[.27,.26,.26]})));
+  pip.add(inked(mesh(G.cyl,0xff7f9c,{p:[.6,.5,0],r:[0,0,Math.PI/2],s:[.24,.14,.2]})));
+  for(const z of[-.05,.05])pip.add(mesh(G.sph,0x8c3b52,{p:[.675,.5,z],s:[.025,.045,.03]}));
+  for(const z of[-.15,.15]){const e=inked(mesh(G.cone,PKD,{p:[.22,.82,z],r:[z>0?.5:-.5,0,.5],s:[.16,.24,.08]}));pip.add(e)}
+  pip.add(inked(mesh(new THREE.TorusGeometry(.08,.025,6,12,Math.PI*1.6),PK,{p:[-.42,.28,0],r:[0,0,.6]})));
+  for(const z of[-.17,.17]){pip.add(mesh(G.cyl,0x343a40,{p:[.44,.64,z],r:[Math.PI/2,0,0],s:[.16,.05,.16]}));pip.add(mesh(G.sph,0x9ad1ff,{p:[.45,.64,z*1.12],s:[.06,.06,.03]}))}
+  pip.add(mesh(G.box,0x343a40,{p:[.32,.64,0],s:[.3,.05,.54]}));
   pip.add(inked(mesh(new THREE.TorusGeometry(.2,.06,8,16),0xe03131,{p:[.22,.36,0],r:[Math.PI/2,0,0]}),.05));
   scarf=new THREE.Group();scarf.position.set(.05,.38,0);for(let k=0;k<4;k++)scarf.add(mesh(G.box,k&1?0xffffff:0xe03131,{p:[-.18-k*.2,0,0],s:[.2,.08,.12]}));pip.add(scarf);
   ship.add(pip);ship.scale.setScalar(1.15)}

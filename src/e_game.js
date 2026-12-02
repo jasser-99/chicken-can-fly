@@ -12,24 +12,24 @@ const ACH=[
  ['a5k','Thin Air','Reach 5,000 m',2500,2,r=>r.alt>=5000],
  ['a10k','Ten Klicks Up','Reach 10,000 m',8000,2,r=>r.alt>=10000],
  ['a20k','Mesospheric','Reach 20,000 m',25000,3,r=>r.alt>=20000],
- ['space','Astro-Chicken','Reach space',60000,5,r=>r.alt>=SPACE],
+ ['space','Astro-Hog','Reach space',60000,5,r=>r.alt>=SPACE],
  ['d1k','Cross-Country','Fly 1 km',150,1,r=>r.dist>=1000],
  ['d10k','Long Haul','Fly 10 km',1500,1,r=>r.dist>=10000],
  ['d50k','Continental','Fly 50 km',9000,2,r=>r.dist>=50000],
  ['d100k','Around the Bend','Fly 100 km',20000,3,r=>r.dist>=100000],
  ['s300','Zoomies','Hit 300 km/h',150,1,r=>r.spd>=300],
  ['sonic','Sound Barrier','Break the sound barrier',3000,2,r=>r.spd>=1235],
- ['s3k','Hypersonic Hen','Hit 3,000 km/h',12000,3,r=>r.spd>=3000],
+ ['s3k','Hypersonic Hog','Hit 3,000 km/h',12000,3,r=>r.spd>=3000],
  ['t60','Hang Time','Stay airborne 60 s',500,1,r=>r.time>=60],
  ['t300','Frequent Glider','Stay airborne 5 minutes',6000,2,r=>r.time>=300],
  ['c100','Pocket Change','Collect $100 of coins in one flight',200,1,r=>r.coins>=100],
  ['c1k','Coin Shower','Collect $1,000 of coins in one flight',4000,2,r=>r.coins>=1000],
- ['ctot','Nest Egg','Collect $20,000 of coins in total',6000,2,()=>save.st.coins>=20000],
+ ['ctot','Piggy Bank','Collect $20,000 of coins in total',6000,2,()=>save.st.coins>=20000],
  ['boom','Kaboom','Lose your whole hull',100,1,r=>r.end==='boom'],
- ['tough','Tough Bird','Survive 5 hits in one flight',2500,2,r=>r.hits>=5&&r.end!=='boom'],
- ['close','Hanging by a Feather','Land with 1 hull left after a hit',800,1,r=>r.hp===1&&r.hits>0&&r.end!=='boom'],
+ ['tough','Thick-Skinned','Survive 5 hits in one flight',2500,2,r=>r.hits>=5&&r.end!=='boom'],
+ ['close','Saved Your Bacon','Land with 1 hull left after a hit',800,1,r=>r.hp===1&&r.hits>0&&r.end!=='boom'],
  ['loop','Loop-de-Loop','Do a full loop',150,1,r=>r.loops>=1],
- ['loop5','Aerobatic Hen','Do 5 loops in one flight',2000,2,r=>r.loops>=5],
+ ['loop5','Aerobatic Hog','Do 5 loops in one flight',2000,2,r=>r.loops>=5],
  ['pop5','Party Crasher','Pop 5 balloons in one flight',1200,2,r=>r.balloons>=5],
  ['fuel3','Pit Stop','Grab 3 fuel cans in one flight',2500,2,r=>r.fuel>=3],
  ['stage3','Shedding Weight','Drop 3 stages in one flight',6000,2,r=>r.stagesDropped>=3],
@@ -48,7 +48,7 @@ const ACH=[
  ['chute','Gentle Descent','Float down under a parachute',2000,1,r=>!!r.chute],
  ['maxup','Fully Tuned','Fully upgrade a part',300,1,()=>CATS.some(c=>(save.own[c]||[]).some(l=>l>=3))],
  ['st4','Four Stages','Fit 4 rocket stages',20000,3,()=>save.stages>=4],
- ['res','Lab Chicken','Max out any research',2000,2,()=>Object.keys(RESEARCH).some(k=>(save.rs[k]||0)>=RESEARCH[k].max)],
+ ['res','Guinea Pig','Max out any research',2000,2,()=>Object.keys(RESEARCH).some(k=>(save.rs[k]||0)>=RESEARCH[k].max)],
  ['classic1','Long Way Round','Clear a Classic goal',3000,2,()=>(save.cl||0)>=1],
  ['classicAll','Distance Legend','Clear every Classic goal',40000,5,()=>(save.cl||0)>=CLASSIC.length],
  ['piano','Piano Mover','Deliver the Grand Piano to space',80000,6,()=>!!(save.pl||{})[4]],
@@ -57,7 +57,7 @@ const ACH=[
  ['resall','Mad Scientist','Max out all research',30000,5,()=>Object.keys(RESEARCH).every(k=>(save.rs[k]||0)>=RESEARCH[k].max)]
 ];
 /* Story chapters. Act 1 (k:'dist'): fly FAR past landmarks across the valley. Act 2 (k:'alt'): climb through the sky to space. */
-const CHAPTERS=[['Duck Pond',A1.STAGES[0].d/A1.KD,'Pip skims past the duck pond. The ducks are not impressed.','dist'],['Cornfield',A1.STAGES[1].d/A1.KD,'Pip zooms over the cornfield. A scarecrow waves its hat.','dist'],['Old Windmill',A1.STAGES[2].d/A1.KD,'Pip whooshes past the old windmill. Its sails spin faster.','dist'],['River Crossing',A1.STAGES[3].d/A1.KD,'Pip crosses the river without getting a single feather wet.','dist'],['County Fair',A1.STAGES[4].d/A1.KD,'Pip sails over the county fair. Everyone looks up.','dist'],['Hay-Bale Wall',A1.FINISH*A1.FIN_M/A1.KD,'Pip bursts through the hay-bale wall! The valley is done. Next stop: the sky!','dist']].concat([['High Sky',1600,'The barn is a tiny red dot now.'],['Thunderhead',2700,'Lightning crackles nearby. Pip keeps climbing.'],['Storm Top',3100,'Pip pops out above the storm. Sunshine again!'],['Jet Stream',3450,'Wind rushes past at jet speed. Hold on to your comb!'],['Ice Clouds',3700,'Ice crystals sparkle on the fins. Brrr.'],['Upper Sky',7800,'The sky turns deep blue. Pip feels very small.'],['Airliner Lane',12000,'An airliner drifts by. A kid presses their nose to the window.'],['Stratosphere',15500,'The sky goes dark and quiet. Pip whispers.'],['Weather Balloons',19500,'Weather balloons drift by. Pip waves at one.'],['Mesosphere',23000,'Shooting stars whizz by. Pip makes a wish.'],['SPACE',30000,'Pip floats among the stars. Chickens CAN fly.']].map(c=>c.concat('alt'))).map((c,i)=>({n:c[0],y:c[1],f:c[2],k:c[3],cash:[0,0,0,0,0,A1.FINISH_PAY,...[1000,1500,2500,4000,6000,9000,12000,16000,20000,25000,80000].map(v=>v*A2CUR)][i],rp:[1,2,2,3,4,5,3,3,4,5,6,7,8,9,10,11,12][i],fin:i===5}));
+const CHAPTERS=[['Duck Pond',A1.STAGES[0].d/A1.KD,'Pip skims past the duck pond. The ducks get splashed.','dist'],['Cornfield',A1.STAGES[1].d/A1.KD,'Pip zooms over the cornfield. A scarecrow waves its hat.','dist'],['Old Windmill',A1.STAGES[2].d/A1.KD,'Pip whooshes past the old windmill. Its sails spin faster.','dist'],['River Crossing',A1.STAGES[3].d/A1.KD,'Pip crosses the river and stays clean. For once.','dist'],['County Fair',A1.STAGES[4].d/A1.KD,'Pip sails over the county fair. Everyone looks up.','dist'],['Hay-Bale Wall',A1.FINISH*A1.FIN_M/A1.KD,'Pip bursts through the hay-bale wall! The valley is done. Next stop: the sky!','dist']].concat([['High Sky',1600,'The barn is a tiny red dot now.'],['Thunderhead',2700,'Lightning crackles nearby. Pip keeps climbing.'],['Storm Top',3100,'Pip pops out above the storm. Sunshine again!'],['Jet Stream',3450,'Wind rushes past at jet speed. Hold on to your ears!'],['Ice Clouds',3700,'Ice crystals sparkle on the fins. Brrr.'],['Upper Sky',7800,'The sky turns deep blue. Pip feels very small.'],['Airliner Lane',12000,'An airliner drifts by. A kid presses their nose to the window.'],['Stratosphere',15500,'The sky goes dark and quiet. Pip whispers.'],['Weather Balloons',19500,'Weather balloons drift by. Pip waves at one.'],['Mesosphere',23000,'Shooting stars whizz by. Pip makes a wish.'],['SPACE',30000,'Pip floats among the stars. Pigs CAN fly.']].map(c=>c.concat('alt'))).map((c,i)=>({n:c[0],y:c[1],f:c[2],k:c[3],cash:[0,0,0,0,0,A1.FINISH_PAY,...[1000,1500,2500,4000,6000,9000,12000,16000,20000,25000,80000].map(v=>v*A2CUR)][i],rp:[1,2,2,3,4,5,3,3,4,5,6,7,8,9,10,11,12][i],fin:i===5}));
 CHAPTERS.forEach((c,i)=>{if(c.k==='dist'&&!c.fin)c.y=a1Need(i,0)});
 const NL=CHAPTERS.filter(c=>c.k==='dist').length;   /* landmarks in Act 1 */
 try{ART.setLandmarks(CHAPTERS.filter(c=>c.k==='dist').map((c,i)=>({x:c.fin?A1.FINISH*A1.FIN_M/A1.KD:a1Need(i,0),n:c.n,i})))}catch(e){}
@@ -93,7 +93,7 @@ function gearOf(){const g={stages:save.stages};for(const c of CATS){const i=act(
 /* ===== cosmetics (#2): [name, price, unlocking achievement]; index 0 = none. Looks only: no stat changes ===== */
 const COS={
   hat:[['No hat',0],['Party Hat',5000],['Propeller Beanie',12000],['Chef Hat',20000],['Cowboy Hat',35000],['Viking Helmet',60000],['Crown',150000],['Space Helmet',0,'a20k'],['Halo',0,'space']],
-  trail:[['Plain exhaust',0],['Feathers',5000],['Bubbles',15000],['Confetti',30000],['Sparkles',60000],['Rainbow',120000],['Comet',0,'sonic']],
+  trail:[['Plain exhaust',0],['Mud Splats',5000],['Bubbles',15000],['Confetti',30000],['Sparkles',60000],['Rainbow',120000],['Comet',0,'sonic']],
   paint:[['Factory',0],['Fire Truck',8000],['Mint',18000],['Tiger',40000],['Midnight',90000],['Gold Rush',0,'ctot']]};
 const COS_N={hat:'Hats',trail:'Trails',paint:'Paint'};
 function cosOf(){let c=save.cos;if(!c||typeof c!=='object')c=save.cos={};c.own=c.own||{};for(const k in COS){c.own[k]=c.own[k]||{};if(!(c[k]>=0&&c[k]<COS[k].length))c[k]=0}return c}
@@ -255,7 +255,7 @@ function renderAch(P){const n=Object.keys(save.ach).length;
     el.innerHTML=`<div class="medal"><svg viewBox="0 0 48 48" style="color:${MEDAL(a[4])}"><use href="#i-medal"/></svg></div><div style="min-width:0;flex:1"><div class="nm">${a[1]}</div><div class="desc">${uTxt(a[2])}</div>${p?`<div class="apb"><u style="width:${Math.min(100,p[0]/p[1]*100).toFixed(1)}%"></u></div><div class="apt">${fmt(Math.min(p[0],p[1]))} / ${fmt(p[1])}</div>`:''}<div class="rw"><span class="pill">${ic('coin')}${fmt(achCash(a))}</span><span class="pill rp">${ic('rp')}${a[4]}</span>${d?`<span class="pill" style="background:var(--g)">${ic('check')}</span>`:''}</div></div>`;
     P.appendChild(el)}}
 function ladderHtml(){const N=CHAPTERS.length,k=save.chap,cur=CHAPTERS[k],b=cur?bestOf(cur):save.best.alt;let h='';
-  const you=b>0?`<div class="you">${ic('chick')}<span>YOUR BEST ${fL(b)}${cur&&cur.k==='dist'?' far':''}</span></div>`:'';if(k>=N)h+=you;
+  const you=b>0?`<div class="you">${ic('pip')}<span>YOUR BEST ${fL(b)}${cur&&cur.k==='dist'?' far':''}</span></div>`:'';if(k>=N)h+=you;
   for(let i=N-1;i>=0;i--){const c=CHAPTERS[i],ok=i<k,cu=i===k;
     if(i===N-1)h+=`<div class="rung sep"><span class="rn">Act 2 · To space</span></div>`;
     if(i===NL-1)h+=`<div class="rung sep"><span class="rn">Act 1 · Across the valley</span></div>`;
@@ -347,7 +347,7 @@ function handleEv(e){
   else if(k==='smash'){try{ART.setWall({knock:1,broken:true})}catch(_){}SND.boom();shake=30;try{ART.spawnFx('boom',S.x,S.y);ART.spawnFx('balloon',S.x,S.y+4)}catch(_){}banner('SMASH!','The hay-bale wall is down!')}
   else if(k==='wallhit'){SND.hit();shake=18;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}toast(`Thud! Hit it at ${fS(wallNeed(save.wallKnock))} to smash it`,'speed')}
   else if(k==='wallover'){toast('Fly INTO the wall to smash it!','flag')}
-  else if(k==='skip'){SND.bounce();shake=6;if(!window.__flat)punch=.12;run.skips=(run.skips||0)+1;try{ART.spawnFx('land',S.x,0)}catch(_){}if(run.skips===1)toast('Skip! Land fast and level to bounce on','alt')}
+  else if(k==='skip'){SND.splat();SND.squeal();shake=6;if(!window.__flat)punch=.12;run.skips=(run.skips||0)+1;(run.skX=run.skX||[]).push(S.x);try{ART.spawnFx('mud',S.x,0,{v:a})}catch(_){}if(run.skips===1){toast(save.tut.bounce?'Belly bounce!':'Belly bounce! Hit the mud fast and flat','alt');save.tut.bounce=1}}
   else if(k==='hit'){SND.hit();shake=14;run.hitK[a.k]=1;try{ART.spawnFx('hit',S.x,S.y)}catch(_){}}
   else if(k==='boom'){SND.boom();shake=26;try{ART.spawnFx('boom',S.x,S.y)}catch(_){}}
   else if(k==='stage'){SND.stage();run.stagesDropped++;run.stageT=S.t;try{ART.spawnFx('stage',S.x-Math.cos(S.th)*2.5,S.y-Math.sin(S.th)*2.5,{th:S.th,vx:S.vx*.9,vy:S.vy*.9,eng:act('engine')})}catch(_){}if(S.stage<S.stages.length)toast(`Stage ${S.stage} dropped!`,'stack')}
@@ -364,7 +364,7 @@ const HAZT=[[900,[['bird',1,4],['bird',1,4],['kite',1,6],['paperplane',1,6]]],[6
 const HAZ=y=>{const L=HAZT.find(h=>y<h[0])[1];return L[(Math.random()*L.length)|0]};
 const HAZSP={plane:20,jet:20,heli:6,blimp:4,paperplane:10,panel:3};
 let warnings=[];
-const QUIP=['Quack!','Pop goes the corn!','Wheee!','No getting wet today!','Ferris wheel? Pfft.','BALES INCOMING!'];
+const QUIP=['Quack!','Pop goes the corn!','Wheee!','Stay clean, stay clean!','Ferris wheel? Pfft.','BALES INCOMING!'];
 /* Act 1 goal bar (open goals, ticked off mid-flight) and a line from Pip at each landmark */
 function goalBar(){const B=he('gBar');if(!S||S.act!==1){B.hidden=true;return}const G=g1Arr(),op=a1Open(G),list=[];
   for(let s2=0;s2<op&&list.length<4;s2++)for(let k=0;k<4&&list.length<4;k++)if(!G[s2*4+k])list.push([s2,k]);
@@ -390,6 +390,11 @@ function pathSpawns(){
   if(S.y>(S.act===1?12:60)&&S.y<26000&&S.t>=(run.nHaz||4)&&!(S.mode==='sandbox'&&Wd.noObs)){run.nHaz=S.t+8+Math.random()*3;const [k,dmg,r]=HAZ(S.y),ahead=sp*2.3+40,side=(Math.random()-.5)*36*lat;
     const o=newObs(k,S.x+ux*ahead+px*side,S.y+uy*ahead+py*side,dmg,r,Math.random()*7,HAZSP[k]?(Math.random()<.5?-1:1)*HAZSP[k]:0,(Math.random()*5)|0,1);Wd.obs.push(o);warnings.push(o)}
 }
+/* Act 1 belly slide: mud spray while sliding, and a mud trail on the ground */
+function mudTick(dt){if(!S||S.act!==1){try{ART.setMud(null)}catch(_){}return}
+  if(S.sliding&&run.slX0==null){run.slX0=S.x;SND.squeal();SND.splat();if(!save.tut.slide){save.tut.slide=1;toast('Belly slide! Every foot of mud counts','dist')}}
+  if(S.sliding&&!S.end&&S.vx>1){run.mudT=(run.mudT||0)-dt;if(run.mudT<=0){run.mudT=.06;try{ART.spawnFx('slide',S.x,0,{v:S.vx})}catch(_){}}}
+  try{ART.setMud({x0:run.slX0,x1:S.x,sk:run.skX||[]})}catch(_){}}
 function physTick(dt){
   // dt = real seconds this frame
   if(S.st!=='fly'||S.end)return;
@@ -516,7 +521,7 @@ $('spOk').onclick=()=>{SND.click();$('oSpace').hidden=true;hangarAfterFlight()};
 $('spConf').innerHTML=Array.from({length:22},(_,i)=>`<i style="left:${(i*4.6+Math.random()*3).toFixed(1)}%;background:${['#ffcf33','#ff4d5e','#5fd36b','#3d9bff','#c4a6ff'][i%5]};animation-delay:${(Math.random()*2.6).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.4).toFixed(2)}s"></i>`).join('');
 
 /* ===================== intro (comic) ===================== */
-const INTRO=['Every morning the hens cluck: <i>"Chickens can\'t fly."</i>','Pip has heard enough. A box, a slingshot, a soda bottle...','First across the valley. Then all the way to <b>SPACE</b>!'];let introI=0,introRaf=0,introT0=0;
+const INTRO=['Every time Pip talks about flying, the farm laughs: <i>"Sure, Pip. When pigs fly!"</i>','Pip has heard enough. A box, a slingshot, a soda bottle...','First across the valley. Then all the way to <b>SPACE</b>!'];let introI=0,introRaf=0,introT0=0;
 const PAN=[{z:1.6,fx:.3,fy:.8},{z:1.9,fx:'l',fy:.8},{z:1.02,fx:.5,fy:.5}];
 function introFrame(t){const c=$('iCv'),r=c.getBoundingClientRect();if(!r.width||$('oIntro').hidden)return;const w=r.width,h=r.height;if(c.width!==Math.round(w*DPR)||c.height!==Math.round(h*DPR)){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}
   const g=c.getContext('2d'),p=PAN[Math.min(introI,PAN.length-1)],k=rm()?0:Math.min(8,(t-introT0)/1000),z=p.z*(1+k*.012),W2=w*z,H2=h*z;let fx=p.fx;if(fx==='l'){const sc=Math.max(W2/300,H2/150);fx=(W2/2+60*sc)/W2}
@@ -575,7 +580,7 @@ function resize(){DPR=qTier>=3?.75:Math.min(qTier>=1?1:2,devicePixelRatio||1);W=
 addEventListener('resize',resize);
 function update(dt){
   if(screen==='fly'&&S&&!paused){
-    aimKeys(dt);chargeTick(dt);physTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
+    aimKeys(dt);chargeTick(dt);physTick(dt);mudTick(dt);updateCam(dt);try{ART.updateFx(dt*Math.min(warp,3))}catch(e){}
     if(S.st==='fly'&&!S.end){const sp=Math.hypot(S.vx,S.vy),rho=rhoAt(S.y);setLoop('wind',Math.min(.24,sp*sp*rho/9000),300+Math.min(1800,sp*5));setLoop('rocket',S.thrusting?.3:0,S.thrusting?380+act('engine')*40:300)}else{setLoop('wind',0);setLoop('rocket',0)}
     shake*=Math.pow(.02,dt);hudT-=dt;if(hudT<=0){hudT=.08;updHud();if(S.st==='fly'&&!S.end){courseCheck();if(S.daily)dailyTick();goalTick()}}
     Wd.k=ART.objK?ART.objK(700/(H/cam.sc)):1;

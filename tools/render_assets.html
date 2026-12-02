@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chicken Can Fly: store assets</title>
+<title>When Pigs Fly: store assets</title>
 <style>
   body{margin:0;padding:16px;background:#1d2230;color:#eef;font:14px system-ui,sans-serif}
   h1{font-size:18px;margin:0 0 12px}
@@ -12,7 +12,7 @@
   .small canvas{max-width:none}
 </style></head>
 <body>
-<h1>Chicken Can Fly: icon + thumbnails (rendered with the game's own ART)</h1>
+<h1>When Pigs Fly: icon + thumbnails (rendered with the game's own ART)</h1>
 <p>Open this file in a browser to preview and download, or run <code>python3 tools/render_assets.py</code> to write the PNGs into <code>assets/</code>.</p>
 <div class="grid" id="out"></div>
 <h1 style="margin-top:20px">Small-size check</h1>
@@ -74,7 +74,7 @@ function render(a, scale) {
     S.x = sx + S.vx * f; S.y = Math.max(PAD_Y, sy + S.vy * f); S.t = 3 + f + back;
     const cm = Object.assign({}, cam, { x: cam.x + S.vx * f, y: cam.y + S.vy * f });
     g.setTransform(k, 0, 0, k, 0, 0); if (i) ART.updateFx(1 / 60);
-    ART.drawScene(g, vw, vh, i === fr ? cam : cm, S, Wd, GEAR, t, { aimAng: null, aiming: false, warp: 1, shake: 0, mode: 'story', payload: 0 });
+    ART.drawScene(g, vw, vh, i === fr ? cam : cm, S, Wd, GEAR, t, { aimAng: null, aiming: false, warp: 1, shake: 0, mode: 'story', payload: 0, noAir: true });
   }
   return c;
 }

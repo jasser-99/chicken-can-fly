@@ -56,6 +56,8 @@ const SND={
   layer(){[523,659,784,1047].forEach((f,i)=>tone(f,.16,'square',.045,0,i*.08))},
   space(){[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,.35,'triangle',.07,0,i*.12))},
   land(){noise(.35,300,'lowpass',.4,.4)},
+  squeal(){if(gate('squeal',400)){tone(620,.2,'sawtooth',.045,2.1);tone(930,.16,'square',.025,1.7,.04)}},
+  splat(){noise(.22,420,'lowpass',.35,.35);tone(110,.12,'sine',.12,.6)},
   sonic(){noise(.6,200,'lowpass',.55,.3);tone(70,.5,'sine',.3,.5)},
   mile(){tone(988,.08,'square',.04);tone(1319,.14,'square',.04,0,.08)},
   loop(){tone(700,.1,'triangle',.06,1.5)},

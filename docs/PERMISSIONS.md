@@ -34,5 +34,6 @@ Received by Jasser and recorded here on 2026-12-01. The text below was pasted wi
 
 ### What this means for contributors
 - **Allowed:** study the decompiled ActionScript of those three games, and implement their pricing, payout formulas, upgrade curves, achievement rewards, stage unlocks, and **flight-physics formulas and tuning values (launch, steering, lift, drag, thrust, ground/water contact)** **in our own code**. Record each ported formula or value in `docs/ECONOMY_PROVENANCE.md`.
-- **Not allowed without separate written permission:** copying their code, art, characters, music, sound effects, names or text. Chicken Can Fly's content stays original (Pip, the farm, our landmarks, our art and audio).
+- **Not allowed without separate written permission:** copying their code, art, characters, music, sound effects, names or text. The game's content stays original (Pip, the farm, our landmarks, our art and audio).
+- **Rename (2026-12-02):** the game was renamed from *Chicken Can Fly* to *When Pigs Fly* (working title) and the hero is now a pig. Both emails name *Chicken Can Fly*, so ask Light Bringer Games to confirm in writing that the permission covers the renamed game, and keep that reply with the originals.
 - Never commit decompiled code or SWF files to this repo. Keep research files outside it.

@@ -1,6 +1,6 @@
 # Economy provenance
 
-Which economy numbers in Chicken Can Fly come from the *Learn to Fly* games, where we read them, and how we adapted them.
+Which economy numbers in When Pigs Fly (formerly Chicken Can Fly) come from the *Learn to Fly* games, where we read them, and how we adapted them.
 Permission: see `docs/PERMISSIONS.md` (Light Bringer Games Inc., recorded 2026-12-01). Everything listed here was re-implemented in our own code from a plain-language description; no decompiled code is in this repo.
 
 Source: *Learn to Fly* (2009) Flash version, decompiled locally with JPEXS (outside this repo). Script names refer to that export.
