@@ -1,0 +1,15 @@
+/home/user/chicken-can-fly/unity/CoreTests/bin/Debug/net8.0/CoreTests
+/home/user/chicken-can-fly/unity/CoreTests/bin/Debug/net8.0/CoreTests.deps.json
+/home/user/chicken-can-fly/unity/CoreTests/bin/Debug/net8.0/CoreTests.runtimeconfig.json
+/home/user/chicken-can-fly/unity/CoreTests/bin/Debug/net8.0/CoreTests.dll
+/home/user/chicken-can-fly/unity/CoreTests/bin/Debug/net8.0/CoreTests.pdb
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.GeneratedMSBuildEditorConfig.editorconfig
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.AssemblyInfoInputs.cache
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.AssemblyInfo.cs
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.csproj.CoreCompileInputs.cache
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.sourcelink.json
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.dll
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/refint/CoreTests.dll
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.pdb
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/CoreTests.genruntimeconfig.cache
+/home/user/chicken-can-fly/unity/CoreTests/obj/Debug/net8.0/ref/CoreTests.dll

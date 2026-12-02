@@ -1,0 +1,7 @@
+{
+  "name": "WhenPigsFly.Core",
+  "rootNamespace": "WhenPigsFly.Core",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

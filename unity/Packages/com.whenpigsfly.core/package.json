@@ -1,0 +1,7 @@
+{
+  "name": "com.whenpigsfly.core",
+  "version": "0.1.0",
+  "displayName": "When Pigs Fly Core",
+  "description": "Game rules in plain C# (no UnityEngine): climb physics, parts stats, seeded sky world. Port of src/phys.js, checked by unity/CoreTests.",
+  "unity": "6000.0"
+}
