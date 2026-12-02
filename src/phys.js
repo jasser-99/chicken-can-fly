@@ -138,7 +138,7 @@ function flyStep(S,inp,dt,W,ev){
   let ax=(-D*S.vx-L*S.vy)/sp/m,ay=(-D*S.vy+L*S.vx)/sp/m-(S.g||G);
   S.thrusting=false;
   S.ign=(S.ign||0)+dt;
-  if(S.ign>.3&&S.stage<S.stages.length){S.thrusting=true;ax+=K.th/m*Math.cos(S.th);ay+=K.th/m*Math.sin(S.th);if(!S.infFuel)S.stages[S.stage]-=dt;
+  if(S.ign>.3&&S.stage<S.stages.length&&(inp.thr===undefined||inp.thr)){S.thrusting=true;ax+=K.th/m*Math.cos(S.th);ay+=K.th/m*Math.sin(S.th);if(!S.infFuel)S.stages[S.stage]-=dt;
     if(S.stages[S.stage]<=0){S.stages[S.stage]=0;S.stage++;ev.push(['stage',S.stage])}}
   if(S.chuteT>0){S.chuteT-=dt;if(S.vy<-5)ay+=Math.min(60,(-5-S.vy)*3);const gv=S.vx<0?-1:1;if(Math.abs(S.vx)<30)ax+=gv*4}   /* float down at ~5 m/s, gliding forward */
   if(W)for(const j of W.jets)if(S.y>j.y0&&S.y<j.y1)ax+=j.f*rho;

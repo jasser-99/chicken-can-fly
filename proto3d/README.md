@@ -1,21 +1,19 @@
-# 3D test (prototype)
+# 3D test (prototype): the vertical climb
 
-When Pigs Fly, Act 1 in 3D, to compare the feel with the 2D game. Not part of the game build.
+When Pigs Fly in 3D: launch from the farm, climb through the sky to space. A separate page to judge the look and feel; not part of the game build.
 
-- The flight is the game's real physics: `src/phys.js` is included unchanged (Act 1 flight model, skip, slide, coins). Two opt-in switches the game does not use: `S.a1free` (loops) and `inp.thr` (engine only while held).
-- Rendering: three.js 0.149.0 (MIT, `vendor/THREE-LICENSE.txt`), built into the page so it makes no outside calls, like the game must on YouTube Playables.
-- Performance: each 120 m scenery chunk is merged into one mesh plus one outline mesh (`Bld`/`bake`), and particles, speed streaks, birds and coins are instanced. About 20–50 draw calls on Low, 60–100 on Ultra.
-- All models are simple shapes made in code (toon shading plus black outlines). Sound is synthesized. No obstacles, shop or saves (options are saved in the browser).
+- **Physics:** the game's real climb model from `src/phys.js` (lift and drag in thinning air, rocket stages, jet stream, obstacles, coins, fuel cans, hull). Opt-in switches the game does not use: `inp.thr` (engine burns only while held) and, for Act 1, `S.a1free`.
+- **Rendering:** three.js 0.149.0 (MIT, `vendor/THREE-LICENSE.txt`), built into the page (no outside calls). Two passes: a backdrop (sky shader that fades to space, stars, a stylised curved Earth with clouds and an atmosphere glow, the Moon, aurora) with its own depth range, then the near scene. Our own post-processing on Medium and up: bloom, colour grading, vignette, speed colour fringes, red flash on hits. Toon shading with rim light and black outlines.
+- **The climb:** chapters Treetops, Kite Festival, Geese Crossing, Cloud Deck (punch through), Balloon Fiesta, Storm Top (dark clouds, lightning, thunder), Jet Stream (wind ribbons), Airliner Lane, Stratosphere, Aurora, Satellite Belt, SPACE. 3D models for all 17 obstacle kinds; coin arcs, fuel and hazards spawn ahead of Pip like in the game.
+- **Timing tap:** near the end of each rocket stage a DROP STAGE button appears; tap it in the last ~20% of the stage (it turns green) for a PERFECT DROP speed kick, too early wastes fuel.
+- **Performance:** scenery merged into few meshes, particles/streaks/coins instanced, clouds instanced. About 20–35 draw calls on Low/Medium.
 
 Build: `python3 proto3d/build.py` writes `proto3d/index.html` (about 0.7 MB).
 
 ## Settings (gear button)
-- **Controls:** *Hold to fly* (hold anywhere or Space: engine on and pull up, keep holding to loop; let go: engine off, glide) or *Auto rockets + drag* (stages fire on their own, drag up/down anywhere or arrow keys to steer).
-- **Gear:** Starter, Mid, Late. **Camera:** Chase, Behind, Side (C cycles).
-- **Graphics:** Auto (starts at High, steps down when the frame rate stays under ~42 fps), Low, Medium, High, Ultra. Levels change resolution cap, smoothing, scenery density, outlines on scenery, particle count, streaks, fog distance, engine glow light and (Ultra) real shadows.
-- Toggles: speed effects (zoom with speed, screen speed lines), camera shake, frame rate counter.
+- **Controls:** *Hold to fly* (hold anywhere: engine on; slide left/right to steer; let go to coast) or *Auto rockets* (stages fire on their own; drag left/right to steer). Keyboard: Space/Up = engine, Left/Right = steer, Down/S = drop stage, B = boost, C = camera.
+- **Rocket:** test loadouts from first flight to space (Cardboard Box, Feed Barrel, Milk Tanker, Silo Capsule, Moon Rocket). These use the game's current parts; the frames + mounts hangar comes next.
+- **Camera:** Chase (beside Pip, tilts down to show the curved Earth as you climb), Rocket cam (below, looking up), Side.
+- **Graphics:** Auto (starts High, steps down when the frame rate stays low), Low, Medium, High, Ultra. Toggles: glow and colour effects, speed effects, camera shake, frame rate.
 
-## Effects
-Launch burst, engine flame with embers, smoke, glow and rumble, field of view that widens with speed, screen speed lines, boost shockwave, sonic boom (vapor cone, rings, flash), dropped stages that tumble and smoke, clouds on the flight path to punch through, flocks of birds, hot-air balloons, ground-skim dust, mud splash on belly bounces, mud spray and a mud trail on belly slides, camera roll when turning, and synthesized engine, wind and effect sounds.
-
-Link options (combinable, e.g. `#late-behind-q1`): `#starter`, `#mid`, `#late`, `#chase`, `#behind`, `#side`, `#hold`, `#auto`, `#q0`–`#q3` (graphics level), `#fps`.
+Link options (combinable): `#box` `#barrel` `#tanker` `#silo` `#moon`, `#hold` `#auto`, `#chase` `#rocketcam` `#side`, `#q0`–`#q3`, `#fps`, `#nopost`.
