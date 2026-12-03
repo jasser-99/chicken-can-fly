@@ -7,7 +7,9 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace WhenPigsFly.EditorTools
 {
@@ -45,13 +47,8 @@ namespace WhenPigsFly.EditorTools
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
             {
-                var cur = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
-                if (string.IsNullOrEmpty(cur))
-                {
-                    Debug.LogError("[When Pigs Fly] No scene to build: save the open scene or add scenes in File > Build Profiles.");
-                    return false;
-                }
-                scenes = new[] { cur };
+                var cur = SceneManager.GetActiveScene().path;
+                scenes = new[] { string.IsNullOrEmpty(cur) ? CreateStarterScene() : cur };
             }
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -70,6 +67,18 @@ namespace WhenPigsFly.EditorTools
             ReportSize();
             if (!batch) EditorUtility.RevealInFinder(OutDir);
             return true;
+        }
+
+        /// <summary>No scene yet (e.g. a project made from the command line): save a starter scene with a camera and light and add it to the build.</summary>
+        static string CreateStarterScene()
+        {
+            const string path = "Assets/Scenes/Main.unity";
+            Directory.CreateDirectory("Assets/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, path);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+            Debug.Log("[When Pigs Fly] Created starter scene " + path);
+            return path;
         }
 
         /// <summary>Total size and largest files, against the Playables limits (initial bundle under 30 MiB, 15 recommended; any file under 30 MiB).</summary>
