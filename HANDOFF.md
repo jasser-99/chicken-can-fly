@@ -16,7 +16,7 @@ Start here. Then read `AGENTS.md` (rules, code map, build/test) before changing 
 - **Playtest links:** `#newgame`, `#money`, `#flat` (combinable).
 - **3D test:** `proto3d/` (separate page, same physics). Jasser is comparing it with the 2D game.
 - **Backlog:** contraption-builder idea saved for a future game (`AGENTS.md`).
-- **Unity:** the game is moving to Unity 6 (WebGL, Google's Playables wrapper). C# rules in `unity/Packages/com.whenpigsfly.core`, matched to the JS physics by `unity/CoreTests` (20 reference flights). Waiting on Jasser: install Unity 6 + WebGL module on Windows, create the `unity/WhenPigsFly` project (Universal 3D), and ideally connect his PC via Remote Control so builds can run there. Steps in `unity/README.md`.
+- **Unity:** the game is moving to Unity 6 (WebGL, Google's Playables wrapper). C# rules in `unity/Packages/com.whenpigsfly.core`, matched to the JS physics by `unity/CoreTests` (20 reference flights). Waiting on Jasser: install Unity 6.3 LTS + WebGL module on Windows, create the `unity/WhenPigsFly` project (Universal 3D), and ideally connect his PC via Remote Control so builds can run there. Steps in `unity/README.md`.
 - **Open:** PR to `main` when Jasser asks; real-phone check of feel and frame rate; tune early Act 1 stalls (worst run 12 flights without a goal).
 
 ## Earlier state (as of 2026-12-01 ~04:20 ET)

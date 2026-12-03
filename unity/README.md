@@ -11,7 +11,7 @@ The game is moving to Unity (Jasser's call, 2026-12-02) for its 3D tools. It wil
 
 ## One-time setup (Windows)
 1. Install **Unity Hub** (https://unity.com/download), sign in, choose the free Personal license.
-2. In Unity Hub: **Installs → Install Editor → Unity 6 (LTS)**, tick **WebGL Build Support**.
+2. In Unity Hub: **Installs → Install Editor → Unity 6.3 LTS** (the newest long-term-support version; not 6.0 LTS or the non-LTS 6.x releases), tick **WebGL Build Support**.
 3. Clone this repository (GitHub Desktop is easiest) and switch to the working branch.
 4. In Unity Hub: **Projects → New project → Universal 3D** template. Project name `WhenPigsFly`, location: the `unity` folder of this repository. Create it.
 5. Commit and push the new project (this folder's `.gitignore` keeps Unity's generated folders out), or connect the computer to the Claude session (Claude desktop app → Settings → Claude Code → Remote Control) so Claude can build it there.
