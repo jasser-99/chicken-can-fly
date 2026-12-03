@@ -40,8 +40,14 @@ namespace WhenPigsFly.EditorTools
             PlayerSettings.WebGL.decompressionFallback = false;
             // Saves go through YouTube, not the browser cache; keep the download as small as possible.
             PlayerSettings.WebGL.dataCaching = false;
+            // Size: YouTube rejects any single file of 30 MiB or more (raw), so the .wasm code file must stay well under that.
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.High);
             PlayerSettings.stripEngineCode = true;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.None;
+            PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.WebGL, Il2CppCompilerConfiguration.Master);
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+            SetWebCodeOptimization("DiskSizeLTO");
+            EditorUserBuildSettings.development = false;
             PlayerSettings.runInBackground = false;
 
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
@@ -69,6 +75,24 @@ namespace WhenPigsFly.EditorTools
             return true;
         }
 
+        /// <summary>Sets the Web build's code optimization (Build Profiles > Code Optimization) through reflection,
+        /// so this file still compiles when the Web module is missing. Falls back to DiskSize, then leaves it unchanged.</summary>
+        static void SetWebCodeOptimization(string wanted)
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var t = asm.GetType("UnityEditor.WebGL.UserBuildSettings");
+                var prop = t?.GetProperty("codeOptimization", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (prop == null) continue;
+                foreach (var name in new[] { wanted, "DiskSize" })
+                {
+                    try { prop.SetValue(null, Enum.Parse(prop.PropertyType, name)); Debug.Log("[When Pigs Fly] Web code optimization: " + name); return; }
+                    catch (Exception) { }
+                }
+            }
+            Debug.LogWarning("[When Pigs Fly] Could not set Web code optimization; set Build Profiles > Web > Code Optimization to 'Disk Size with LTO' by hand.");
+        }
+
         /// <summary>No scene yet (e.g. a project made from the command line): save a starter scene with a camera and light and add it to the build.</summary>
         static string CreateStarterScene()
         {
@@ -87,7 +111,7 @@ namespace WhenPigsFly.EditorTools
             if (!Directory.Exists(OutDir)) { Debug.LogWarning("[When Pigs Fly] No build yet."); return; }
             var files = new DirectoryInfo(OutDir).GetFiles("*", SearchOption.AllDirectories);
             long total = files.Sum(f => f.Length);
-            var big = files.OrderByDescending(f => f.Length).Take(5).Select(f => $"{f.Name} {f.Length / (double)MiB:F1} MiB");
+            var big = files.OrderByDescending(f => f.Length).Take(4).Select(f => $"{f.Name} {f.Length / (double)MiB:F1} MiB");
             string verdict = total < 15 * MiB ? "under the recommended 15 MiB" : total < 30 * MiB ? "under the 30 MiB limit, above the recommended 15 MiB" : "OVER the 30 MiB initial-bundle limit";
             bool tooBigFile = files.Any(f => f.Length >= 30 * MiB);
             Debug.Log($"[When Pigs Fly] Build size {total / (double)MiB:F1} MiB uncompressed ({verdict}; YouTube also compresses on delivery). Largest: {string.Join(", ", big)}"
