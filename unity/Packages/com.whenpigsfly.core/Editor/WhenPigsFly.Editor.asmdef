@@ -1,0 +1,7 @@
+{
+  "name": "WhenPigsFly.Editor",
+  "rootNamespace": "WhenPigsFly.EditorTools",
+  "references": ["WhenPigsFly.Core"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

@@ -12,11 +12,11 @@ The game is moving to Unity (Jasser's call, 2026-12-02) for its 3D tools. It wil
 ## One-time setup (Windows)
 1. Install **Unity Hub** (https://unity.com/download), sign in, choose the free Personal license.
 2. In Unity Hub: **Installs → Install Editor → Unity 6.3 LTS** (the newest long-term-support version; not 6.0 LTS or the non-LTS 6.x releases), tick **WebGL Build Support**.
-3. Clone this repository (GitHub Desktop is easiest) and switch to the working branch.
-4. In Unity Hub: **Projects → New project → Universal 3D** template. Project name `WhenPigsFly`, location: the `unity` folder of this repository. Create it.
-5. Commit and push the new project (this folder's `.gitignore` keeps Unity's generated folders out), or connect the computer to the Claude session (Claude desktop app → Settings → Claude Code → Remote Control) so Claude can build it there.
-
-After that, Claude adds the core package to the project, the YouTube Playables wrapper, a one-click "Build for YouTube" menu item, and the game itself.
+3. Install **GitHub Desktop** (https://desktop.github.com), sign in, **File → Clone repository → jasser-99/chicken-can-fly**, then **Current branch → `claude/optimistic-davinci-etok4s`**.
+4. In Unity Hub: **Projects → New project → Universal 3D**. Project name `WhenPigsFly`, location: the `unity` folder of the cloned repository. Create it and wait for Unity to open.
+   Then in Unity: **Window → Package Manager → + → Install package from disk…** and pick `unity/Packages/com.whenpigsfly.core/package.json`. A **When Pigs Fly** menu appears at the top.
+   Test it: **File → Save** the sample scene, then **When Pigs Fly → Build for YouTube (WebGL)**. The Console shows the build size.
+5. Either push the new project with GitHub Desktop (**Commit to claude/optimistic-davinci-etok4s → Push origin**; this folder's `.gitignore` keeps Unity's generated folders out), or connect the PC to the Claude session (Claude desktop app → Settings → Claude Code → Remote Control → add the repository folder) so Claude can build it there.
 
 ## YouTube Playables notes
 - Google's experimental Unity wrapper: https://developers.google.com/youtube/gaming/playables/samples/unity_wrapper (WebGL template `YTGameWrapperTemplate`, a .jslib bridge and C# helpers).
