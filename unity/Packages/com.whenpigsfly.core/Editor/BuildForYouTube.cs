@@ -48,6 +48,10 @@ namespace WhenPigsFly.EditorTools
             PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
             SetWebCodeOptimization("DiskSizeLTO");
             EditorUserBuildSettings.development = false;
+            // The page YouTube loads: our template with the Playables SDK script (Assets/WebGLTemplates/YouTube).
+            if (Directory.Exists("Assets/WebGLTemplates/YouTube")) PlayerSettings.WebGL.template = "PROJECT:YouTube";
+            else Debug.LogWarning("[When Pigs Fly] Assets/WebGLTemplates/YouTube is missing: the build will not talk to YouTube.");
+            PlayerSettings.productName = "When Pigs Fly";
             PlayerSettings.runInBackground = false;
 
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
