@@ -10,6 +10,7 @@
 *.csproj
 !CoreTests/CoreTests.csproj
 *.sln
+*.slnx
 *.pidb
 *.pdb
 *.mdb
