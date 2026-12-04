@@ -30,7 +30,19 @@
 - **(1) Length:** partly adopted. The default is now **the Moon in about 57 flights (81 min)**, with Cloud Deck on flight 6 and Storm Top on 16. Gemini's 44 flights is `Economy.PayScale = 1.3` (Moon about 44 flights, about 63 min).
 - **(6) The empty 30 to 50 km stretch:** noted, not fixed tonight. Changing WorldGen would break the checks against the 2D game. An option for later: spawns above 40 km in a separate, Unity-only layer.
 
-**For Jasser:**
+**Jasser's decision (2026-12-04): go with Gemini's shorter game.** `Economy.PayScale` defaults to 1.3. The simulated median over 6 runs, average skill, is:
+
+| Chapter | Flight |
+|---|---|
+| Cloud Deck | 5 |
+| Storm Top | 12 |
+| Stratosphere | 30 |
+| SPACE | 39 |
+| THE MOON | 44 (about 63 min) |
+
+Skill range for the Moon: flight 48 (never drops a stage) to 42 (always perfect).
+
+**For Jasser (asked overnight):**
 - Game length: keep about 57 flights, or go to about 44 (Gemini)?
 - The new part names.
 

@@ -124,7 +124,8 @@ static class Program
         Check(Economy.UpgradePrice(Cat.Stage, 3, 2) > Economy.UpgradePrice(Cat.Stage, 3, 1), "each Mk step costs more");
         var fake = new Run(Hangar.StatsOf(save.Fit, save.Own)) { MaxAlt = 700, MaxV = 50, Air = 20, Coins = 7 };
         var (pay, bonus, fresh) = Economy.Settle(save, fake);
-        Check(fresh == 4 && bonus == Economy.ChapterBonus[0] + Economy.ChapterBonus[1] + Economy.ChapterBonus[2] + Economy.ChapterBonus[3], "first time past 4 chapters pays 4 bonuses");
+        long B(int i) => (long)Math.Round(Economy.ChapterBonus[i] * Economy.PayScale);
+        Check(fresh == 4 && bonus == B(0) + B(1) + B(2) + B(3), "first time past 4 chapters pays 4 bonuses (scaled by PayScale)");
         Check(pay == Economy.Pay(fake) && save.Flights == 1 && save.Best == 700, "settle pays and records the flight");
         (_, bonus, fresh) = Economy.Settle(save, fake);
         Check(fresh == 0 && bonus == 0, "chapter bonuses are paid once");

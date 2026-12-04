@@ -21,9 +21,10 @@ namespace WhenPigsFly.Core
         /// <summary>First time a chapter is reached: one-off cash bonus.</summary>
         public static readonly long[] ChapterBonus = { 25, 55, 100, 190, 320, 650, 1100, 2000, 3100, 4400, 6200, 10000, 50000 };
 
-        /// <summary>The one knob for game length: scales all pay and chapter bonuses. 1.0 = Moon in about 60 flights
-        /// (docs/decisions/2026-12-04-hangar-economy.md). Lower = longer game.</summary>
-        public static double PayScale = 1.0;
+        /// <summary>The one knob for game length: scales all pay and chapter bonuses. 1.3 (Jasser's pick, 2026-12-04,
+        /// Gemini's suggestion) = Moon in about 44 flights; 1.0 = about 57 (docs/decisions/2026-12-04-hangar-council.md).
+        /// Lower = longer game.</summary>
+        public static double PayScale = 1.3;
 
         // pay per flight
         public const double PayAlt = 0.375, PaySpeed = 1.1, PayAir = 1.25;

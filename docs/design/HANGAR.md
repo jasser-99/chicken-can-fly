@@ -67,7 +67,7 @@ There is one button. DROP STAGE shows while another stage sits above the burning
 
 - **Pay per flight** = (height × a + top speed × b + air time × c + coins) × cash bonus. Plus a one-time bonus the first time the player reaches each chapter (Treetops through THE MOON).
 - **Prices** grow by tier, so a new part arrives every few flights early on and big-ticket parts later. Exact numbers come from the simulator (below), not from any other game.
-- **Pacing** (after review; one knob, `Economy.PayScale`): the Moon in about 60 flights (about 80 min). Original targets, kept for reference:
+- **Pacing** (after review; one knob, `Economy.PayScale`): the Moon in about 44 flights (about 63 min), Jasser's pick. Original targets, kept for reference:
   - flight 1: Treetops (25 m)
   - about flight 8: Cloud Deck (600 m)
   - about flight 20: Storm Top (2.5 km)

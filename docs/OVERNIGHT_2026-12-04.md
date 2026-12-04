@@ -70,7 +70,7 @@ Two relay sessions wait for a permission approval that nobody could give overnig
 **"Relay: Unity rebuild 2"** finished its build but waits for an OK to commit `.meta` files. Codex can do that instead.
 
 ## Decisions for Jasser
-1. **Game length:** the Moon in about 57 flights (default), or about 44 (Gemini's view)? It's one setting, `Economy.PayScale`, where 1.3 gives about 44 flights.
+1. ~~Game length~~ **Decided:** Gemini's shorter game, the Moon in about 44 flights (`Economy.PayScale = 1.3`).
 2. **The new part names** (above).
 3. **Committing Unity's rewritten settings files.**
 4. **Codex is at its ChatGPT usage limit**, so the council ran with Gemini only.
