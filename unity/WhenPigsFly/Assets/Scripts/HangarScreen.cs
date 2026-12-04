@@ -173,57 +173,11 @@ namespace WhenPigsFly
             Setting("Show frame rate", Prefs.ShowFps ? "ON" : "OFF", () => Prefs.ShowFps = !Prefs.ShowFps);
         }
 
-        // ------------------------------------------------------------------ fitting
-        bool IsFitted(Cat c, int i)
-        {
-            var b = save.Fit;
-            switch (c)
-            {
-                case Cat.Frame: return b.Frame == i;
-                case Cat.Launcher: return b.Launcher == i;
-                case Cat.Stage: return Array.IndexOf(b.Stages, i) >= 0;
-                default: return Array.IndexOf(b.Gadgets, i) >= 0;
-            }
-        }
-
-        bool HasRoom(Cat c)
-        {
-            var F = Hangar.Frames[save.Fit.Frame];
-            return c == Cat.Stage ? Count(save.Fit.Stages) < F.StageMounts : c == Cat.Gadget ? Count(save.Fit.Gadgets) < F.GadgetMounts : true;
-        }
-
-        void ToggleFit(Cat c, int i)
-        {
-            var b = save.Fit;
-            if (c == Cat.Frame) { b.Frame = i; Trim(); return; }
-            if (c == Cat.Launcher) { b.Launcher = i; return; }
-            var cur = new List<int>(c == Cat.Stage ? b.Stages : b.Gadgets); cur.RemoveAll(x => x < 0);
-            if (cur.Contains(i)) cur.Remove(i); else if (HasRoom(c)) cur.Add(i);
-            if (c == Cat.Stage) { b.Stages = cur.ToArray(); SortStages(); } else b.Gadgets = cur.ToArray();
-        }
-
-        /// <summary>A new part goes straight on if there is a free mount (a new frame or tower level is used at once).</summary>
-        void AutoAdd(Cat c, int i)
-        {
-            if (c == Cat.Frame) { save.Fit.Frame = i; Trim(); }
-            else if (c == Cat.Launcher) save.Fit.Launcher = i;
-            else if (HasRoom(c)) ToggleFit(c, i);
-        }
-
-        void Trim()
-        {
-            var F = Hangar.Frames[save.Fit.Frame];
-            var st = new List<int>(save.Fit.Stages); st.RemoveAll(x => x < 0); if (st.Count > F.StageMounts) st.RemoveRange(F.StageMounts, st.Count - F.StageMounts);
-            var gs = new List<int>(save.Fit.Gadgets); gs.RemoveAll(x => x < 0); if (gs.Count > F.GadgetMounts) gs.RemoveRange(F.GadgetMounts, gs.Count - F.GadgetMounts);
-            save.Fit.Stages = st.ToArray(); save.Fit.Gadgets = gs.ToArray(); SortStages();
-        }
-
-        /// <summary>Stages fire bottom first: the game puts the strongest push at the bottom, for the thick air.</summary>
-        void SortStages()
-        {
-            var own = save.Own;
-            Array.Sort(save.Fit.Stages, (a, c) => (Hangar.Stages[c].Thrust * (1 + .08 * own.Mk(Cat.Stage, c))).CompareTo(Hangar.Stages[a].Thrust * (1 + .08 * own.Mk(Cat.Stage, a))));
-        }
+        // ------------------------------------------------------------------ fitting (rules in the core: Fitting, unit-tested)
+        bool IsFitted(Cat c, int i) => Fitting.IsFitted(save.Fit, c, i);
+        bool HasRoom(Cat c) => Fitting.HasRoom(save.Fit, c);
+        void ToggleFit(Cat c, int i) => Fitting.Toggle(save, c, i);
+        void AutoAdd(Cat c, int i) => Fitting.AutoAdd(save, c, i);
 
         void BestFit()
         {

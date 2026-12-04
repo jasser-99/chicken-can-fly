@@ -137,5 +137,29 @@ static class Program
         Check(old.Own.Frames.Length == Hangar.Frames.Length && old.Own.Frames[1] == 2 && old.Own.Stages[0] == 1 && old.Own.Launchers[0] == 0, "repair keeps what was owned and grows the lists");
         Check(old.Fit != null && old.Cash == 0, "repair fixes a missing build and negative cash");
         Check(Hangar.StatsOf(old.Fit, old.Own).Nst >= 0, "a repaired save gives valid stats");
+
+        // fitting (the hangar screen's rules)
+        var f = new Save(); f.Cash = 100000;
+        Check(f.Fit.Stages.Length == 1 && Fitting.HasRoom(f.Fit, Cat.Stage), "the starter crate shows an empty second stage mount");
+        Economy.Buy(f, Cat.Stage, 1); Fitting.AutoAdd(f, Cat.Stage, 1);
+        Check(f.Fit.Stages.Length == 2 && f.Fit.Stages[0] == 1, "a bought stage goes on, strongest at the bottom");
+        Economy.Buy(f, Cat.Stage, 2); Fitting.AutoAdd(f, Cat.Stage, 2);
+        Check(f.Fit.Stages.Length == 2 && !Fitting.IsFitted(f.Fit, Cat.Stage, 2), "no room: a new stage waits in the hangar");
+        Fitting.Toggle(f, Cat.Stage, 0); Fitting.Toggle(f, Cat.Stage, 2);
+        Check(Fitting.IsFitted(f.Fit, Cat.Stage, 2) && !Fitting.IsFitted(f.Fit, Cat.Stage, 0), "remove one stage, fit another");
+        Fitting.Toggle(f, Cat.Stage, 5);
+        Check(!Fitting.IsFitted(f.Fit, Cat.Stage, 5), "unowned parts can't be fitted");
+        Economy.Buy(f, Cat.Gadget, 0); Fitting.AutoAdd(f, Cat.Gadget, 0);
+        Economy.Buy(f, Cat.Frame, 1); Economy.Buy(f, Cat.Frame, 2); Fitting.AutoAdd(f, Cat.Frame, 2);
+        Check(f.Fit.Frame == 2, "a bought frame is used at once");
+        Economy.Buy(f, Cat.Gadget, 1); Economy.Buy(f, Cat.Gadget, 2); Fitting.AutoAdd(f, Cat.Gadget, 1); Fitting.AutoAdd(f, Cat.Gadget, 2);
+        Check(f.Fit.Gadgets.Length == 3, "the Milk Churn takes 3 gadgets");
+        Fitting.Toggle(f, Cat.Frame, 0);
+        Check(f.Fit.Frame == 0 && f.Fit.Gadgets.Length == 1 && f.Fit.Stages.Length == 2, "switching to a smaller frame trims the extras");
+        Economy.Buy(f, Cat.Launcher, 1); Fitting.AutoAdd(f, Cat.Launcher, 1);
+        Check(f.Fit.Launcher == 1 && !Economy.CanUpgrade(f, Cat.Launcher, 1), "tower levels are used at once and have no Mk");
+        var fitStats = Hangar.StatsOf(f.Fit, f.Own);
+        Check(fitStats.Nst == f.Fit.Stages.Length && fitStats.StageTh[0] >= fitStats.StageTh[1], "stats follow the fit, strongest stage first");
+        Check(Flight.Predict(fitStats) > Flight.Predict(Hangar.StatsOf(new Save().Fit, new Save().Own)), "the better fit climbs higher than the starter");
     }
 }

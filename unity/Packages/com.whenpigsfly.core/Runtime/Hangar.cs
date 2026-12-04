@@ -202,3 +202,66 @@ namespace WhenPigsFly.Core
         public bool Has(Cat c, int i) => Mk(c, i) >= 0;
     }
 }
+
+namespace WhenPigsFly.Core
+{
+    /// <summary>Hangar fitting rules (used by the hangar screen; kept here so they are unit-tested).</summary>
+    public static class Fitting
+    {
+        static int Count(int[] a) { int n = 0; if (a != null) foreach (var x in a) if (x >= 0) n++; return n; }
+
+        public static bool IsFitted(Build b, Cat c, int i)
+        {
+            switch (c)
+            {
+                case Cat.Frame: return b.Frame == i;
+                case Cat.Launcher: return b.Launcher == i;
+                case Cat.Stage: return Array.IndexOf(b.Stages, i) >= 0;
+                default: return Array.IndexOf(b.Gadgets, i) >= 0;
+            }
+        }
+
+        /// <summary>Is there a free stage (or gadget) mount on the fitted frame?</summary>
+        public static bool HasRoom(Build b, Cat c)
+        {
+            var F = Hangar.Frames[b.Frame];
+            return c == Cat.Stage ? Count(b.Stages) < F.StageMounts : c == Cat.Gadget ? Count(b.Gadgets) < F.GadgetMounts : true;
+        }
+
+        /// <summary>Use a frame or tower level; fit or remove a stage or gadget. Only owned parts can be fitted.</summary>
+        public static void Toggle(Save s, Cat c, int i)
+        {
+            var b = s.Fit;
+            if (!s.Own.Has(c, i)) return;
+            if (c == Cat.Frame) { b.Frame = i; Trim(s); return; }
+            if (c == Cat.Launcher) { b.Launcher = i; return; }
+            var cur = new List<int>(c == Cat.Stage ? b.Stages : b.Gadgets); cur.RemoveAll(x => x < 0);
+            if (cur.Contains(i)) cur.Remove(i); else if (HasRoom(b, c)) cur.Add(i);
+            if (c == Cat.Stage) { b.Stages = cur.ToArray(); SortStages(s); } else b.Gadgets = cur.ToArray();
+        }
+
+        /// <summary>After buying: a new frame or tower level is used at once; a stage or gadget goes on if a mount is free.</summary>
+        public static void AutoAdd(Save s, Cat c, int i)
+        {
+            if (c == Cat.Frame) { s.Fit.Frame = i; Trim(s); }
+            else if (c == Cat.Launcher) s.Fit.Launcher = i;
+            else if (!IsFitted(s.Fit, c, i) && HasRoom(s.Fit, c)) Toggle(s, c, i);
+        }
+
+        /// <summary>Keep only what fits the frame's mounts (first fitted first).</summary>
+        public static void Trim(Save s)
+        {
+            var F = Hangar.Frames[s.Fit.Frame];
+            var st = new List<int>(s.Fit.Stages); st.RemoveAll(x => x < 0); if (st.Count > F.StageMounts) st.RemoveRange(F.StageMounts, st.Count - F.StageMounts);
+            var gs = new List<int>(s.Fit.Gadgets); gs.RemoveAll(x => x < 0); if (gs.Count > F.GadgetMounts) gs.RemoveRange(F.GadgetMounts, gs.Count - F.GadgetMounts);
+            s.Fit.Stages = st.ToArray(); s.Fit.Gadgets = gs.ToArray(); SortStages(s);
+        }
+
+        /// <summary>Stages fire bottom first: the strongest push goes at the bottom, for the thick air.</summary>
+        public static void SortStages(Save s)
+        {
+            var own = s.Own;
+            Array.Sort(s.Fit.Stages, (a, c) => (Hangar.Stages[c].Thrust * (1 + .08 * own.Mk(Cat.Stage, c))).CompareTo(Hangar.Stages[a].Thrust * (1 + .08 * own.Mk(Cat.Stage, a))));
+        }
+    }
+}
