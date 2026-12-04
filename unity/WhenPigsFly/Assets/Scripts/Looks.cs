@@ -19,6 +19,16 @@ namespace WhenPigsFly
         public static bool ToonOK { get; private set; }
         /// <summary>Outlines on scenery can be switched off on slow devices.</summary>
         public static float OutlineScale = 1f;
+        /// <summary>Graphics level: false switches every outline pass off (Low).</summary>
+        public static bool OutlinesOn { get; private set; } = true;
+
+        /// <summary>Turn the outline pass on or off for every toon material made so far and from now on.</summary>
+        public static void SetOutlines(bool on)
+        {
+            OutlinesOn = on;
+            foreach (var m in cache.Values)
+                if (m != null && m.HasProperty("_OutlineWidth")) m.SetShaderPassEnabled("SRPDefaultUnlit", on && m.GetFloat("_OutlineWidth") > 0f);
+        }
 
         static void Load()
         {
@@ -72,7 +82,7 @@ namespace WhenPigsFly
                 m.SetFloat("_OutlineWidth", outline * OutlineScale);
                 m.SetColor("_OutlineColor", Hex(outlineHex));
                 m.SetFloat("_UseVertexColor", vertexColor ? 1 : 0);
-                m.SetShaderPassEnabled("SRPDefaultUnlit", outline * OutlineScale > 0f);   // no outline: skip the second pass entirely
+                m.SetShaderPassEnabled("SRPDefaultUnlit", OutlinesOn && outline * OutlineScale > 0f);   // no outline: skip the second pass entirely
             }
             else m = Lit(Hex(hex), emission);
             cache[key] = m; return m;

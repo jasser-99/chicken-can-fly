@@ -264,6 +264,22 @@ namespace WhenPigsFly.Core
 
         static bool Near(Run S, double x, double y, double rx, double ry) => Math.Abs(S.X - x) < rx && Math.Abs(S.Y - y) < ry;
 
+        /// <summary>Predicted top height of a craft with no obstacles: straight-up autopilot, engine held while there is fuel,
+        /// the flight ends when the climb tops out (the game's hold-to-fly rule). Used by the hangar's Best fit and the simulator.</summary>
+        public static double Predict(Stats K, double dt = 1.0 / 30)
+        {
+            var S = new Run(K); S.Launch(88 * Math.PI / 180);
+            var ev = new List<FlightEvent>();
+            while (S.End == null)
+            {
+                bool hold = S.FuelLeft() > 0;
+                ev.Clear();
+                Step(S, new FlightInput { Pitch = PilotAlt(S), Thrust = hold }, dt, null, ev);
+                if (S.End == null && !hold && S.VY < 0 && S.T > 1.5 && S.Y < S.MaxAlt - Math.Max(10, S.MaxAlt * .06)) S.End = "fall";
+            }
+            return S.MaxAlt;
+        }
+
         /// <summary>The game's straight-up autopilot (pilot(S,'alt')): used by tests and the balance simulator.</summary>
         public static double PilotAlt(Run S)
         {

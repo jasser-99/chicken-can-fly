@@ -1,10 +1,11 @@
-// When Pigs Fly (Unity): the vertical climb from the farm to space.
+// When Pigs Fly (Unity): the vertical climb from the farm to the Moon, with the hangar between flights (HangarScreen.cs).
 // Everything is built from code at startup (no hand-made scene needed), using the shared rules in
 // Packages/com.whenpigsfly.core (the same physics as the web game, checked by unity/CoreTests).
 // Look: toon shader with outlines (Looks.cs), sky dome with curved Earth, stars, aurora and Moon (WhenPigsFlySky.shader),
 // URP post-processing (bloom, colour grading, vignette, FXAA), glow effects, procedural sound (Sfx.cs).
-// Controls: tap to launch; hold to burn the engine, slide left/right to steer, let go to coast;
-// tap DROP STAGE when it turns green for a perfect stage drop. Keyboard: Space/Up = engine, Left/Right = steer, Down = drop.
+// Controls: tap to launch; hold to burn the engine, slide left/right to steer, let go to coast.
+// Staging: let go (or tap DROP STAGE) while the button is green for a PERFECT DROP. On the last stage the button
+// becomes BOOST if a Kettle Kicker is fitted. Keyboard: Space/Up = engine, Left/Right = steer, Down = drop/boost.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,22 +28,9 @@ namespace WhenPigsFly
 
         const double H = 1.0 / 120;            // physics step, as in the web game
         const float FT = 3.28084f, MPH = 2.23694f;
-        static readonly (string n, double y, string line)[] Chapters =
-        {
-            ("Treetops", 25, "Pip clears the barn roof. The cows look up."), ("Kite Festival", 150, "Kites everywhere. Mind the strings!"),
-            ("Geese Crossing", 350, "A V of geese honks at Pip."), ("Cloud Deck", 600, "Into the white..."), ("Balloon Fiesta", 1100, "Hot-air balloons drift in the sunshine."),
-            ("Storm Top", 2500, "Thunder rumbles below. Keep climbing!"), ("Jet Stream", 4000, "Wind rushes sideways at jet speed."),
-            ("Airliner Lane", 7000, "A kid waves from a window."), ("Stratosphere", 13000, "The sky turns dark blue. It gets very quiet."),
-            ("Aurora", 20000, "Green curtains of light ripple overhead."), ("Satellite Belt", 26000, "Satellites drift by. Pip waves."), ("SPACE", 30000, "Pigs CAN fly!")
-        };
+        static (string n, double y, string line)[] Chapters => Economy.Chapters;
         static readonly Vector3 SunDir = new Vector3(-.45f, .72f, -.53f).normalized, MoonDir = new Vector3(.32f, .4f, -.86f).normalized;
         const float DeckLo = 620, DeckHi = 800;
-
-        // test loadout: the "Feed Barrel" from the 3D test (reaches past the cloud deck)
-        static Gear TestGear() => new Gear
-        {
-            Stages = 2, Launcher = new Part(4, 2), Body = new Part(3, 2), Engine = new Part(3, 2), Fins = new Part(2, 2), Boost = new Part(1, 1)
-        };
 
         Camera cam; Light sun; float sunBase;
         Transform farm, ship, flame, flameCore, skyDome, deckRoot, stormRoot, bolt;
@@ -51,7 +39,11 @@ namespace WhenPigsFly
         Run run; World world;
         readonly List<FlightEvent> ev = new List<FlightEvent>();
         double acc; float nozzleX;
-        bool holding, ended; float endT; int chapter; double best;
+        bool holding, wasHolding, ended, inHangar = true, autoLow; float endT; int chapter, slowWindows;
+        Save save = new Save();
+        HangarScreen hangar; Transform canvasT; Font hudFont;
+        Bloom bloomFx; UniversalAdditionalCameraData camData;
+        readonly List<Transform> stageParts = new List<Transform>(); readonly List<float> stageNozzle = new List<float>(); Transform nozzle;
         Vector2 pressPos; bool pressed;
         Text hudBig, hudSmall, centre, banner, toast, fpsText, dropText; float bannerT, toastT, boltT, boltNext = 2, shake, fovKick, flashT;
         Image dropBtn, flash;
@@ -72,6 +64,10 @@ namespace WhenPigsFly
             farm = new GameObject("Farm").transform; BuildFarm(farm); StaticBatchingUtility.Combine(farm.gameObject);
             BuildSky();
             BuildHud();
+            hangar = HangarScreen.Create(canvasT, hudFont);
+            hangar.OnFly = () => { inHangar = false; hangar.Hide(); NewRun(); };
+            hangar.OnFitChanged = NewRun;
+            hangar.OnSettingsChanged = ApplyGraphics;
             sfx = Sfx.Create();
             smoke = new InstancedPool(Looks.Builtin("Sphere"), Looks.Toon(0xeef1f4, .55f, 0), 160);
             sparks = new InstancedPool(Looks.Builtin("Cube"), Looks.Glow(0xffb347, 1.4f), 120);
@@ -84,11 +80,43 @@ namespace WhenPigsFly
         void ReadSave(string json)
         {
             YouTube.OnLoaded -= ReadSave;
-            if (!string.IsNullOrEmpty(json)) { try { best = JsonUtility.FromJson<SaveData>(json).best; } catch (Exception) { } }
-            YouTube.GameReady();   // title shown and save read: the player can interact now
+            save = new Save();
+            if (!string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    JsonUtility.FromJsonOverwrite(json, save);
+                    var old = JsonUtility.FromJson<OldSave>(json);   // the first Unity test builds saved only {"best": metres}
+                    if (old != null && old.best > save.Best) save.Best = old.best;
+                }
+                catch (Exception e) { Debug.LogWarning("[When Pigs Fly] Save unreadable, starting fresh: " + e.Message); YouTube.LogError(); save = new Save(); }
+            }
+            save.Repair();
+            ApplyGraphics();
+            OpenHangar();
+            YouTube.GameReady();   // hangar shown and save read: the player can interact now
         }
 
-        [Serializable] class SaveData { public double best; }
+        [Serializable] class OldSave { public double best; }
+
+        void OpenHangar()
+        {
+            inHangar = true; ended = false; NewRun(); hangar.Show(save);
+        }
+
+        void WriteSave() => YouTube.Save(JsonUtility.ToJson(save));
+
+        /// <summary>Graphics level from the save: Low drops outlines, bloom and anti-aliasing and renders at 75%.
+        /// Auto starts on High and switches to Low if the frame rate stays under 40 while flying.</summary>
+        void ApplyGraphics()
+        {
+            bool low = save.Gfx == 0 || (save.Gfx == -1 && autoLow);
+            Looks.SetOutlines(!low);
+            if (bloomFx != null) bloomFx.active = !low;
+            if (camData != null) camData.antialiasing = low ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.renderScale = low ? .75f : 1f;
+            WriteSave();
+        }
 
         // ------------------------------------------------------------------ setup
         void SetupCameraLightAndPost()
@@ -97,7 +125,7 @@ namespace WhenPigsFly
             if (cam == null) { var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); }
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.56f, .83f, 1f);
             cam.nearClipPlane = .3f; cam.farClipPlane = 9000; cam.fieldOfView = 62;
-            var camData = cam.GetUniversalAdditionalCameraData();
+            camData = cam.GetUniversalAdditionalCameraData();
             camData.renderPostProcessing = true; camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
             sun = FindAnyObjectByType<Light>();
             if (sun == null) { sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; }
@@ -112,6 +140,7 @@ namespace WhenPigsFly
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var bloom = prof.Add<Bloom>(true); bloom.intensity.Override(.55f); bloom.threshold.Override(.92f); bloom.scatter.Override(.6f);
             bloom.maxIterations.Override(3); bloom.downscale.Override(BloomDownscaleMode.Quarter);   // cheaper bloom on phones
+            bloomFx = bloom;
             var grade = prof.Add<ColorAdjustments>(true); grade.saturation.Override(14f); grade.contrast.Override(8f);
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(.22f); vig.smoothness.Override(.45f);
             vol.profile = prof;
@@ -200,24 +229,52 @@ namespace WhenPigsFly
             for (int i = 0; i < 12; i++) Looks.Shape(bolt, "Cube", Looks.Glow(0xeaf2ff, 2.5f), Vector3.zero, Vector3.one);
         }
 
-        /// <summary>Pip the pig on the rocket. Local +x is the nose; the whole thing rotates with the flight heading.</summary>
-        Transform BuildShip(Gear g)
+        /// <summary>Pip the pig on the rocket built from the fitted parts. Local +x is the nose; the whole thing rotates with the
+        /// flight heading. Stage i (fires i-th, bottom first) sits furthest back first and falls away when it is dropped.</summary>
+        Transform BuildShip(Build b)
         {
             var root = new GameObject("Pip").transform;
-            Looks.Shape(root, "Cube", 0xb9c2cc, Vector3.zero, new Vector3(1.6f, .75f, .75f));                                    // body
-            Looks.Shape(root, "Cone", 0xe03131, new Vector3(1.05f, 0, 0), new Vector3(.75f, .6f, .75f), new Vector3(0, 0, -90));   // nose
-            Looks.Shape(root, "Cube", Looks.Toon(0xe03131, 0, 0), new Vector3(0, 0, .385f), new Vector3(1.6f, .12f, .02f));      // stripes
-            Looks.Shape(root, "Cube", Looks.Toon(0xffd43b, 0, 0), new Vector3(0, -.1f, .386f), new Vector3(1.6f, .04f, .02f));
-            Looks.Shape(root, "Cube", 0x9aa6b2, new Vector3(-.1f, -.2f, 0), new Vector3(.9f, .06f, 3f));                          // wings
-            Looks.Shape(root, "Cube", 0x9aa6b2, new Vector3(-.75f, .35f, 0), new Vector3(.5f, .5f, .06f), new Vector3(0, 0, -30));
-            int ns = Math.Max(1, g.Stages);
-            for (int k = 0; k < ns; k++)
+            int fr = Mathf.Clamp(b.Frame, 0, Hangar.Frames.Length - 1); var F = Hangar.Frames[fr];
+            bool Has(GadgetKind k) { foreach (var g in b.Gadgets) if (g >= 0 && g < Hangar.Gadgets.Length && Hangar.Gadgets[g].Kind == k && save.Own.Has(Cat.Gadget, g)) return true; return false; }
+            // the frame
+            float len = 1.3f + fr * .12f, rad = .7f + fr * .05f;
+            if (fr == 0)
             {
-                Looks.Shape(root, "Cylinder", k % 2 == 1 ? 0xffd43b : 0xe03131, new Vector3(-1.25f - k * .95f, -.05f, 0), new Vector3(.42f, .45f, .42f), new Vector3(0, 0, 90));
-                Looks.Shape(root, "Cylinder", Looks.Toon(0x1f2430, 0, 0), new Vector3(-1.05f - k * .95f, -.05f, 0), new Vector3(.44f, .04f, .44f), new Vector3(0, 0, 90));
+                Looks.Shape(root, "Cube", F.Color, Vector3.zero, new Vector3(len, .8f, .8f));                                              // apple crate
+                for (int k = -1; k <= 1; k += 2) Looks.Shape(root, "Cube", Looks.Toon(0x8a5a32, 0, 0), new Vector3(0, k * .2f, .405f), new Vector3(len, .08f, .02f));
             }
-            nozzleX = -1.25f - (ns - 1) * .95f - .55f;
-            Looks.Shape(root, "Cone", 0x495057, new Vector3(nozzleX, -.05f, 0), new Vector3(.45f, .3f, .45f), new Vector3(0, 0, 90));
+            else
+            {
+                Looks.Shape(root, "Cylinder", F.Color, Vector3.zero, new Vector3(rad, len * .5f, rad), new Vector3(0, 0, 90));
+                for (int k = -1; k <= 1; k += 2) Looks.Shape(root, "Cylinder", Looks.Toon(0x1f2430, 0, 0), new Vector3(k * len * .3f, 0, 0), new Vector3(rad + .03f, .03f, rad + .03f), new Vector3(0, 0, 90));
+            }
+            Looks.Shape(root, "Cone", Has(GadgetKind.Nose) ? 0xd5dbe1 : 0xe03131, new Vector3(len * .5f + .35f, 0, 0), new Vector3(rad * .95f, Has(GadgetKind.Nose) ? 1f : .6f, rad * .95f), new Vector3(0, 0, -90));
+            // gadgets
+            if (Has(GadgetKind.Fins))
+            {
+                Looks.Shape(root, "Cube", 0xc0392b, new Vector3(-.1f, -.2f, 0), new Vector3(.9f, .06f, 3f));
+                Looks.Shape(root, "Cube", 0xc0392b, new Vector3(-len * .5f, .35f, 0), new Vector3(.5f, .5f, .06f), new Vector3(0, 0, -30));
+            }
+            if (Has(GadgetKind.Booster)) Looks.Shape(root, "Cylinder", 0xff8a3d, new Vector3(-.2f, -.1f, rad * .5f + .2f), new Vector3(.26f, .45f, .26f), new Vector3(0, 0, 90));
+            if (Has(GadgetKind.SpareTank)) Looks.Shape(root, "Cube", 0x6d7a88, new Vector3(-.2f, -.1f, -rad * .5f - .18f), new Vector3(.55f, .4f, .22f));
+            if (Has(GadgetKind.Armour)) for (int k = 0; k < 2; k++) Looks.Shape(root, "Cube", 0xe3bd4a, new Vector3(-.35f + k * .7f, -rad * .5f - .1f, 0), new Vector3(.5f, .28f, .45f));
+            if (Has(GadgetKind.Magnet)) Looks.Shape(root, "Cube", 0xd8343a, new Vector3(len * .2f, -rad * .5f - .12f, 0), new Vector3(.35f, .14f, .3f));
+            // stages, bottom first: stage 0 is the one furthest back
+            stageParts.Clear(); stageNozzle.Clear();
+            var st = new List<int>(); foreach (var x in b.Stages) if (x >= 0 && x < Hangar.Stages.Length && save.Own.Has(Cat.Stage, x) && !st.Contains(x) && st.Count < F.StageMounts) st.Add(x);
+            int ns = st.Count; float baseX = -len * .5f - .45f;
+            for (int i = 0; i < ns; i++)
+            {
+                int k = ns - 1 - i; var S = Hangar.Stages[st[i]];
+                var part = new GameObject("Stage " + i).transform; part.SetParent(root, false); part.localPosition = new Vector3(baseX - k * .95f, -.05f, 0);
+                float w = .38f + .04f * st[i];
+                Looks.Shape(part, "Cylinder", S.Color, Vector3.zero, new Vector3(w, .45f, w), new Vector3(0, 0, 90));
+                Looks.Shape(part, "Cylinder", Looks.Toon(0x1f2430, 0, 0), new Vector3(.2f, 0, 0), new Vector3(w + .02f, .04f, w + .02f), new Vector3(0, 0, 90));
+                stageParts.Add(part); stageNozzle.Add(baseX - k * .95f - .55f);
+            }
+            nozzleX = ns > 0 ? stageNozzle[0] : baseX;
+            nozzle = Looks.Shape(root, "Cone", 0x495057, new Vector3(nozzleX, -.05f, 0), new Vector3(.45f, .3f, .45f), new Vector3(0, 0, 90));
+            nozzle.gameObject.SetActive(ns > 0);
             flame = Looks.Shape(root, "Cone", Looks.Glow(0xff8a2a, 1.3f), new Vector3(nozzleX - .75f, -.05f, 0), new Vector3(.5f, 1.5f, .5f), new Vector3(0, 0, 90));
             flameCore = Looks.Shape(root, "Cone", Looks.Glow(0xfff3b0, 1.6f), new Vector3(nozzleX - .45f, -.05f, 0), new Vector3(.28f, .9f, .28f), new Vector3(0, 0, 90));
             // Pip: pink body and head, snout with nostrils, floppy ears, curly-tail hint, goggles, red scarf
@@ -278,6 +335,7 @@ namespace WhenPigsFly
             var cg = new GameObject("HUD"); var canvas = cg.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = cg.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(405, 720); scaler.matchWidthOrHeight = .5f;
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            canvasT = cg.transform; hudFont = font;
             RectTransform Place(GameObject go, Vector2 anchor, Vector2 pos, Vector2 size)
             {
                 go.transform.SetParent(cg.transform, false); var rt = go.GetComponent<RectTransform>() ?? go.AddComponent<RectTransform>();
@@ -315,12 +373,12 @@ namespace WhenPigsFly
         void NewRun()
         {
             if (ship != null) Destroy(ship.gameObject);
-            var g = TestGear();
-            run = new Run(Stats.Of(g)); world = WorldGen.Make(379); world.K = 1;
-            ship = BuildShip(g); ship.gameObject.SetActive(true); ended = false; chapter = 0; acc = 0; nextArc = .8; nextHaz = 4; camInit = false;
+            run = new Run(Hangar.StatsOf(save.Fit, save.Own)); world = WorldGen.Make(379 + save.Flights * 7919L); world.K = 1;
+            ship = BuildShip(save.Fit); ship.gameObject.SetActive(true); ended = false; chapter = save.Chapters; acc = 0; nextArc = .8; nextHaz = 4;
+            if (!inHangar) camInit = false;
             foreach (var t in obsLive.Values) Destroy(t.gameObject); obsLive.Clear();
             smoke?.Clear(); sparks?.Clear(); debris?.Clear(); for (int i = 0; i < streaks.Length; i++) streaks[i] = new Vector3(0, -1e9f, 0);
-            centre.text = "TAP AND HOLD TO FLY\nslide to steer · let go to coast"; banner.text = "";
+            centre.text = inHangar ? "" : run.K.Nst == 0 ? "No rocket stages fitted!\nTAP to launch anyway" : "TAP AND HOLD TO FLY\nslide to steer · let go to coast"; banner.text = "";
         }
 
         void Launch()
@@ -331,27 +389,54 @@ namespace WhenPigsFly
             for (int i = 0; i < 20; i++) sparks.Spawn(new Vector3(0, 6, 0), new Vector3(UnityEngine.Random.Range(-8f, 8f), UnityEngine.Random.Range(10f, 30f), UnityEngine.Random.Range(-8f, 8f)), UnityEngine.Random.Range(.3f, .7f), .2f, .05f, 10, 1);
         }
 
-        void DropStage()
+        /// <summary>The one staging button: DROP STAGE while another stage sits above this one, BOOST on the last stage.</summary>
+        void DropOrBoost()
         {
-            if (run.St != Phase.Fly || run.End != null || run.Stage >= run.Stages.Length - 1) return;
-            double left = run.Stages[run.Stage] / run.K.Fuel;
-            run.Stages[run.Stage] = 0;
-            if (left <= .2)
+            if (run.St != Phase.Fly || run.End != null) return;
+            if (run.CanDrop)
             {
-                run.VX *= 1.08; run.VY *= 1.08; sfx.Play("perfect"); Toast("PERFECT DROP!"); shake = Mathf.Max(shake, .35f); fovKick = 10;
-                for (int i = 0; i < 20; i++) sparks.Spawn(ship.position, UnityEngine.Random.insideUnitSphere * 12, UnityEngine.Random.Range(.3f, .6f), .25f, .05f, 0, 2);
+                int dropped = run.Stage, r = run.DropStage();
+                DetachStage(dropped);
+                if (r == 1)
+                {
+                    sfx.Play("perfect"); Toast("PERFECT DROP!"); shake = Mathf.Max(shake, .35f); fovKick = 10;
+                    for (int i = 0; i < 20; i++) sparks.Spawn(ship.position, UnityEngine.Random.insideUnitSphere * 12, UnityEngine.Random.Range(.3f, .6f), .25f, .05f, 0, 2);
+                }
+                else { Toast("Too early! Fuel lost"); sfx.Play("stage"); }
             }
-            else { Toast("Too early!"); sfx.Play("stage"); }
+            else if (run.UseBoost())
+            {
+                sfx.Play("launch", .6f); Toast("BOOST!"); shake = Mathf.Max(shake, .4f); fovKick = 8;
+                for (int i = 0; i < 16; i++) sparks.Spawn(ship.position, -ship.right * 14 + UnityEngine.Random.insideUnitSphere * 5, UnityEngine.Random.Range(.3f, .5f), .25f, .05f, 0, 1);
+            }
+        }
+
+        /// <summary>Stage i is spent or dropped: it tumbles away and the flame moves to the next stage.</summary>
+        void DetachStage(int i)
+        {
+            if (i < 0 || i >= stageParts.Count || !stageParts[i].gameObject.activeSelf) return;
+            var p = stageParts[i]; p.gameObject.SetActive(false);
+            for (int k = 0; k < 10; k++) debris.Spawn(p.position, -ship.right * 4 + UnityEngine.Random.insideUnitSphere * 4, UnityEngine.Random.Range(.8f, 1.4f), UnityEngine.Random.Range(.15f, .3f), .05f, 9.8f, .2f);
+            if (i + 1 < stageNozzle.Count)
+            {
+                nozzleX = stageNozzle[i + 1];
+                nozzle.localPosition = new Vector3(nozzleX, -.05f, 0); flame.localPosition = new Vector3(nozzleX - .75f, -.05f, 0); flameCore.localPosition = new Vector3(nozzleX - .45f, -.05f, 0);
+            }
+            else nozzle.gameObject.SetActive(false);
         }
 
         void Update()
         {
             if (YouTube.Paused) return;
             ReadInput(out bool down, out bool tapped, out float steer, out bool dropTap);
+            if (inHangar) { UpdateView(); return; }
             holding = down && !dropTap;
-            if (dropTap) DropStage();
+            // one thumb: letting go while the button is green is a perfect drop
+            if (wasHolding && !holding && !dropTap && run.InDropWindow) DropOrBoost();
+            wasHolding = holding;
+            if (dropTap) DropOrBoost();
             else if (run.St == Phase.Aim && tapped) Launch();
-            else if (ended && tapped && Time.time - endT > 1f) NewRun();
+            else if (ended && tapped && Time.time - endT > 1f) OpenHangar();
 
             if (run.St == Phase.Fly && run.End == null)
             {
@@ -367,6 +452,7 @@ namespace WhenPigsFly
                     WorldGen.Step(world, H);
                     // hold-to-fly: once the climb tops out with the engine off, the flight ends (as in the 3D test)
                     if (run.End == null && !holding && run.VY < 0 && run.T > 1.5 && run.Y < run.MaxAlt - Math.Max(10, run.MaxAlt * .06)) run.End = "fall";
+                    if (run.End == null && run.MaxAlt >= Economy.MoonAlt) run.End = "moon";   // the finale
                     foreach (var e in ev) OnEvent(e);
                 }
                 if (run.End != null) Finish();
@@ -383,7 +469,7 @@ namespace WhenPigsFly
                     for (int i = 0; i < 5; i++) sparks.Spawn(new Vector3((float)c.X, (float)c.Y, 0), UnityEngine.Random.insideUnitSphere * 7, UnityEngine.Random.Range(.3f, .5f), .3f, .05f, 6, 1);
                     break;
                 case EvKind.Fuel: sfx.Play("pop"); Toast("+FUEL"); break;
-                case EvKind.Stage: sfx.Play("stage"); break;
+                case EvKind.Stage: sfx.Play("stage"); DetachStage((int)e.Value - 1); break;
                 case EvKind.Hit:
                     sfx.Play("hit"); shake = .7f; flashT = .35f; Toast(run.Hp > 1 ? "OUCH!" : "One more hit!");
                     for (int i = 0; i < 16; i++) debris.Spawn(ship.position, UnityEngine.Random.insideUnitSphere * 11 + Vector3.up * 4, UnityEngine.Random.Range(.8f, 1.6f), UnityEngine.Random.Range(.15f, .3f), .05f, 9.8f, .3f);
@@ -453,9 +539,16 @@ namespace WhenPigsFly
                 for (int i = 0; i < 40; i++) debris.Spawn(ship.position, UnityEngine.Random.insideUnitSphere * 15 + Vector3.up * 6, UnityEngine.Random.Range(1.5f, 3f), UnityEngine.Random.Range(.2f, .45f), .1f, 9.8f, .2f);
                 for (int i = 0; i < 30; i++) smoke.Spawn(ship.position, UnityEngine.Random.insideUnitSphere * 10, UnityEngine.Random.Range(1f, 2f), 1, UnityEngine.Random.Range(3f, 6f), 0, 1.5f);
             }
-            if (run.MaxAlt > best) { best = run.MaxAlt; YouTube.Save(JsonUtility.ToJson(new SaveData { best = best })); YouTube.SendScore(best * FT); }
+            bool newBest = run.MaxAlt > save.Best;
+            var (pay, bonus, fresh) = Economy.Settle(save, run);
+            WriteSave();
+            if (newBest) YouTube.SendScore(save.Best * FT);
             string reached = ""; foreach (var ch in Chapters) if (run.MaxAlt >= ch.y) reached = ch.n;
-            centre.text = (run.End == "boom" ? "KABOOM!" : run.Space ? "SPACE!" : "Nice climb!") + $"\n{run.MaxAlt * FT:N0} ft" + (reached != "" ? $" · {reached}" : "") + $"\nbest {best * FT:N0} ft\ntap to fly again";
+            string title = run.End == "moon" ? "PIGS ON THE MOON!" : run.End == "boom" ? "KABOOM!" : run.Space ? "SPACE!" : newBest ? "NEW BEST!" : "Nice climb!";
+            centre.text = title + $"\n{run.MaxAlt * FT:N0} ft" + (reached != "" ? $" · {reached}" : "") +
+                          $"\n+${pay:N0}" + (bonus > 0 ? $"   +${bonus:N0} for {fresh} new chapter{(fresh > 1 ? "s" : "")}!" : "") +
+                          $"\ntap for the hangar";
+            if (run.End == "moon") { sfx.Play("chapter"); banner.text = "THE MOON\n<size=15>One small trot for a pig...</size>"; bannerT = 4f; }
         }
 
         // ------------------------------------------------------------------ view
@@ -554,7 +647,8 @@ namespace WhenPigsFly
             // camera: beside Pip, tilting down to show the curved Earth as you climb
             Vector3 P = ship.position, u = sp > 3 ? new Vector3((float)(run.VX / sp), (float)(run.VY / sp), 0) : new Vector3(Mathf.Cos((float)run.Th), Mathf.Sin((float)run.Th), 0);
             Vector3 tp, tl;
-            if (aim) { tp = new Vector3(-13, 7, 20); tl = new Vector3(0, 9.5f, 0); }
+            if (aim && inHangar) { tp = new Vector3(-8, 10.5f, 13); tl = new Vector3(0, 1.5f, 0); }   // rocket shows above the hangar panel
+            else if (aim) { tp = new Vector3(-13, 7, 20); tl = new Vector3(0, 9.5f, 0); }
             else
             {
                 float back = 3 + Mathf.Min(6, (float)sp * .012f), hi = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1200, 24000, P.y));
@@ -585,12 +679,19 @@ namespace WhenPigsFly
                 Graphics.RenderMeshInstanced(new RenderParams(streakMat) { shadowCastingMode = ShadowCastingMode.Off }, streakMesh, 0, streakM, ns);
             }
             smoke.UpdateAndDraw(dt); sparks.UpdateAndDraw(dt); debris.UpdateAndDraw(dt);
-            // timing tap: the DROP STAGE button wakes up near the end of a stage (not the last)
-            bool canDrop = fly && run.Stages.Length > 1 && run.Stage < run.Stages.Length - 1;
-            double left = canDrop ? run.Stages[run.Stage] / run.K.Fuel : 1;
-            bool showDrop = canDrop && left < .4;
-            if (dropBtn.gameObject.activeSelf != showDrop) dropBtn.gameObject.SetActive(showDrop);
-            if (showDrop) dropBtn.color = left <= .2 ? new Color(.3f, .8f, .4f) : new Color(1f, .83f, .25f);
+            // the staging button: DROP STAGE near the end of each stage (green = perfect), BOOST on the last stage
+            bool canDrop = fly && run.CanDrop;
+            double left = canDrop ? run.Stages[run.Stage] / Math.Max(1e-6, run.K.FuelOf(run.Stage)) : 1;
+            bool showDrop = canDrop && left < .4, showBoost = fly && !canDrop && run.Boosts > 0 && run.T > .5;
+            bool showBtn = showDrop || showBoost;
+            if (dropBtn.gameObject.activeSelf != showBtn) dropBtn.gameObject.SetActive(showBtn);
+            if (showDrop)
+            {
+                bool green = left <= Run.DropWindow;
+                dropBtn.color = green ? new Color(.3f, .8f, .4f) : new Color(1f, .83f, .25f);
+                dropText.text = green && holding ? "LET GO!" : "DROP STAGE";
+            }
+            else if (showBoost) { dropBtn.color = new Color(1f, .55f, .24f); dropText.text = run.Boosts > 1 ? $"BOOST x{run.Boosts}" : "BOOST"; }
             // flash and HUD
             flashT = Mathf.Max(0, flashT - dt * 2.2f); flash.color = new Color(1, 1, 1, flashT);
             if (!aim)
@@ -598,12 +699,18 @@ namespace WhenPigsFly
                 hudBig.text = $"{y * FT:N0} ft";
                 string next = "Beyond space!";
                 foreach (var ch in Chapters) if (ch.y > Math.Max(run.MaxAlt, y)) { next = $"{(ch.y - y) * FT:N0} ft to {ch.n}"; break; }
-                double fuel = run.FuelLeft(), fuelMax = run.K.Fuel * Math.Max(1, run.K.Nst);
+                double fuel = run.FuelLeft(), fuelMax = 0; for (int i = 0; i < run.Stages.Length; i++) fuelMax += run.K.FuelOf(i);
                 hudSmall.text = $"{sp * MPH:N0} mph · {run.Coins} coins · hull {run.Hp}/{run.HpMax}\nfuel {Math.Round(100 * fuel / Math.Max(1e-6, fuelMax))}% · {next}";
             }
-            else { hudBig.text = best > 0 ? $"best {best * FT:N0} ft" : "When Pigs Fly"; hudSmall.text = "Unity test build"; }
+            else { hudBig.text = save.Best > 0 ? $"best {save.Best * FT:N0} ft" : "When Pigs Fly"; hudSmall.text = inHangar ? "" : $"${save.Cash:N0}"; }
+            bool showFps = Prefs.ShowFps; if (fpsText.gameObject.activeSelf != showFps) fpsText.gameObject.SetActive(showFps);
             fpsAcc += Time.unscaledDeltaTime; fpsN++;
-            if (fpsAcc > .5f) { fpsText.text = $"{fpsN / fpsAcc:F0} fps"; fpsAcc = 0; fpsN = 0; }
+            if (fpsAcc > .5f)
+            {
+                float fps = fpsN / fpsAcc; fpsText.text = $"{fps:F0} fps"; fpsAcc = 0; fpsN = 0;
+                // Auto graphics: three slow half-seconds in a row while flying switch to Low
+                if (fly && save.Gfx == -1 && !autoLow) { slowWindows = fps < 40 ? slowWindows + 1 : 0; if (slowWindows >= 3) { autoLow = true; ApplyGraphics(); Toast("Graphics: Low (faster)"); } }
+            }
         }
 
         void MakeBolt(Vector3 top)
