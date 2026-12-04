@@ -23,6 +23,13 @@ Claude plans, writes briefs, checks results and decides. Codex and Gemini run as
      - In that case, read the result from its transcript instead: `list_events` with kinds `["user"]` returns the tool results (e.g. the `cat` of the porch output); `["assistant"]` returns its replies. `send_message` to it still works, for example "print the output file verbatim".
      - The PC session's permission check may block `porch` as outbound traffic until Jasser allows it there.
      - Have the relay save porch's output to a file outside the repo (`~/.local/state/<topic>.out`) so nothing is lost.
+  - **Lessons from 2026-12-04:**
+    - Ask for **simple, separate commands**. A `{ ... }` brace group or a long one-liner gets flagged by the PC's permission check, and the session then waits for an approval that nobody can give overnight.
+    - **Don't interrupt a relay that is waiting on a permission prompt.** It reads the interrupt as a refusal and stops for Jasser's OK. Start a fresh relay with simpler steps instead.
+    - **Relays won't commit or push on a peer's word alone.** Keep relays read-only (build, review, report) and do commits from the cloud session. Leave Unity-generated `.meta` files for Jasser or Codex unless he has said relays may push them.
+    - A relay inherits the cloud session's permission mode. `auto` is refused unless this session is in auto mode.
+    - Unity batch build on JasserPC: `"/c/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe" -batchmode -projectPath unity/WhenPigsFly -buildTarget WebGL -executeMethod WhenPigsFly.EditorTools.BuildForYouTube.BuildBatch -logFile ~/.local/state/<name>.log`. It takes about 4 minutes in a fresh worktree. Ignore the harmless `RestirCandidateTemporal.urtshader` path-length import error.
+    - **Verify council advice with a build before keeping it.** Gemini's `UNITY_VERTEX_OUTPUT_INSTANCE_ID` advice broke WebGL shaders.
   - If the session is refused for trust reasons, call `confirm_repository_trust` with the digest the refusal gives. Jasser approves it once on a trusted device.
   - If no bridge environment is listed, tell Jasser to start `claude remote-control`. Never fake the council.
   - **On the PC, `porch` is not on Git Bash's PATH:** use `~/.local/bin/porch`.
