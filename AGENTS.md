@@ -4,8 +4,8 @@ This is the single source of truth for any AI agent working on this repo. Read i
 `CLAUDE.md` and `GEMINI.md` just point here.
 
 ## What this is
-**Chicken Can Fly**: an original HTML5 launch-and-upgrade game (inspired by the *Learn to Fly 3* loop) for **YouTube Playables**.
-Pip the chicken builds a rocket, launches from a farm, and climbs through 9 sky layers to space (30 km).
+**When Pigs Fly** (working title; was Chicken Can Fly, the repo keeps that name): an original HTML5 launch-and-upgrade game (inspired by the *Learn to Fly 3* loop) for **YouTube Playables**.
+Pip the pig builds a rocket, flies and belly-slides across the farm valley (Act 1), then climbs through the sky layers to space (30 km, Act 2). Switched from a chicken on 2026-12-02 (Jasser's call) so the mud belly-slide fits the hero.
 Live: https://jasser-99.github.io/chicken-can-fly/  Owner: Jasser (@jasser-99).
 
 ## Golden rules
@@ -13,7 +13,7 @@ Live: https://jasser-99.github.io/chicken-can-fly/  Owner: Jasser (@jasser-99).
 2. **One task per branch and PR.** Branch name: `<agent>/<short-task>` (e.g. `gemini/hangar-tooltips`, `claude/payload-crates`). Never push to `main` directly.
 3. **Stay in your lane.** Each PR should touch the files its task needs (see ownership below). If you must cross into another area, say so in the PR description.
 4. **Keep it a single self-contained file.** No external assets, fonts, CDNs, analytics or network calls (Playables rejects games that make any call outside YouTube). Only the YouTube SDK `<script>` in `src/a_head.html` is allowed.
-5. **Everything must be original.** No copyrighted characters, names, art or music (no Learn to Fly names/assets, no penguins, no brands).
+5. **Everything must be original.** No copyrighted characters, names, art or music (no Learn to Fly names/assets, no penguins, no brands). Exception: Light Bringer Games granted permission to use the *Learn to Fly* series' **economy mechanics** (pricing, payout formulas, upgrade curves, achievement rewards, stage unlocks) and **flight-physics formulas and tuning values** (launch, steering, lift, drag, thrust, ground/water contact), implemented in our own code; see `docs/PERMISSIONS.md`. Never commit decompiled code or SWFs.
 6. **Do not change economy/physics numbers in `src/phys.js` without simulating** (see "Balance" below) and stating the before/after pacing in the PR.
 7. **Run checks before opening a PR:** `python3 build.py` (syntax) and `python3 tests/smoke.py` (needs Playwright). CI runs both on every PR.
 8. Write clear PR descriptions: what changed, why, screenshots for visual changes, and anything another agent must know.
@@ -25,7 +25,11 @@ python3 build.py --check    # CI: fails if index.html is stale
 pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke.py      # title -> intro -> flight -> results on 9:16, 1:1, 16:9
 ```
-Debug hooks in the browser console: `__dbg()` (state), `__give(cash, rp)` (add money/research points).
+Obstacles: `tools/obstacles.html` draws every obstacle with its physics hitbox (`HB` in `phys.js`); new obstacles are made with `newObs()` and appended at the end of `makeWorld` so existing seeded layouts don't move.
+Store assets: `python3 tools/render_assets.py` re-renders the icon and thumbnails in `assets/` from `tools/render_assets.html`, which stages a flight with the game's own `ART` code (re-run it after art changes). No text or logos in thumbnails.
+Playtest links (browser only, ignored inside YouTube): `#newgame` starts a fresh save, `#money` keeps cash and research topped up (1 billion / 1 million), `#newgame-money` does both, `#flat` turns off the depth-ground prototype (old flat ground and camera) for comparison.
+Debug hooks in the browser console: `__dbg()` (state, incl. `qTier`), `__give(cash, rp)` (add money/research points), `__quality(0-3)` (force a quality tier).
+Performance: `tools/perf.html` benchmarks `drawScene` at several altitudes (`bench({quality:'low', dpr:1})` in its console; use DevTools CPU throttling). The game auto-steps quality during flight (`f_boot.js`): DPR 2 → DPR 1 → low-quality art (`ART.setQuality`) → 0.75× scale, saved as `save.qTier`. Keep new full-screen passes behind `Q` in `d_draw.js` when they are decorative.
 
 ## Code map (`src/`, concatenated in this order inside one `<script>{ ... }</script>` block)
 | File | Owns | Notes |
@@ -50,11 +54,43 @@ Everything shares one scope: don't redeclare top-level names that already exist 
 - Initial bundle far under 30 MB (we are ~0.3 MB). No compression formats, no external calls.
 
 ## Balance
-Target pacing: story (space at 30 km) in about **70–75 flights, around 1 hour**, matching the Learn to Fly 3 full walkthrough (beaten at 1:05:38, Day ~72). Post-game modes (Classic, Payload, Sandbox) extend total playtime toward 3–4 hours.
-`phys.js` exports for Node (`require('./src/phys.js')`), so you can write a bot that buys the cheapest upgrade each flight and flies straight up. Report flights and minutes to each chapter before/after any number change.
+The story has **two acts** (Jasser's call, 2026-12-01): **Act 1, distance**: 5 landmark stages, each with 4 one-time goals (distance, height, speed, air time) using Learn to Fly 1's payout, rewards, stage unlocks and price ladders (`A1` in `phys.js`), then smash the hay-bale wall to finish; flights last until you land. **Act 2, height**: climb through 10 sky chapters (Thunderhead 3 km … SPACE 30 km).
+Targets come from the Learn to Fly series' pacing (not its content): Act 1 ≈ Learn to Fly 1 (good players 15–18 days; first-timers 20–40), the early shop rhythm of LtF1 (one small upgrade after flight 1, a new part every few flights), Act 2 ≈ Learn to Fly 3 (space around day 70). Bot targets: **Act 1 ≈ 17–20 flights, space ≈ 80–90 flights total (~1 h for the bot, longer for people)**.
+Prices: `itemCost`/`upCost` run raw prices through `early()` in `phys.js` (`EARLY_A/EARLY_P` make cheap items relatively dearer; `LATE_L/LATE_P` make big-ticket parts dearer for Act 2). Act 1 pays mostly for distance (`PAY1`) plus the air-time bonus (`AIR_S`), Act 2 for height (`PAYB`). `node tools/sim.js` also prints the economy's *shape*: income vs flight 1, purchases per flight, part price in flights of income.
+`phys.js` exports for Node (`require('./src/phys.js')`). Report flights and minutes to each chapter before/after any number change, using the simulator:
+
+```
+node tools/sim.js                      # default: hangar-guided bot, 2x fast-forward, 20 s overhead per flight, 5 seeds (~10 s)
+node tools/sim.js --strategy cheap     # pessimistic bound: always buys the cheapest thing it can afford
+node tools/sim.js --ff 1 --verbose     # no fast-forward, print every flight and purchase
+node tools/sim.js --json               # machine-readable report
+```
+The bot uses the real physics, costs, payouts, milestones, chapters and achievements (`CHAPTERS`/`ACH` are read from `e_game.js`); in Act 1 it flies the `pilot(S,'dist')` autopilot over `makeValley`, in Act 2 straight up, simulates the in-path coin arcs, fuel cans and hazards, fires boosts at the apex, and never steers toward coins (so real players earn a bit more).
+`--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
+Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
+
+Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules **and physics**, `node tools/sim.js`, 15 seeds): **Act 1 in 28 flights; space in 90 flights / ~72 min** (spread 84–102). Longest Act 1 run without a goal: 12 flights. Act 1 flights use `motionA1()` (reference glide model, skip, slide); Act 2 uses our own model. Sources in `docs/ECONOMY_PROVENANCE.md`.
+
+## Unity version (in progress)
+Jasser chose to move the game to **Unity 6** (WebGL build for YouTube Playables with Google's Unity wrapper), 2026-12-02. See `unity/README.md`. The game rules are ported to plain C# in `unity/Packages/com.whenpigsfly.core` and checked against `src/phys.js` by `unity/CoreTests` (`node unity/CoreTests/make_golden.js`, then `dotnet run --project unity/CoreTests`). **If you change `src/phys.js`, update the C# port and re-run that check.** Hangar, money and save rules are in the same package and tested by CoreTests too; `dotnet run -c Release --project unity/Sim` replays the economy (flight per chapter). Without Unity, `dotnet build unity/TypeCheck` type-checks the game scripts against Unity stand-ins (not a real Unity compile). The HTML5 game stays the working fallback until the Unity version ships.
+
+## 3D test
+`proto3d/` is a separate prototype (not part of the game build): Act 1 rendered in 3D with three.js, using `src/phys.js` unchanged. Build with `python3 proto3d/build.py`; see `proto3d/README.md`.
+
+## Feature notes (so you don't break them)
+- **Save fields** (all optional, old saves must keep working): `equip`/`sp` (part equip + special parts), `cos` (cosmetics), `daily`/`dStreak`/`dLast` (Daily), `qTier` (quality tier), `cl`/`pl` (Classic/Payload). `units` (`'met'` = metres and km/h; anything else = feet and mph, the default).
+- **Units**: physics and saves are always metric. Show lengths and speeds through `fL()`/`fS()` (or `dL()`/`dS()` for bare numbers) in `e_game.js`, never with a hard-coded `m` or `km/h`.
+- **Special parts** live in `SPECIAL` (`phys.js`) at the index just past each slot's ladder (launcher 8, fins 6, boost 5); `statsOf` maps them. Keep the sim's shop on ladder parts only so story pacing stays comparable.
+- **Daily** must stay deterministic per date: no `Math.random` in `makeDaily`, and path spawns are off in Daily mode.
+- **Obstacles**: create with `newObs()`, append new kinds at the end of `makeWorld`, add hitboxes to `HB`, check `tools/obstacles.html`.
+- **Music** (`MUS` in `b_core.js`) is ticked from the frame loop and uses the shared AudioContext, so pause/mute work for free. Don't add timers.
 
 ## Backlog ideas (check GitHub Issues for the live list)
+**Saved for a possible future game (Jasser, 2026-12-02):** a contraption builder: place bought parts on a small grid (crates, wings, rockets, fans, balloons). "B-lite" version: the build sets the flight numbers, the Learn to Fly 1 model still flies the craft, and parts wobble on springy joints and break off in crashes. Keep it clearly unlike Bad Piggies (no green pigs, no similar name or look).
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
+
+## AI council (Claude Code)
+Claude coordinates; Codex (ChatGPT Plus login) and Gemini (Antigravity `agy`, Google AI Pro login) give second opinions, review diffs or implement on their own branch through `porch` on Jasser's PC. No API keys. How to use it: `.claude/skills/coordinator/SKILL.md`; setup: `docs/AI_TEAM_SETUP.md`; decisions go in `docs/decisions/`. Never put personal details, keys or decompiled code in a prompt.
 
 ## Handoff
 New session or account? Read `HANDOFF.md` first for current status, in-flight branches and next steps.

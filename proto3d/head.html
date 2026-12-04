@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pigs Fly 3D Test</title>
+<style>
+:root{--ink:#1f2430;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#c,#fx2{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx2{pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 40px rgba(255,40,40,.75)}
+.chip{background:#fffbea;border:3px solid var(--ink);border-radius:14px;padding:5px 10px;font-weight:900;box-shadow:0 3px 0 var(--ink);display:inline-flex;align-items:baseline;gap:4px}
+.chip small{font-size:11px;font-weight:800;opacity:.7}
+.hud{position:fixed;top:calc(var(--sat) + 10px);left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.hud .big{font-size:28px}.hud .nx{font-size:13px;color:#c2410c}
+.hearts{letter-spacing:1px;font-size:13px}
+.fbar{display:inline-block;width:70px;height:10px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff;vertical-align:middle}.fbar i{display:block;height:100%;background:linear-gradient(90deg,#ff922b,#ffd43b);width:100%}
+.top{position:fixed;top:calc(var(--sat) + 10px);right:10px;display:flex;gap:8px}
+.sq{width:48px;height:48px;border-radius:14px;border:3px solid var(--ink);background:linear-gradient(#fff,#eef0f4);box-shadow:0 4px 0 var(--ink);font-size:22px;display:grid;place-items:center;padding:0;color:var(--ink)}
+.sq:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn{min-width:68px;height:68px;border-radius:20px;border:3px solid var(--ink);background:linear-gradient(#fff,#eef0f4);font-weight:900;font-size:24px;line-height:1;font-family:inherit;color:var(--ink);box-shadow:0 5px 0 var(--ink);touch-action:none}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.go{height:68px;padding:0 30px;border-radius:20px;border:3px solid var(--ink);background:linear-gradient(#ff8a5b,#f0551f);color:#fff;font-weight:900;font-size:26px;line-height:1;font-family:inherit;box-shadow:0 5px 0 var(--ink);letter-spacing:.03em}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.boost{position:fixed;right:14px;bottom:calc(var(--sab) + 14px);background:linear-gradient(#a5d8ff,#4dabf7);font-size:16px;padding:0 14px}
+#bDrop{position:fixed;left:50%;bottom:calc(var(--sab) + 96px);transform:translateX(-50%);background:linear-gradient(#ffe066,#fab005);color:var(--ink);font-size:22px;padding:0 22px;height:62px;overflow:hidden}
+#bDrop i{position:absolute;left:0;bottom:0;height:6px;background:#2f9e44;width:0}
+#bDrop.hot{animation:hot .3s ease-in-out infinite alternate;background:linear-gradient(#8ce99a,#2f9e44);color:#fff}
+@keyframes hot{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.09)}}
+.aim{position:fixed;left:50%;bottom:calc(var(--sab) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffbea;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:18px 22px;text-align:center;min-width:240px;max-width:86vw}
+.card h2{margin:0 0 4px;font-size:30px}.card .d{font-size:38px;font-weight:900}.card p{margin:6px 0 14px;font-size:14px}
+#toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);font-weight:900;font-size:28px;line-height:1;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 8px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;animation:pop .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pop{from{transform:translateX(-50%) scale(.4)}to{transform:translateX(-50%) scale(1)}}
+#banner{position:fixed;left:50%;top:calc(var(--sat) + 24%);transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 12px rgba(0,0,0,.45);animation:ban 2.6s ease both}
+#banner small{display:block;font-weight:900;font-size:12px;letter-spacing:.2em;opacity:.9}#banner b{display:block;font-size:34px;font-weight:900;line-height:1.05}#banner span{display:block;font-size:14px;font-weight:700;margin-top:4px}
+@keyframes ban{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.05)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+#fps{position:fixed;right:12px;top:calc(var(--sat) + 66px);font:700 11px/1 monospace;color:var(--ink);background:rgba(255,255,255,.7);padding:3px 5px;border-radius:6px;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:calc(var(--sab) + 170px);transform:translateX(-50%);text-align:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px rgba(0,0,0,.5);pointer-events:none;line-height:1.3;white-space:nowrap}#hint small{font-size:14px}
+.tag{position:fixed;left:14px;bottom:calc(var(--sab) + 16px);font-weight:900;font-size:11px;background:var(--ink);color:#fff;padding:5px 9px;border-radius:9px;letter-spacing:.06em;pointer-events:none}
+#opts{position:fixed;inset:0;background:rgba(20,24,34,.45);display:grid;place-items:center;z-index:5}
+#opts .card{position:static;transform:none;text-align:left;width:min(380px,90vw);max-height:86vh;overflow:auto;padding:16px 18px}
+#opts h3{margin:12px 0 6px;font-size:13px;letter-spacing:.06em;color:#6b5b3e}#opts h3:first-of-type{margin-top:4px}
+.seg{display:flex;gap:4px;background:#f1e9d2;padding:4px;border-radius:12px;border:2px solid var(--ink);flex-wrap:wrap}
+.seg button{flex:1;border:0;border-radius:9px;min-height:38px;min-width:44px;padding:0 6px;font-weight:800;font-size:13px;font-family:inherit;background:transparent;color:var(--ink)}
+.seg button.on{background:#ffd43b;box-shadow:inset 0 0 0 2px var(--ink)}
+.seg.col{flex-direction:column}.seg.col button{text-align:left;padding:6px 10px}.seg.col button small{display:block;font-weight:600;font-size:11px;opacity:.75}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:40px;font-weight:700;font-size:14px}
+.tg{width:52px;height:30px;border-radius:15px;border:2px solid var(--ink);background:#dee2e6;position:relative;padding:0}
+.tg::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-sizing:border-box;transition:left .15s}
+.tg.on{background:#69db7c}.tg.on::after{left:24px}
+.note{font-size:12px;color:#6b5b3e;margin:4px 0 0}
+.close{width:100%;margin-top:14px;height:52px;font-size:20px}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas><canvas id="fx2"></canvas><div id="hurt"></div><div id="flash"></div>
+<div class="hud"><div class="chip big"><span id="hA">0</span><small>ft up</small></div><div class="chip nx" id="hN">Next: Treetops</div>
+  <div class="chip"><span id="hS">0</span><small>mph</small></div><div class="chip">🪙 <span id="hC">0</span></div><div class="chip hearts" id="hHp"></div><div class="chip" id="hFuelC">⛽ <span class="fbar"><i id="hFuel"></i></span></div></div>
+<div class="top"><button class="sq" id="bSnd" aria-label="Sound">🔊</button><button class="sq" id="bOpt" aria-label="Settings">⚙️</button></div>
+<div class="aim" id="aimUI"><button class="btn" id="aDn" aria-label="Tilt left">◀</button><button class="go" id="bLaunch">LAUNCH</button><button class="btn" id="aUp" aria-label="Tilt right">▶</button></div>
+<button class="go" id="bDrop" hidden>DROP STAGE<i id="bDropBar"></i></button>
+<button class="go boost" id="bBoost" hidden>BOOST</button>
+<div id="hint" hidden></div><div id="banner" hidden></div>
+<div class="tag">3D TEST</div>
+<div class="card" id="res" hidden><h2 id="rT">Nice climb!</h2><div class="d" id="rAlt">0 ft</div><p id="rInfo"></p><p id="rBest" style="font-weight:800"></p><button class="go" id="bAgain">AGAIN</button></div>
+<div id="toast" hidden></div><div id="fps" hidden></div>
+<div id="opts" hidden><div class="card">
+  <h3>CONTROLS</h3><div class="seg" id="oCtl"><button data-v="hold">Hold to fly</button><button data-v="auto">Auto rockets</button></div>
+  <p class="note" id="oCtlNote"></p>
+  <h3>ROCKET (test loadouts)</h3><div class="seg col" id="oPre">
+    <button data-v="box">Cardboard Box<small>first flight · about 350 ft</small></button>
+    <button data-v="barrel">Feed Barrel<small>past the cloud deck · about 3,000 ft</small></button>
+    <button data-v="tanker">Milk Tanker<small>storm and jet stream · about 13,000 ft</small></button>
+    <button data-v="silo">Silo Capsule<small>stratosphere · about 50,000 ft</small></button>
+    <button data-v="moon">Moon Rocket<small>all upgrades + research · space</small></button></div>
+  <h3>CAMERA</h3><div class="seg" id="oCam"><button data-v="0">Chase</button><button data-v="1">Rocket cam</button><button data-v="2">Side</button></div>
+  <h3>GRAPHICS</h3><div class="seg" id="oQ"><button data-v="auto">Auto</button><button data-v="0">Low</button><button data-v="1">Medium</button><button data-v="2">High</button><button data-v="3">Ultra</button></div>
+  <p class="note" id="oQNote"></p>
+  <div class="row">Glow and color effects<button class="tg" data-o="post"></button></div>
+  <div class="row">Speed effects (zoom, speed lines)<button class="tg" data-o="fx"></button></div>
+  <div class="row">Camera shake<button class="tg" data-o="shake"></button></div>
+  <div class="row">Show frame rate<button class="tg" data-o="fps"></button></div>
+  <button class="go close" id="bOptClose">DONE</button>
+</div></div>

@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><title>drawScene benchmark</title>
+<style>body{margin:0;background:#111;color:#eee;font:13px monospace}canvas{display:block}</style></head><body>
+<canvas id="c"></canvas><pre id="o"></pre>
+<script src="../src/phys.js"></script><script src="../src/d_draw.js"></script>
+<script>
+/* drawScene benchmark: python3/node drive window.bench(); or open the file and read the table.
+   Renders a real flight state at several altitudes for N frames each and reports ms per frame. */
+window.bench = (opt = {}) => {
+  const W = opt.w || 390, H = opt.h || 780, DPR = opt.dpr || 2, N = opt.frames || 90, q = opt.quality;
+  const c = document.getElementById('c'), g = c.getContext('2d');
+  c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px';
+  if (q && ART.setQuality) ART.setQuality(q);
+  const gear = { launcher: [5, 2], body: [5, 2], engine: [5, 2], fins: [4, 1], boost: [2, 1], stages: 3 };
+  const out = [];
+  for (const alt of opt.alts || [30, 700, 2500, 6000, 12000, 22000, 31000]) {
+    const S = newRun(statsOf(gear, {})); S.st = 'fly'; S.th = 1.4; const sp = 60 + alt * .04; S.vx = Math.cos(1.4) * sp; S.vy = Math.sin(1.4) * sp;
+    S.thrusting = true; S.t = 5;
+    const Wd = makeWorld(7); Wd.k = 1; ART.clearFx();
+    const vh = Math.max(48, Math.min(300, 48 + sp * .55)), cam = { x: 0, y: alt, sc: H / vh };
+    let tot = 0, worst = 0;
+    for (let i = 0; i < N; i++) {
+      S.x = i * S.vx / 60; S.y = alt + i * S.vy / 60; cam.x = S.x; cam.y = S.y; Wd.k = ART.objK(700 / (H / cam.sc));
+      const t0 = performance.now();
+      g.setTransform(DPR, 0, 0, DPR, 0, 0); ART.updateFx(1 / 60);
+      ART.drawScene(g, W, H, cam, S, Wd, gear, 5 + i / 60, { warp: 1, shake: 0, mode: 'story' });
+      g.getImageData(0, 0, 1, 1);   // force the raster to finish so timings include it
+      const dt = performance.now() - t0; if (i >= 10) { tot += dt; worst = Math.max(worst, dt) }
+    }
+    out.push({ alt, avg: +(tot / (N - 10)).toFixed(2), worst: +worst.toFixed(1) });
+  }
+  document.getElementById('o').textContent = out.map(r => `${String(r.alt).padStart(6)} m  avg ${r.avg} ms  worst ${r.worst} ms`).join('\n');
+  return out;
+};
+</script></body></html>
