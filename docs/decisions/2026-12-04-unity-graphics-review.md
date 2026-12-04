@@ -68,4 +68,6 @@ Claude checked these against the code and project files and agrees with all of t
 
 **What would change this:** if the iPhone holds 60 fps with HDR bloom after the fixes above, keep the bloom.
 
-**Status:** NOT VERIFIED. The C# parses cleanly (Roslyn syntax check). The shaders and the full compile need a Unity build on JasserPC.
+**Correction after the first build (2026-12-04, 04:31 UTC):** Gemini's finding 1 was wrong. `UNITY_VERTEX_OUTPUT_INSTANCE_ID` doesn't exist for the WebGL (gles3) target and caused 3 shader errors, while `UNITY_VERTEX_INPUT_INSTANCE_ID` in `Varyings` is the pattern URP's own shaders use. That change is reverted. Everything else built: no C# errors, 28.1 MiB raw (wasm 18.5 MiB).
+
+**Status (before the correction):** NOT VERIFIED. The C# parses cleanly (Roslyn syntax check). The shaders and the full compile need a Unity build on JasserPC.

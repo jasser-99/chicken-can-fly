@@ -50,7 +50,7 @@ Shader "WhenPigsFly/Toon"
                 float3 viewWS : TEXCOORD1;
                 half fog : TEXCOORD2;
                 half4 color : COLOR;
-                UNITY_VERTEX_OUTPUT_INSTANCE_ID
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             Varyings vert (Attributes v)
@@ -98,7 +98,7 @@ Shader "WhenPigsFly/Toon"
             #pragma multi_compile_fog
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; half fog : TEXCOORD0; UNITY_VERTEX_OUTPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; half fog : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
             Varyings vert (Attributes v)
             {

@@ -45,6 +45,12 @@ namespace WhenPigsFly.Core
         public double V0, Cd, M, Th, Fuel, Kl, Rot, Aoa, Bp, Mag, Cash, Payload;
         public int Hp, Nst, Nb;
         public bool Cannon, Chute;
+        /// <summary>Hangar builds: thrust, burn time (s) and weight of each stage, bottom first (length = Nst).
+        /// Null: every stage uses Th and Fuel and weighs 0.12 (the 2D game's model, checked by CoreTests).</summary>
+        public double[] StageTh, StageFuel, StageM;
+
+        public double ThrustOf(int stage) => StageTh != null ? StageTh[stage] : Th;
+        public double FuelOf(int stage) => StageFuel != null ? StageFuel[stage] : Fuel;
 
         public const int SpecialLauncher = 8, SpecialFins = 6, SpecialBoost = 5;
 
@@ -115,12 +121,18 @@ namespace WhenPigsFly.Core
         public Run(Stats k)
         {
             K = k; Stages = new double[k.Nst];
-            for (int i = 0; i < k.Nst; i++) Stages[i] = k.Fuel;
+            for (int i = 0; i < k.Nst; i++) Stages[i] = k.FuelOf(i);
             Boosts = k.Nb; Hp = k.Hp; HpMax = k.Hp;
         }
 
         public double FuelLeft() { double s = 0; for (int i = Stage; i < Stages.Length; i++) s += Stages[i]; return s; }
-        public double Mass() => K.M + .12 * (Stages.Length - Stage) + K.Payload;
+        public double Mass()
+        {
+            if (K.StageM == null) return K.M + .12 * (Stages.Length - Stage) + K.Payload;
+            double m = K.M + K.Payload;
+            for (int i = Stage; i < Stages.Length; i++) m += K.StageM[i];
+            return m;
+        }
 
         public void Launch(double ang)
         {
@@ -153,7 +165,8 @@ namespace WhenPigsFly.Core
             S.Thrusting = false; S.Ign += dt;
             if (S.Ign > .3 && S.Stage < S.Stages.Length && (inp.Thrust == null || inp.Thrust.Value))
             {
-                S.Thrusting = true; ax += K.Th / m * Math.Cos(S.Th); ay += K.Th / m * Math.Sin(S.Th);
+                double th = K.ThrustOf(S.Stage);
+                S.Thrusting = true; ax += th / m * Math.Cos(S.Th); ay += th / m * Math.Sin(S.Th);
                 if (!S.InfFuel) S.Stages[S.Stage] -= dt;
                 if (S.Stages[S.Stage] <= 0) { S.Stages[S.Stage] = 0; S.Stage++; ev.Add(new FlightEvent(EvKind.Stage, null, S.Stage)); }
             }
@@ -189,7 +202,7 @@ namespace WhenPigsFly.Core
                 foreach (var f in W.Fuel) if (!f.Got && Near(S, f.X, f.Y, 5, 5))
                 {
                     f.Got = true;
-                    if (S.Stage < S.Stages.Length) S.Stages[S.Stage] = Math.Min(K.Fuel, S.Stages[S.Stage] + 1.2);
+                    if (S.Stage < S.Stages.Length) S.Stages[S.Stage] = Math.Min(K.FuelOf(S.Stage), S.Stages[S.Stage] + 1.2);
                     else if (K.Nb > 0) S.Boosts++;
                     ev.Add(new FlightEvent(EvKind.Fuel, f));
                 }

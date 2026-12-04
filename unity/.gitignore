@@ -9,6 +9,7 @@
 **/MemoryCaptures/
 *.csproj
 !CoreTests/CoreTests.csproj
+!Sim/Sim.csproj
 *.sln
 *.slnx
 *.pidb
@@ -21,3 +22,5 @@
 # .NET build output of the C# check
 CoreTests/bin/
 CoreTests/obj/
+Sim/bin/
+Sim/obj/
