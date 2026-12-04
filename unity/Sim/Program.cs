@@ -79,10 +79,10 @@ static class Program
         {
             bool hold = run.FuelLeft() > 0;
             // DROP STAGE: in the green window (<= 20% of the stage left) with probability = skill, once per stage
-            if (run.Stage < run.Stages.Length - 1 && dropTried != run.Stage && run.Stages[run.Stage] <= .1 * run.K.FuelOf(run.Stage))
+            if (run.CanDrop && dropTried != run.Stage && run.Stages[run.Stage] <= .1 * run.K.FuelOf(run.Stage))
             {
                 dropTried = run.Stage;
-                if (rng.NextDouble() < skill) { run.Stages[run.Stage] = 0; run.VX *= 1.08; run.VY *= 1.08; }
+                if (rng.NextDouble() < skill) run.DropStage();
             }
             ev.Clear();
             Flight.Step(run, new FlightInput { Pitch = Flight.PilotAlt(run), Thrust = hold }, dt, world, ev);

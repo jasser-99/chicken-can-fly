@@ -44,8 +44,9 @@ namespace WhenPigsFly.Core
             new StageDef { Name = "Firework Bundle", Thrust = 34, Burn = 2, Mass = 0.08, Color = 0xe0473a, Blurb = "A huge kick that's over fast." },
             new StageDef { Name = "Propane Tank",    Thrust = 30, Burn = 4, Mass = 0.13, Color = 0xf0f0f0, Blurb = "Steady and dependable. Like the barbecue." },
             new StageDef { Name = "Biogas Burner",   Thrust = 38, Burn = 5.2, Mass = 0.15, Color = 0x7a9a3a, Blurb = "Runs on what the pigpen makes. Long burn." },
-            new StageDef { Name = "Tractor Turbo",   Thrust = 58, Burn = 7, Mass = 0.2, Color = 0x2e8b3e, Blurb = "Borrowed from the tractor. Heavy, mighty." },
-            new StageDef { Name = "Moon Engine",     Thrust = 68, Burn = 8, Mass = 0.2, Color = 0x9aa6b2, Blurb = "Everything a pig needs to reach the Moon." },
+            new StageDef { Name = "Tractor Turbo",   Thrust = 52, Burn = 6, Mass = 0.2, Color = 0x2e8b3e, Blurb = "Borrowed from the tractor. Heavy, mighty." },
+            new StageDef { Name = "Crop Duster Jet", Thrust = 56, Burn = 6.4, Mass = 0.2, Color = 0xf2c94c, Blurb = "Off a crop-duster plane. Smells of fertiliser, flies like a dream." },
+            new StageDef { Name = "Moon Engine",     Thrust = 62, Burn = 7.2, Mass = 0.2, Color = 0x9aa6b2, Blurb = "Everything a pig needs to reach the Moon." },
         };
 
         public static readonly GadgetDef[] Gadgets =

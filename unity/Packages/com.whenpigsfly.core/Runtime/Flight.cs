@@ -139,6 +139,31 @@ namespace WhenPigsFly.Core
             double v = K.V0; Th = ang; LastTh = ang; VX = Math.Cos(ang) * v; VY = Math.Sin(ang) * v; St = Phase.Fly;
         }
 
+        /// <summary>Green window for DROP STAGE: the current stage has this share of its fuel left, or less.</summary>
+        public const double DropWindow = .2;
+
+        /// <summary>Is the DROP STAGE button useful right now (flying, burning, and another stage above this one)?</summary>
+        public bool CanDrop => St == Phase.Fly && End == null && Stage < Stages.Length - 1;
+
+        /// <summary>In the green window right now?</summary>
+        public bool InDropWindow => CanDrop && Stages[Stage] <= DropWindow * K.FuelOf(Stage);
+
+        /// <summary>Drop the current stage. In the green window it is a PERFECT DROP: +8% speed, and the fuel left
+        /// in the dropped stage moves to the next one, so good timing never costs fuel. Too early: the fuel is lost.
+        /// The next stage takes over at once (no Stage event: the caller shows its own effect).
+        /// Returns 1 for perfect, 0 for too early, -1 if nothing happened.</summary>
+        public int DropStage()
+        {
+            if (!CanDrop) return -1;
+            bool perfect = InDropWindow;
+            double left = Stages[Stage];
+            Stages[Stage] = 0; Stage++;   // the next stage takes over right away
+            if (!perfect) return 0;
+            Stages[Stage] += left;
+            VX *= 1.08; VY *= 1.08;
+            return 1;
+        }
+
         public bool UseBoost()
         {
             if (St != Phase.Fly || Boosts <= 0) return false;

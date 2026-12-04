@@ -1,6 +1,6 @@
 # Hangar design: frames, mounts and farm-junk parts (Unity version)
 
-Status: **draft 1, 2026-12-04 (overnight)**, written by Claude for council review. This follows the plan Jasser approved on 2026-12-02 ("go with plan"). All names and parts are our own. We take one general idea from launch-and-upgrade games (the craft's body decides how many stages and gadgets it carries), but none of their parts, names, prices or numbers.
+Status: **draft 2, 2026-12-04 (overnight)**, written by Claude; numbers tuned with `unity/Sim` (see `docs/decisions/2026-12-04-hangar-economy.md`). This follows the plan Jasser approved on 2026-12-02 ("go with plan"). All names and parts are our own. We take one general idea from launch-and-upgrade games (the craft's body decides how many stages and gadgets it carries), but none of their parts, names, prices or numbers.
 
 ## The loop
 
@@ -22,7 +22,7 @@ The frame is the craft's body. It sets weight, drag and hull, and **how many sta
 | 2 | Milk Tanker | 2 | 3 | gadget build: fewer stages, more tricks |
 | 3 | Silo Capsule | 3 | 2 | the all-rounder |
 | 4 | Grain Elevator | 4 | 2 | pure height |
-| 5 | Pig Iron Moonship | 4 | 4 | the endgame frame |
+| 5 | Pig Iron Moonship | 5 | 3 | the endgame frame, the only one that reaches the Moon |
 
 Each frame has upgrades Mk I to III: less drag, more hull.
 
@@ -37,7 +37,8 @@ Each stage part has its own thrust, burn time and weight, so a build can mix the
 | 2 | Propane Tank | steady, mid burn |
 | 3 | Biogas Burner | long burn, fuelled from the pigpen (the joke) |
 | 4 | Tractor Turbo | high thrust, heavy |
-| 5 | Moon Engine | the best of everything, very dear |
+| 5 | Crop Duster Jet | off a crop-duster plane; bridges Tractor to Moon (added after simulation) |
+| 6 | Moon Engine | the best of everything, very dear |
 
 Each stage part also has Mk I to III upgrades: more thrust and fuel. The player owns one copy of each stage part. The same part can't fill two mounts, which keeps the shop small and makes "which stage goes where" a choice.
 

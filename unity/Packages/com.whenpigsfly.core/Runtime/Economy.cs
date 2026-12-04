@@ -22,11 +22,11 @@ namespace WhenPigsFly.Core
         public static readonly long[] ChapterBonus = { 20, 45, 80, 150, 260, 520, 900, 1600, 2500, 3500, 5000, 8000, 40000 };
 
         // pay per flight
-        public const double PayAlt = 0.26, PaySpeed = .9, PayAir = 1.0;
+        public const double PayAlt = 0.3, PaySpeed = .9, PayAir = 1.0;
 
-        public static readonly long[] FramePrice = { 0, 120, 500, 1800, 16000, 70000 };
+        public static readonly long[] FramePrice = { 0, 120, 450, 1600, 11000, 90000 };
         public static readonly long[] LauncherPrice = { 0, 40, 120, 300, 750, 2000, 8000, 18000 };
-        public static readonly long[] StagePrice = { 30, 110, 380, 1100, 9000, 25000 };
+        public static readonly long[] StagePrice = { 30, 110, 350, 1000, 5000, 14000, 52000 };
         public static readonly long[] GadgetPrice = { 60, 220, 380, 120, 650, 260 };   // fins, booster, spare tank, armour, nose, magnet
 
         /// <summary>Price to buy a part (Mk 0).</summary>

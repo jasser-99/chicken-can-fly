@@ -67,6 +67,75 @@ static class Program
             Console.WriteLine($"{id,-22} {S.MaxAlt,9:F1} m  {S.End,-5} worst height diff {worst:E1}");
         }
         Console.WriteLine(fails == 0 ? $"ALL {nCases} CASES MATCH" : $"{fails} CHECKS FAILED");
+        int before = fails;
+        HangarTests();
+        Console.WriteLine(fails == before ? "HANGAR AND ECONOMY CHECKS PASS" : $"{fails - before} HANGAR/ECONOMY CHECKS FAILED");
         return fails == 0 ? 0 : 1;
+    }
+
+    /// <summary>Rules of the hangar and the money (docs/design/HANGAR.md).</summary>
+    static void HangarTests()
+    {
+        // starter: box, slingshot, soda bottle
+        var save = new Save();
+        var K = Hangar.StatsOf(save.Fit, save.Own);
+        Check(K.Nst == 1 && K.StageTh.Length == 1 && Close(K.StageTh[0], Hangar.Stages[0].Thrust), "starter has one soda-bottle stage");
+        Check(Close(K.V0, 24) && K.Hp == Hangar.Frames[0].Hp && K.Nb == 0, "starter launcher, hull, no boosts");
+
+        // unowned, duplicate and over-mount parts are ignored
+        var own = Owned.Starter(); own.Stages[1] = 0; own.Frames[1] = 0;
+        var b = new Build { Frame = 0, Stages = new[] { 1, 0 }, Gadgets = new[] { 0 } };   // the box has 1 stage mount; fins not owned
+        K = Hangar.StatsOf(b, own);
+        Check(K.Nst == 1 && Close(K.StageTh[0], Hangar.Stages[1].Thrust), "extra stage beyond the mounts is ignored");
+        Check(Close(K.Rot, 1.2), "unowned fins do nothing");
+        b = new Build { Frame = 1, Stages = new[] { 1, 1 } };
+        Check(Hangar.StatsOf(b, own).Nst == 1, "the same stage part can't fill two mounts");
+        b = new Build { Frame = 1, Stages = new[] { -1, 0 } };
+        Check(Hangar.StatsOf(b, own).Nst == 1, "an empty mount is skipped");
+
+        // gadgets and Mk levels
+        own.Gadgets[0] = 2; own.Gadgets[2] = 0;
+        var withFins = Hangar.StatsOf(new Build { Frame = 0, Stages = new[] { 0 }, Gadgets = new[] { 0 } }, own);
+        Check(withFins.Rot > 2.5 && withFins.Kl > .0013, "tail fins Mk II raise turning and lift");
+        var withTank = Hangar.StatsOf(new Build { Frame = 0, Stages = new[] { 0 }, Gadgets = new[] { 2 } }, own);
+        Check(Close(withTank.StageFuel[0], Hangar.Stages[0].Burn * 1.2), "spare tank adds 20% fuel");
+        own.Stages[0] = 3;
+        Check(Close(Hangar.StatsOf(new Build { Frame = 0, Stages = new[] { 0 } }, own).StageTh[0], Hangar.Stages[0].Thrust * 1.24), "stage Mk III: +24% thrust");
+
+        // per-stage thrust and mass reach the flight
+        var run = new Run(Hangar.StatsOf(new Build { Frame = 1, Stages = new[] { 1, 0 } }, own));
+        Check(run.Stages.Length == 2 && Close(run.Mass(), Hangar.Frames[1].Mass + Hangar.Stages[1].Mass + Hangar.Stages[0].Mass), "mass counts the stages still attached");
+        run.Launch(Math.PI / 2);
+        double fuel0 = run.Stages[0], fuel1 = run.Stages[1];
+        Check(run.DropStage() == 0 && run.Stages[0] == 0 && Close(run.Stages[1], fuel1), "early drop wastes the stage's fuel");
+        run = new Run(Hangar.StatsOf(new Build { Frame = 1, Stages = new[] { 1, 0 } }, own)); run.Launch(Math.PI / 2);
+        run.Stages[0] = .1 * run.K.FuelOf(0); double vy = run.VY, left = run.Stages[0]; fuel1 = run.Stages[1];
+        Check(run.InDropWindow && run.DropStage() == 1 && Close(run.VY, vy * 1.08) && Close(run.Stages[1], fuel1 + left), "perfect drop: +8% speed and the fuel carries over");
+        Check(run.DropStage() == -1, "no drop from the last stage");
+
+        // money
+        save = new Save();
+        Check(!Economy.Buy(save, Cat.Frame, 1), "can't buy without cash");
+        save.Cash = 1000;
+        Check(!Economy.Buy(save, Cat.Launcher, 2), "launchers are a ladder: tier 2 needs tier 1");
+        Check(Economy.Buy(save, Cat.Frame, 1) && save.Cash == 1000 - Economy.FramePrice[1] && save.Own.Has(Cat.Frame, 1), "buying a frame");
+        long c = save.Cash;
+        Check(Economy.Upgrade(save, Cat.Frame, 1) && save.Own.Mk(Cat.Frame, 1) == 1 && save.Cash == c - Economy.UpgradePrice(Cat.Frame, 1, 1), "upgrading to Mk I");
+        Check(Economy.UpgradePrice(Cat.Stage, 3, 2) > Economy.UpgradePrice(Cat.Stage, 3, 1), "each Mk step costs more");
+        var fake = new Run(Hangar.StatsOf(save.Fit, save.Own)) { MaxAlt = 700, MaxV = 50, Air = 20, Coins = 7 };
+        var (pay, bonus, fresh) = Economy.Settle(save, fake);
+        Check(fresh == 4 && bonus == Economy.ChapterBonus[0] + Economy.ChapterBonus[1] + Economy.ChapterBonus[2] + Economy.ChapterBonus[3], "first time past 4 chapters pays 4 bonuses");
+        Check(pay == Economy.Pay(fake) && save.Flights == 1 && save.Best == 700, "settle pays and records the flight");
+        (_, bonus, fresh) = Economy.Settle(save, fake);
+        Check(fresh == 0 && bonus == 0, "chapter bonuses are paid once");
+        Check(Economy.ChapterAt(Economy.MoonAlt) == Economy.Chapters.Length - 1, "the Moon is the last chapter");
+        Check(Economy.ChapterBonus.Length == Economy.Chapters.Length, "one bonus per chapter");
+
+        // save repair: older saves with fewer parts, missing build
+        var old = new Save { Own = new Owned { Frames = new[] { 0, 2 }, Launchers = null, Stages = new[] { 1 }, Gadgets = new int[0] }, Fit = null, Cash = -5 };
+        old.Repair();
+        Check(old.Own.Frames.Length == Hangar.Frames.Length && old.Own.Frames[1] == 2 && old.Own.Stages[0] == 1 && old.Own.Launchers[0] == 0, "repair keeps what was owned and grows the lists");
+        Check(old.Fit != null && old.Cash == 0, "repair fixes a missing build and negative cash");
+        Check(Hangar.StatsOf(old.Fit, old.Own).Nst >= 0, "a repaired save gives valid stats");
     }
 }
