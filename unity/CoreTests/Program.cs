@@ -84,10 +84,10 @@ static class Program
 
         // unowned, duplicate and over-mount parts are ignored
         var own = Owned.Starter(); own.Stages[1] = 0; own.Frames[1] = 0;
-        var b = new Build { Frame = 0, Stages = new[] { 1, 0 }, Gadgets = new[] { 0 } };   // the box has 1 stage mount; fins not owned
+        var b = new Build { Frame = 0, Stages = new[] { 1, 0, 0 }, Gadgets = new[] { 0 } };   // the crate has 2 stage mounts; fins not owned
         K = Hangar.StatsOf(b, own);
-        Check(K.Nst == 1 && Close(K.StageTh[0], Hangar.Stages[1].Thrust), "extra stage beyond the mounts is ignored");
-        Check(Close(K.Rot, 1.2), "unowned fins do nothing");
+        Check(K.Nst == 2 && Close(K.StageTh[0], Hangar.Stages[1].Thrust), "a stage beyond the mounts is ignored");
+        Check(Close(K.Rot, 1.7), "unowned fins do nothing");
         b = new Build { Frame = 1, Stages = new[] { 1, 1 } };
         Check(Hangar.StatsOf(b, own).Nst == 1, "the same stage part can't fill two mounts");
         b = new Build { Frame = 1, Stages = new[] { -1, 0 } };
@@ -96,7 +96,7 @@ static class Program
         // gadgets and Mk levels
         own.Gadgets[0] = 2; own.Gadgets[2] = 0;
         var withFins = Hangar.StatsOf(new Build { Frame = 0, Stages = new[] { 0 }, Gadgets = new[] { 0 } }, own);
-        Check(withFins.Rot > 2.5 && withFins.Kl > .0013, "tail fins Mk II raise turning and lift");
+        Check(withFins.Rot > 2.8 && withFins.Kl > .0013, "fins Mk II raise turning and lift");
         var withTank = Hangar.StatsOf(new Build { Frame = 0, Stages = new[] { 0 }, Gadgets = new[] { 2 } }, own);
         Check(Close(withTank.StageFuel[0], Hangar.Stages[0].Burn * 1.2), "spare tank adds 20% fuel");
         own.Stages[0] = 3;

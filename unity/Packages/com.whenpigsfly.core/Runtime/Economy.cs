@@ -19,10 +19,14 @@ namespace WhenPigsFly.Core
         public const double MoonAlt = 50000;
 
         /// <summary>First time a chapter is reached: one-off cash bonus.</summary>
-        public static readonly long[] ChapterBonus = { 20, 45, 80, 150, 260, 520, 900, 1600, 2500, 3500, 5000, 8000, 40000 };
+        public static readonly long[] ChapterBonus = { 25, 55, 100, 190, 320, 650, 1100, 2000, 3100, 4400, 6200, 10000, 50000 };
+
+        /// <summary>The one knob for game length: scales all pay and chapter bonuses. 1.0 = Moon in about 60 flights
+        /// (docs/decisions/2026-12-04-hangar-economy.md). Lower = longer game.</summary>
+        public static double PayScale = 1.0;
 
         // pay per flight
-        public const double PayAlt = 0.3, PaySpeed = .9, PayAir = 1.0;
+        public const double PayAlt = 0.375, PaySpeed = 1.1, PayAir = 1.25;
 
         public static readonly long[] FramePrice = { 0, 120, 450, 1600, 11000, 90000 };
         public static readonly long[] LauncherPrice = { 0, 40, 120, 300, 750, 2000, 8000, 18000 };
@@ -54,7 +58,7 @@ namespace WhenPigsFly.Core
         public static long Round10(double v) => (long)Math.Round(v / 10) * 10;
 
         /// <summary>Pay for a finished flight (before chapter bonuses).</summary>
-        public static long Pay(Run r) => (long)Math.Round((r.MaxAlt * PayAlt + r.MaxV * PaySpeed + r.Air * PayAir) * r.K.Cash) + r.Coins;
+        public static long Pay(Run r) => (long)Math.Round((r.MaxAlt * PayAlt + r.MaxV * PaySpeed + r.Air * PayAir) * r.K.Cash * PayScale) + r.Coins;
 
         /// <summary>Index of the highest chapter reached at this height (-1 = none).</summary>
         public static int ChapterAt(double alt)
@@ -66,13 +70,15 @@ namespace WhenPigsFly.Core
         public static (long pay, long bonus, int newChapters) Settle(Save s, Run r)
         {
             long pay = Pay(r), bonus = 0; int got = ChapterAt(r.MaxAlt), fresh = 0;
-            while (s.Chapters <= got) { bonus += ChapterBonus[s.Chapters]; s.Chapters++; fresh++; }
+            while (s.Chapters <= got) { bonus += (long)Math.Round(ChapterBonus[s.Chapters] * PayScale); s.Chapters++; fresh++; }
             s.Cash += pay + bonus; s.Flights++; s.Best = Math.Max(s.Best, r.MaxAlt);
             return (pay, bonus, fresh);
         }
 
         public static bool CanBuy(Save s, Cat c, int i) => !s.Own.Has(c, i) && Offered(s.Own, c, i) && s.Cash >= Price(c, i);
-        public static bool CanUpgrade(Save s, Cat c, int i) { int mk = s.Own.Mk(c, i); return mk >= 0 && mk < Hangar.MaxMk && s.Cash >= UpgradePrice(c, i, mk + 1); }
+        /// <summary>The Launch Tower has levels instead of Mk upgrades.</summary>
+        public static bool HasMk(Cat c) => c != Cat.Launcher;
+        public static bool CanUpgrade(Save s, Cat c, int i) { int mk = s.Own.Mk(c, i); return HasMk(c) && mk >= 0 && mk < Hangar.MaxMk && s.Cash >= UpgradePrice(c, i, mk + 1); }
 
         public static bool Buy(Save s, Cat c, int i)
         {

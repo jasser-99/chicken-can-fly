@@ -30,37 +30,38 @@ namespace WhenPigsFly.Core
 
         public static readonly FrameDef[] Frames =
         {
-            new FrameDef { Name = "Cardboard Box",     StageMounts = 1, GadgetMounts = 1, Mass = .90, Cd = .0060, Hp = 2,  Color = 0xc8a165, Blurb = "Free, light and flimsy. Everyone starts somewhere." },
+            new FrameDef { Name = "Apple Crate",       StageMounts = 2, GadgetMounts = 1, Mass = .90, Cd = .0060, Hp = 2,  Color = 0xc8a165, Blurb = "Free, light and flimsy. Room for a second stage..." },
             new FrameDef { Name = "Feed Barrel",       StageMounts = 2, GadgetMounts = 1, Mass = 1.0, Cd = .0042, Hp = 5,  Color = 0x3f7fbf, Blurb = "Room for two stages. Smells of breakfast." },
-            new FrameDef { Name = "Milk Tanker",       StageMounts = 2, GadgetMounts = 3, Mass = 1.12, Cd = .0032, Hp = 9, Color = 0xeef1f4, Blurb = "Fewer stages, lots of gadgets. Udderly practical." },
+            new FrameDef { Name = "Milk Churn",       StageMounts = 2, GadgetMounts = 3, Mass = 1.12, Cd = .0032, Hp = 9, Color = 0xeef1f4, Blurb = "Fewer stages, lots of gadgets. Udderly practical." },
             new FrameDef { Name = "Silo Capsule",      StageMounts = 3, GadgetMounts = 2, Mass = 1.15, Cd = .0024, Hp = 12, Color = 0xb8c2cc, Blurb = "The all-rounder. Three stages, two gadgets." },
-            new FrameDef { Name = "Grain Elevator",    StageMounts = 4, GadgetMounts = 2, Mass = 1.30, Cd = .0017, Hp = 15, Color = 0xd9b44a, Blurb = "Four stages of pure height." },
+            new FrameDef { Name = "Stovepipe Stack",    StageMounts = 4, GadgetMounts = 2, Mass = 1.30, Cd = .0017, Hp = 15, Color = 0xd9b44a, Blurb = "Four stages of pure height." },
             new FrameDef { Name = "Pig Iron Moonship", StageMounts = 5, GadgetMounts = 3, Mass = 1.32, Cd = .0011, Hp = 22, Color = 0x5a6270, Blurb = "Built for one trip. The big one." },
         };
 
         public static readonly StageDef[] Stages =
         {
             new StageDef { Name = "Soda Bottle",     Thrust = 18, Burn = 2.5, Mass = 0.08, Color = 0x47b35b, Blurb = "Shake well. Short fizz." },
-            new StageDef { Name = "Firework Bundle", Thrust = 34, Burn = 2, Mass = 0.08, Color = 0xe0473a, Blurb = "A huge kick that's over fast." },
+            new StageDef { Name = "County-Fair Fireworks", Thrust = 34, Burn = 2, Mass = 0.08, Color = 0xe0473a, Blurb = "A huge kick that's over fast." },
             new StageDef { Name = "Propane Tank",    Thrust = 30, Burn = 4, Mass = 0.13, Color = 0xf0f0f0, Blurb = "Steady and dependable. Like the barbecue." },
-            new StageDef { Name = "Biogas Burner",   Thrust = 38, Burn = 5.2, Mass = 0.15, Color = 0x7a9a3a, Blurb = "Runs on what the pigpen makes. Long burn." },
+            new StageDef { Name = "Pigpen Biogas",   Thrust = 38, Burn = 5.2, Mass = 0.15, Color = 0x7a9a3a, Blurb = "Runs on what the pigpen makes. Long burn." },
             new StageDef { Name = "Tractor Turbo",   Thrust = 52, Burn = 6, Mass = 0.2, Color = 0x2e8b3e, Blurb = "Borrowed from the tractor. Heavy, mighty." },
             new StageDef { Name = "Crop Duster Jet", Thrust = 56, Burn = 6.4, Mass = 0.2, Color = 0xf2c94c, Blurb = "Off a crop-duster plane. Smells of fertiliser, flies like a dream." },
-            new StageDef { Name = "Moon Engine",     Thrust = 62, Burn = 7.2, Mass = 0.2, Color = 0x9aa6b2, Blurb = "Everything a pig needs to reach the Moon." },
+            new StageDef { Name = "Blue-Moon Boiler",     Thrust = 62, Burn = 7.2, Mass = 0.2, Color = 0x9aa6b2, Blurb = "Everything a pig needs to reach the Moon." },
         };
 
         public static readonly GadgetDef[] Gadgets =
         {
-            new GadgetDef { Kind = GadgetKind.Fins,      Name = "Tail Fins",        Color = 0xc0392b, Blurb = "Steer and glide. Turns much faster." },
-            new GadgetDef { Kind = GadgetKind.Booster,   Name = "Side Booster",     Color = 0xff8a3d, Blurb = "Tap BOOST for a kick when you need it." },
-            new GadgetDef { Kind = GadgetKind.SpareTank, Name = "Spare Tank",       Color = 0x6d7a88, Blurb = "More fuel on every stage." },
+            new GadgetDef { Kind = GadgetKind.Fins,      Name = "Weathervane Fins",        Color = 0xc0392b, Blurb = "Steer and glide. Turns much faster." },
+            new GadgetDef { Kind = GadgetKind.Booster,   Name = "Kettle Kicker",     Color = 0xff8a3d, Blurb = "On the last stage, DROP becomes BOOST: a kick when you need it." },
+            new GadgetDef { Kind = GadgetKind.SpareTank, Name = "Jerrycan Rack",       Color = 0x6d7a88, Blurb = "More fuel on every stage." },
             new GadgetDef { Kind = GadgetKind.Armour,    Name = "Hay Bale Armour",  Color = 0xe3bd4a, Blurb = "Soaks up a few more bumps." },
             new GadgetDef { Kind = GadgetKind.Nose,      Name = "Funnel Nose",      Color = 0xb0b7bf, Blurb = "A pointy nose. Slips through the air." },
             new GadgetDef { Kind = GadgetKind.Magnet,    Name = "Horseshoe Magnet", Color = 0xd8343a, Blurb = "Pulls in coins from further away." },
         };
 
-        /// <summary>Launchers keep the existing ladder and launch-speed formula.</summary>
-        public static readonly string[] Launchers = { "Slingshot", "Catapult", "Trebuchet", "Hay Cannon", "Steam Piston", "Air Cannon", "Mag Rail", "Railgun" };
+        /// <summary>The Launch Tower: one upgrade bar (levels 1-8, no Mk). Each level is a better kick off the tower.
+        /// Launch speed keeps the existing formula (24 m/s x 1.24 per level).</summary>
+        public static readonly string[] Launchers = { "Wooden Ramp", "Bungee Cords", "Tractor Winch", "Steam Piston", "Hay Cannon", "Air Cannon", "Mag Rail", "Railgun" };
 
         public static int Count(Cat c) => c == Cat.Frame ? Frames.Length : c == Cat.Stage ? Stages.Length : c == Cat.Gadget ? Gadgets.Length : Launchers.Length;
 
@@ -71,7 +72,7 @@ namespace WhenPigsFly.Core
         {
             int fr = Math.Max(0, Math.Min(Frames.Length - 1, b.Frame));
             var F = Frames[fr]; int fmk = Math.Max(0, own.Mk(Cat.Frame, fr));
-            int lt = Math.Max(0, Math.Min(Launchers.Length - 1, b.Launcher)); int lmk = Math.Max(0, own.Mk(Cat.Launcher, lt));
+            int lt = Math.Max(0, Math.Min(Launchers.Length - 1, b.Launcher)); int lmk = 0;   // the tower has levels, not Mk
 
             // gadgets first: some change the stages
             int fins = -1, booster = -1, tank = -1, armour = -1, nose = -1, magnet = -1;
@@ -110,7 +111,7 @@ namespace WhenPigsFly.Core
                 Th = th.Count > 0 ? th[0] : 0,
                 Fuel = 0,
                 Kl = fins >= 0 ? .0013 + .0004 * fins : .0006,
-                Rot = fins >= 0 ? 2.2 + .3 * fins : 1.2,
+                Rot = fins >= 0 ? 2.3 + .3 * fins : 1.7,
                 Aoa = fins >= 0 ? 1.3 - .08 * fins : 1.6,
                 Nb = booster >= 0 ? 1 + booster / 2 : 0,
                 Bp = booster >= 0 ? 30 + 12 * booster : 0,

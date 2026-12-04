@@ -1,7 +1,8 @@
 // Economy simulator for the Unity version (docs/design/HANGAR.md).
 // A bot plays the hold-to-fly climb with the real core rules: it flies, gets paid, shops in the hangar and refits,
 // until it reaches THE MOON or runs out of flights. Reports the flight on which each chapter is first reached.
-//   dotnet run -c Release --project unity/Sim -- [--seeds 6] [--max 250] [--skill .5] [--verbose] [--parts]
+//   dotnet run -c Release --project unity/Sim -- [--seeds 6] [--max 250] [--skill .5] [--pay 1.0] [--verbose] [--parts]
+// --pay: try another Economy.PayScale (game length) without editing the code.
 // --skill: chance the bot hits each PERFECT DROP (0 = never drops stages, 1 = always perfect).
 using System;
 using System.Collections.Generic;
@@ -23,6 +24,7 @@ static class Program
                 case "--skill": skill = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--verbose": verbose = true; break;
                 case "--parts": parts = true; break;
+                case "--pay": Economy.PayScale = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
                 default: Console.Error.WriteLine("unknown option " + args[i]); return 2;
             }
         if (parts) { PartsTable(); return 0; }

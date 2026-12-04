@@ -1,6 +1,6 @@
 # Hangar design: frames, mounts and farm-junk parts (Unity version)
 
-Status: **draft 2, 2026-12-04 (overnight)**, written by Claude; numbers tuned with `unity/Sim` (see `docs/decisions/2026-12-04-hangar-economy.md`). This follows the plan Jasser approved on 2026-12-02 ("go with plan"). All names and parts are our own. We take one general idea from launch-and-upgrade games (the craft's body decides how many stages and gadgets it carries), but none of their parts, names, prices or numbers.
+Status: **draft 3, 2026-12-04 (overnight), after Gemini's review**, written by Claude; numbers tuned with `unity/Sim` (see `docs/decisions/2026-12-04-hangar-economy.md`). This follows the plan Jasser approved on 2026-12-02 ("go with plan"). All names and parts are our own. We take one general idea from launch-and-upgrade games (the craft's body decides how many stages and gadgets it carries), but none of their parts, names, prices or numbers.
 
 ## The loop
 
@@ -17,11 +17,11 @@ The frame is the craft's body. It sets weight, drag and hull, and **how many sta
 
 | # | Frame | Stage mounts | Gadget mounts | Feel |
 |---|---|---|---|---|
-| 0 | Cardboard Box | 1 | 1 | free starter, light, flimsy, draggy |
+| 0 | Apple Crate | 2 | 1 | free starter: one stage fitted, one mount visibly empty |
 | 1 | Feed Barrel | 2 | 1 | first real rocket |
-| 2 | Milk Tanker | 2 | 3 | gadget build: fewer stages, more tricks |
+| 2 | Milk Churn | 2 | 3 | gadget build: fewer stages, more tricks |
 | 3 | Silo Capsule | 3 | 2 | the all-rounder |
-| 4 | Grain Elevator | 4 | 2 | pure height |
+| 4 | Stovepipe Stack | 4 | 2 | pure height |
 | 5 | Pig Iron Moonship | 5 | 3 | the endgame frame, the only one that reaches the Moon |
 
 Each frame has upgrades Mk I to III: less drag, more hull.
@@ -33,12 +33,12 @@ Each stage part has its own thrust, burn time and weight, so a build can mix the
 | # | Stage | Role |
 |---|---|---|
 | 0 | Soda Bottle | cheap, short fizz |
-| 1 | Firework Bundle | strong, very short |
+| 1 | County-Fair Fireworks | strong, very short |
 | 2 | Propane Tank | steady, mid burn |
-| 3 | Biogas Burner | long burn, fuelled from the pigpen (the joke) |
+| 3 | Pigpen Biogas | long burn, fuelled from the pigpen (the joke) |
 | 4 | Tractor Turbo | high thrust, heavy |
 | 5 | Crop Duster Jet | off a crop-duster plane; bridges Tractor to Moon (added after simulation) |
-| 6 | Moon Engine | the best of everything, very dear |
+| 6 | Blue-Moon Boiler | the best of everything, very dear |
 
 Each stage part also has Mk I to III upgrades: more thrust and fuel. The player owns one copy of each stage part. The same part can't fill two mounts, which keeps the shop small and makes "which stage goes where" a choice.
 
@@ -46,24 +46,28 @@ Each stage part also has Mk I to III upgrades: more thrust and fuel. The player 
 
 | Gadget | Effect (maps onto the flight numbers we already have) |
 |---|---|
-| Tail Fins | steering and lift (`Kl`, `Rot`, `Aoa`) |
-| Side Booster | manual BOOST kicks (`Nb`, `Bp`) |
-| Spare Tank | +fuel on every stage |
+| Weathervane Fins | steering and lift (`Kl`, `Rot`, `Aoa`) |
+| Kettle Kicker | BOOST kicks: on the last stage the DROP STAGE button becomes BOOST (`Nb`, `Bp`) |
+| Jerrycan Rack | +fuel on every stage |
 | Hay Bale Armour | +hull |
 | Funnel Nose | less drag |
 | Horseshoe Magnet | wider coin pickup (`Mag`) |
 
 Gadgets have Mk I to III too. Without Tail Fins the craft turns slowly, so fins are the first gadget most players buy. That is a gentle tutorial with no forced step.
 
-## Launchers
+## Launch Tower
 
-These keep the existing ladder and launch-speed formula (`V0`), with 8 tiers and Mk I to III each. They are bought in the hangar like everything else.
+There is one upgrade bar, levels 1 to 8: Wooden Ramp, Bungee Cords, Tractor Winch, Steam Piston, Hay Cannon, Air Cannon, Mag Rail, Railgun. Levels have no Mk. Launch speed keeps the existing formula. (After the council review this replaced 8 launchers with Mk I to III each.)
+
+## Controls for staging
+
+There is one button. DROP STAGE shows while another stage sits above the burning one; on the last stage it becomes BOOST if a Kettle Kicker is fitted. With hold-to-fly, **letting go in the green window counts as a perfect drop**, so it works with one thumb. A perfect drop adds 8% speed, and the leftover fuel moves to the next stage. An early drop wastes the fuel.
 
 ## Money
 
 - **Pay per flight** = (height × a + top speed × b + air time × c + coins) × cash bonus. Plus a one-time bonus the first time the player reaches each chapter (Treetops through THE MOON).
 - **Prices** grow by tier, so a new part arrives every few flights early on and big-ticket parts later. Exact numbers come from the simulator (below), not from any other game.
-- **Pacing targets** (simulated bot, average skill):
+- **Pacing** (after review; one knob, `Economy.PayScale`): the Moon in about 60 flights (about 80 min). Original targets, kept for reference:
   - flight 1: Treetops (25 m)
   - about flight 8: Cloud Deck (600 m)
   - about flight 20: Storm Top (2.5 km)

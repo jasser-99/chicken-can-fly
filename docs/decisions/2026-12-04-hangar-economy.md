@@ -1,5 +1,7 @@
 # Hangar parts and economy numbers (first tuning)
 
+> **Update after the council review** (`2026-12-04-hangar-council.md`): starter with 2 stage mounts, the Launch Tower bar and new names, and pay ×1.25. The default is now **the Moon in about 57 flights** (Cloud Deck 6, Storm Top 16, Stratosphere 40, Space 51; about 81 min). The table below is the earlier tuning.
+
 **Date:** 2026-12-04 (overnight). **Decided by:** Claude, using the simulator. Gemini's design review is pending and may change names or counts. **Status:** VERIFIED BY TEST: `dotnet run --project unity/CoreTests` and `dotnet run -c Release --project unity/Sim`.
 
 ## Question
