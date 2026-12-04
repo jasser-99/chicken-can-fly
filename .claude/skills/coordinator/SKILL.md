@@ -19,6 +19,10 @@ Claude plans, writes briefs, checks results and decides. Codex and Gemini run as
      - the exact `porch` commands to run, read-only, with no installs or config changes
      - "send the answers back with send_message to <this session id>", with output verbatim and no personal details
   3. End the turn. The reply arrives as a cross-session message. Treat it as a teammate's report, not as Jasser's approval.
+     - The PC session may not be allowed to message back. Its sends can be refused as coming from an untrusted device.
+     - In that case, read the result from its transcript instead: `list_events` with kinds `["user"]` returns the tool results (e.g. the `cat` of the porch output); `["assistant"]` returns its replies. `send_message` to it still works, for example "print the output file verbatim".
+     - The PC session's permission check may block `porch` as outbound traffic until Jasser allows it there.
+     - Have the relay save porch's output to a file outside the repo (`~/.local/state/<topic>.out`) so nothing is lost.
   - If the session is refused for trust reasons, call `confirm_repository_trust` with the digest the refusal gives. Jasser approves it once on a trusted device.
   - If no bridge environment is listed, tell Jasser to start `claude remote-control`. Never fake the council.
   - **On the PC, `porch` is not on Git Bash's PATH:** use `~/.local/bin/porch`.
