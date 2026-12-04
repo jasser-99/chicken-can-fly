@@ -90,7 +90,7 @@ Jasser chose to move the game to **Unity 6** (WebGL build for YouTube Playables 
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
 
 ## Second opinions (Claude Code)
-`.claude/skills/coordinator/` lets Claude ask OpenAI's GPT for a council opinion (`python3 .claude/skills/coordinator/ask_gpt.py "question"`). It needs `api.openai.com` allowed and an OpenAI key in the cloud environment; see the skill's `SKILL.md`. Never send personal details, keys or decompiled code.
+`.claude/skills/coordinator/` lets Claude ask other AIs (GPT and Gemini by default; Grok, DeepSeek and Mistral optional) for council opinions (`python3 .claude/skills/coordinator/ask.py "question"`). Each AI needs its host allowed and a key in the cloud environment; see the skill's `SKILL.md`. Never send personal details, keys or decompiled code.
 
 ## Handoff
 New session or account? Read `HANDOFF.md` first for current status, in-flight branches and next steps.
