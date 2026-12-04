@@ -82,3 +82,15 @@ Two relay sessions wait for a permission approval that nobody could give overnig
   - don't interrupt a relay that is waiting on a permission prompt
   - relays won't push on a peer's word
   - verify council advice with a build
+
+## Update 14:40 UTC
+- **Build 3 passed** on JasserPC (approved in the morning): the hangar screen compiles in Unity, 28.1 MiB. That build was of `ac9c5f6`.
+- **Gemini's code review**, checked and acted on:
+  - Added `GraphicRaycaster` to the HUD canvas. Without it the hangar buttons never receive taps. A real blocker.
+  - Every buy, upgrade and fit now saves at once (before, only after the next flight).
+  - Added `link.xml`, which keeps the `WhenPigsFly.Core` assembly whole under High IL2CPP stripping, because JsonUtility reads the save classes by reflection.
+  - The first flight skips the hangar and goes straight to the tower.
+  - **Not adopted:**
+    - a scrolling list: the longest tab, 7 stage rows, fits the 288-unit list (284 used)
+    - a `JSON.parse` guard: the bridge passes plain strings, falls back to an empty save, and C# catches bad saves
+- **Next:** Codex builds the latest commit on JasserPC and serves it for the iPhone over Tailscale.

@@ -66,7 +66,7 @@ namespace WhenPigsFly
             BuildHud();
             hangar = HangarScreen.Create(canvasT, hudFont);
             hangar.OnFly = () => { inHangar = false; hangar.Hide(); NewRun(); };
-            hangar.OnFitChanged = () => { NewRun(); fitPunch = 1; sfx.Play("hit", .35f); };   // parts clank on
+            hangar.OnFitChanged = () => { NewRun(); fitPunch = 1; sfx.Play("hit", .35f); WriteSave(); };   // parts clank on; buys and fits are saved at once
             hangar.OnSettingsChanged = ApplyGraphics;
             sfx = Sfx.Create();
             smoke = new InstancedPool(Looks.Builtin("Sphere"), Looks.Toon(0xeef1f4, .55f, 0), 160);
@@ -93,7 +93,8 @@ namespace WhenPigsFly
             }
             save.Repair();
             ApplyGraphics();
-            OpenHangar();
+            if (save.Flights == 0) { inHangar = false; NewRun(); }   // first time: straight to the tower, the hangar comes after flight 1
+            else OpenHangar();
             YouTube.GameReady();   // hangar shown and save read: the player can interact now
         }
 
@@ -342,6 +343,7 @@ namespace WhenPigsFly
         void BuildHud()
         {
             var cg = new GameObject("HUD"); var canvas = cg.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            cg.AddComponent<GraphicRaycaster>();   // without it uGUI buttons (the hangar) never receive taps
             var scaler = cg.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(405, 720); scaler.matchWidthOrHeight = .5f;
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             canvasT = cg.transform; hudFont = font;

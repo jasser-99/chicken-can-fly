@@ -250,6 +250,8 @@ namespace UnityEngine.EventSystems { public class EventSystem : MonoBehaviour { 
 
 namespace UnityEngine.UI
 {
+    public class BaseRaycaster : EventSystems.UIBehaviour { }
+    public class GraphicRaycaster : BaseRaycaster { }
     public class Graphic : EventSystems.UIBehaviour { public Color color; public bool raycastTarget; public RectTransform rectTransform => null; }
     public class MaskableGraphic : Graphic { }
     public class Text : MaskableGraphic

@@ -1,0 +1,5 @@
+<!-- Keep the game's rules assembly whole in IL2CPP builds: the save classes (Save, Owned, Build) are read and
+     written by JsonUtility through reflection, so High managed stripping must not remove any of their fields. -->
+<linker>
+  <assembly fullname="WhenPigsFly.Core" preserve="all" />
+</linker>
