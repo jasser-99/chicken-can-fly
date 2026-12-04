@@ -1,68 +1,83 @@
 ---
 name: coordinator
-description: Ask other AIs (GPT, Gemini, and optionally Grok, DeepSeek, Mistral) for second opinions and coordinate the views. Use when Jasser says "ask GPT", "ask Gemini", "ask the council", "get a second opinion", "what do the other AIs think", or asks for a council or coordinator review of a plan, design, balance change, art direction or code. Claude writes the question, the council answers, Claude compares all views and gives one recommendation.
+description: Run the AI council for When Pigs Fly. Claude coordinates; Codex (OpenAI GPT, ChatGPT Plus login) and Gemini (Google Antigravity `agy`, Google AI Pro login) give second opinions, review diffs or implement on their own branch, all through `porch`. Use when Jasser says "ask GPT", "ask Gemini", "ask Codex", "ask the council", "get a second opinion", "have Codex do it", or asks for a council review of a plan, design, balance change, art direction or code.
 ---
 
-# Coordinator: ask the council, then decide
+# Coordinator: the AI council
 
-Claude is the coordinator and also has a voice on the council. The other AIs are council members, not bosses. Jasser makes the final call.
+Claude plans, writes briefs, checks results and decides. Codex and Gemini run as their **own command-line tools, logged in with Jasser's subscriptions**: no API keys and no pay-per-use. The glue is `porch`, from the Claude Code plugin **pragmatic-orchestration** (`CodeAlive-AI/pragmatic-orchestration`). The full setup guide is in `docs/AI_TEAM_SETUP.md`.
 
-## How to ask
+## Where it runs
 
-```bash
-python3 .claude/skills/coordinator/ask.py "Your question"
-```
+`porch`, `codex` and `agy` are installed and logged in on **Jasser's Windows PC**, not in a cloud container.
+- **In a local Claude Code session on the PC:** run `porch` directly.
+- **In a cloud session:** attach the PC folder first (`list_computer_folders`, then `request_computer_folder`), and run every `porch` command on that host. If the PC is not attached, say so. Do not fake the council.
 
-By default this asks **GPT and Gemini** at the same time. Longer questions can come on stdin (give no question text on the command line), and files can be attached (up to 60 KB each):
+Before the first use in a session, check with `porch --list-agents`. Every profile used must show `backend-available="true"`. The profiles live in `~/porch/config.json`; here that is `_DevEnv/porch/config.json`.
 
-```bash
-python3 .claude/skills/coordinator/ask.py --file src/phys.js <<'EOF'
-Question here.
-EOF
-```
+## Second opinion (council)
 
-Options:
-- `--ai gpt|gemini|grok|deepseek|mistral`: who to ask. Repeat it to ask several.
-- `--all`: asks everyone who is set up and skips the rest.
-- `--model NAME`: only with a single `--ai`. Defaults can also be set with `OPENAI_MODEL`, `GEMINI_MODEL`, `XAI_MODEL`, `DEEPSEEK_MODEL` or `MISTRAL_MODEL`.
-- `--role TEXT`: replaces the default reviewer role.
-- `--list-models`: shows the models each key can use.
-
-## Steps
-
-1. **Write a self-contained brief.** The other AIs cannot see the repository or this chat. Include:
+1. **Form Claude's own view first.**
+2. **Write `q.md`** as a self-contained brief. Include:
    - the goal
    - the constraints: YouTube Playables size limits, original IP, LtF-style launch-and-upgrade, pig in mud, vertical climb to the Moon, Unity 6 WebGL
    - the options being considered
    - the exact question
-   Attach only the files that matter.
-2. **Form Claude's own view first,** so the others confirm or challenge it rather than replace it.
-3. **Keep private things out.** Never send:
-   - Jasser's email or other personal details
-   - keys or tokens, or `.env` or settings files
-   - decompiled code or SWFs
-   - anything from `docs/PERMISSIONS.md` beyond "we have the original developer's permission"
-4. **Run the script.** If a member fails, say so plainly. Never invent an answer for a member who did not reply.
-5. **Report back** in this shape:
-   - **Council:** one short summary per member (Claude, GPT, Gemini, ...), quoting key lines.
-   - **Agree / differ:** where they agree, and the disagreements with each side's reason.
-   - **Recommendation:** one clear pick, and what would change it.
-6. Make no code change from council advice until Jasser approves it, unless he already asked for the change itself.
+   - the relevant file paths
+   The reviewers can read the repo, read-only.
+3. **Round 1:** send the same file to each member separately.
+   ```bash
+   porch review ask -a codex    --progress none --prompt-file q.md
+   porch review ask -a agy-neon --progress none --prompt-file q.md
+   ```
+4. **Round 2,** only if they disagree: give each member both answers. Each must settle every disagreement or state it exactly.
+5. **Claude decides on the evidence** and records the decision in `docs/decisions/YYYY-MM-DD-topic.md`:
+   - question
+   - each view
+   - decision and why
+6. **Report to Jasser:**
+   - one short summary per member (Claude, Codex, Gemini)
+   - where they agree and where they differ
+   - the decision
 
-## Setup (one time per AI, done by Jasser)
+## Code review and delegation
 
-Each AI needs two things in the cloud environment's settings (environment menu → Edit):
-- its **host** under allowed domains
-- its **key**, either:
-  - as a **network secret** (preferred): that host, header `Authorization`, value `Bearer <key>`. The proxy adds it, and the key never appears in the session.
-  - or as the **environment variable** below.
+- **Review a diff:**
+  ```bash
+  git diff main... | porch review code -a agy-neon --diff
+  ```
+- **Codex implements:** always in its own worktree and branch, never in the main checkout.
+  ```bash
+  git worktree add -b codex/<topic> ../chicken-can-fly-wt/codex-<topic> <base>
+  porch-bg <topic> ../chicken-can-fly-wt/codex-<topic> delegate -a codex-medium --persist-session --name <topic> --prompt-file .brief.md
+  porch delegate wait run_codex-medium-<topic> --timeout 3600
+  porch delegate --continue-run <run_id> -a codex --prompt-file fixes.md
+  ```
+  - The brief covers: goal, working root, files it owns, constraints, acceptance criteria, checks to run, report format.
+  - Afterwards Claude reads the diff itself, runs the checks itself, and gets a Gemini review before merging.
+  - Project checks:
+    - `python3 build.py --check`
+    - `python3 tests/smoke.py`
+    - `node tools/sim.js`
+    - `dotnet run --project unity/CoreTests`
+    - for Unity, the YouTube build size report
+- **Quota:** `porch quota` shows Codex's 5-hour and weekly limits. Use `codex-medium` and `agy-flash` for cheap jobs.
 
-| AI | Host | Variable | Get a key |
-|---|---|---|---|
-| GPT | `api.openai.com` | `OPENAI_API_KEY` | platform.openai.com |
-| Gemini | `generativelanguage.googleapis.com` | `GEMINI_API_KEY` | aistudio.google.com |
-| Grok | `api.x.ai` | `XAI_API_KEY` | console.x.ai |
-| DeepSeek | `api.deepseek.com` | `DEEPSEEK_API_KEY` | platform.deepseek.com |
-| Mistral | `api.mistral.ai` | `MISTRAL_API_KEY` | console.mistral.ai |
+## Rules
 
-Never paste a key into chat, code or a commit. A new session picks up new keys.
+- **Routine decisions** go to the council, and Claude decides. Routine means design, balance with a changelog entry, code structure, and merges into the working branch.
+- **Always ask Jasser first** before:
+  - spending money
+  - publishing
+  - uploading or generating assets on his accounts
+  - live player data
+  - force-pushing
+  - accounts or security
+  - anything that touches `docs/PERMISSIONS.md`
+- **Never add API-key or pay-per-use backends.**
+- **Never put in a prompt:**
+  - Jasser's email or other personal details
+  - keys
+  - decompiled code or SWFs
+  - permission details beyond "we have the original developer's permission"
+- **Label results honestly:** VERIFIED LIVE, VERIFIED BY TEST or NOT VERIFIED. Never invent an answer for a member who did not reply.

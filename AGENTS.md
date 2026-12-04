@@ -89,8 +89,8 @@ Jasser chose to move the game to **Unity 6** (WebGL build for YouTube Playables 
 **Saved for a possible future game (Jasser, 2026-12-02):** a contraption builder: place bought parts on a small grid (crates, wings, rockets, fans, balloons). "B-lite" version: the build sets the flight numbers, the Learn to Fly 1 model still flies the craft, and parts wobble on springy joints and break off in crashes. Keep it clearly unlike Bad Piggies (no green pigs, no similar name or look).
 Parts with special abilities (e.g. a cannon mini-game launcher, gliders), cosmetics/hats as a post-space cash sink, daily seeded challenge, more obstacle variety per layer, music (original, synthesized), localization, accessibility pass.
 
-## Second opinions (Claude Code)
-`.claude/skills/coordinator/` lets Claude ask other AIs (GPT and Gemini by default; Grok, DeepSeek and Mistral optional) for council opinions (`python3 .claude/skills/coordinator/ask.py "question"`). Each AI needs its host allowed and a key in the cloud environment; see the skill's `SKILL.md`. Never send personal details, keys or decompiled code.
+## AI council (Claude Code)
+Claude coordinates; Codex (ChatGPT Plus login) and Gemini (Antigravity `agy`, Google AI Pro login) give second opinions, review diffs or implement on their own branch through `porch` on Jasser's PC. No API keys. How to use it: `.claude/skills/coordinator/SKILL.md`; setup: `docs/AI_TEAM_SETUP.md`; decisions go in `docs/decisions/`. Never put personal details, keys or decompiled code in a prompt.
 
 ## Handoff
 New session or account? Read `HANDOFF.md` first for current status, in-flight branches and next steps.
