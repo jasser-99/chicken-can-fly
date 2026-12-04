@@ -1,6 +1,7 @@
 // Materials and simple meshes for the game, made in code.
 // Shaders live in Assets/Resources so they are always included in the web build.
-// If the toon shader cannot run on a device, shapes fall back to the bundled URP Lit material (Resources/WhenPigsFlyShape).
+// If the toon or glow shader cannot run on a device, shapes fall back to our plain shader (Resources/WhenPigsFlyPlain),
+// then the bundled URP Lit material (Resources/WhenPigsFlyShape), then URP Lit by name. Never a material from a missing shader.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,7 +10,7 @@ namespace WhenPigsFly
 {
     public static class Looks
     {
-        static Shader toonShader, glowShader, skyShader;
+        static Shader toonShader, glowShader, skyShader, plainShader;
         static Material litBase;
         static bool loaded;
         static readonly Dictionary<long, Material> cache = new Dictionary<long, Material>();
@@ -25,17 +26,34 @@ namespace WhenPigsFly
             toonShader = Resources.Load<Shader>("WhenPigsFlyToon");
             glowShader = Resources.Load<Shader>("WhenPigsFlyGlow");
             skyShader = Resources.Load<Shader>("WhenPigsFlySky");
+            plainShader = Resources.Load<Shader>("WhenPigsFlyPlain");
             litBase = Resources.Load<Material>("WhenPigsFlyShape");
             ToonOK = toonShader != null && toonShader.isSupported;
-            if (!ToonOK) Debug.LogWarning("[When Pigs Fly] Toon shader unavailable; using the plain lit material.");
+            if (!ToonOK) Debug.LogWarning("[When Pigs Fly] Toon shader unavailable; using the plain fallback.");
         }
 
         public static Color Hex(int hex) => new Color(((hex >> 16) & 255) / 255f, ((hex >> 8) & 255) / 255f, (hex & 255) / 255f);
 
-        static Material Lit(Color c)
+        /// <summary>Fallback material: our plain shader, else the bundled Lit material, else URP Lit/Unlit by name,
+        /// else Unity's error shader (always present). Instancing is on whenever the shader supports it,
+        /// so InstancedPool keeps working.</summary>
+        static Material Lit(Color c, float emission = 0f)
         {
-            var m = litBase != null ? new Material(litBase) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.color = c;
+            Material m;
+            if (plainShader != null && plainShader.isSupported) m = new Material(plainShader);
+            else if (litBase != null) m = new Material(litBase);
+            else
+            {
+                Shader s = Shader.Find("Universal Render Pipeline/Lit");
+                if (s == null || !s.isSupported) s = Shader.Find("Universal Render Pipeline/Unlit");
+                if (s == null) s = Shader.Find("Hidden/InternalErrorShader");
+                Debug.LogWarning("[When Pigs Fly] Plain shader and bundled material missing; using " + (s != null ? s.name : "nothing"));
+                if (s == null) return null;
+                m = new Material(s);
+            }
+            m.enableInstancing = m.shader.name != "Hidden/InternalErrorShader";
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c); else m.color = c;
+            if (m.HasProperty("_Emission")) m.SetFloat("_Emission", emission);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", .15f);
             return m;
         }
@@ -55,7 +73,7 @@ namespace WhenPigsFly
                 m.SetColor("_OutlineColor", Hex(outlineHex));
                 m.SetFloat("_UseVertexColor", vertexColor ? 1 : 0);
             }
-            else m = Lit(Hex(hex));
+            else m = Lit(Hex(hex), emission);
             cache[key] = m; return m;
         }
 
@@ -70,7 +88,7 @@ namespace WhenPigsFly
                 m = new Material(glowShader) { enableInstancing = true };
                 m.SetColor("_BaseColor", Hex(hex)); m.SetFloat("_Intensity", intensity); m.SetFloat("_Radial", radial ? 1 : 0);
             }
-            else m = Lit(Hex(hex));
+            else m = Lit(Hex(hex), 1f);   // glow without its shader: full self light so it still reads as bright
             cache[key] = m; return m;
         }
 
@@ -126,12 +144,15 @@ namespace WhenPigsFly
     public class InstancedPool
     {
         struct P { public bool on; public Vector3 pos, vel; public float t, life, s0, s1, grav, drag, rot, vrot; public Vector3 stretch; }
-        readonly Mesh mesh; readonly Material mat; readonly P[] ps; readonly Matrix4x4[] mats; int next; RenderParams rp;
+        readonly Mesh mesh; readonly Material mat; readonly P[] ps; readonly Matrix4x4[] mats; readonly bool instanced; int next; RenderParams rp;
 
         public InstancedPool(Mesh mesh, Material mat, int capacity)
         {
             this.mesh = mesh; this.mat = mat; ps = new P[capacity]; mats = new Matrix4x4[capacity];
-            rp = new RenderParams(mat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
+            // One batched call when the device and material allow it; otherwise draw each one (slower, but never fails).
+            instanced = mat != null && SystemInfo.supportsInstancing && mat.enableInstancing;
+            if (mat != null) rp = new RenderParams(mat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
+            else Debug.LogWarning("[When Pigs Fly] Effect pool has no material; it will not draw.");
         }
 
         public void Spawn(Vector3 pos, Vector3 vel, float life, float s0, float s1, float grav = 0, float drag = 0, Vector3 stretch = default)
@@ -156,7 +177,9 @@ namespace WhenPigsFly
                 float f = p.t / p.life, s = Mathf.Lerp(p.s0, p.s1, f) * (f > .7f ? (1 - f) / .3f : 1);
                 mats[n++] = Matrix4x4.TRS(p.pos, Quaternion.Euler(p.rot, p.rot * .7f, 0), Vector3.Scale(p.stretch, Vector3.one * Mathf.Max(0, s)));
             }
-            if (n > 0) Graphics.RenderMeshInstanced(rp, mesh, 0, mats, n);
+            if (n == 0 || mat == null) return;
+            if (instanced) Graphics.RenderMeshInstanced(rp, mesh, 0, mats, n);
+            else for (int i = 0; i < n; i++) Graphics.RenderMesh(rp, mesh, 0, mats[i]);
         }
     }
 }
