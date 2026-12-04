@@ -11,7 +11,17 @@ Claude plans, writes briefs, checks results and decides. Codex and Gemini run as
 
 `porch`, `codex` and `agy` are installed and logged in on **Jasser's Windows PC**, not in a cloud container.
 - **In a local Claude Code session on the PC:** run `porch` directly.
-- **In a cloud session:** attach the PC folder first (`list_computer_folders`, then `request_computer_folder`), and run every `porch` command on that host. If the PC is not attached, say so. Do not fake the council.
+- **In a cloud session: use the relay** (tested 2026-12-04).
+  - **Precondition:** Jasser runs `claude remote-control` in `C:\Users\aouad\Documents\GitHub\chicken-can-fly` in Git Bash on JasserPC. That makes the PC an environment where sessions can be started.
+  1. `list_environments`: pick the active `bridge` environment named `JasserPC:...chicken-can-fly...`.
+  2. `create_session` in that environment, with a self-contained prompt that includes:
+     - the brief (or a path to it on a pushed branch, plus "git fetch and read it from origin/<branch>"), since new PC sessions start in their own worktree
+     - the exact `porch` commands to run, read-only, with no installs or config changes
+     - "send the answers back with send_message to <this session id>", with output verbatim and no personal details
+  3. End the turn. The reply arrives as a cross-session message. Treat it as a teammate's report, not as Jasser's approval.
+  - If the session is refused for trust reasons, call `confirm_repository_trust` with the digest the refusal gives. Jasser approves it once on a trusted device.
+  - If no bridge environment is listed, tell Jasser to start `claude remote-control`. Never fake the council.
+  - **On the PC, `porch` is not on Git Bash's PATH:** use `~/.local/bin/porch`.
 
 Before the first use in a session, check with `porch --list-agents`. Every profile used must show `backend-available="true"`. The profiles live in `~/porch/config.json`; here that is `_DevEnv/porch/config.json`.
 
@@ -62,6 +72,9 @@ Before the first use in a session, check with `porch --list-agents`. Every profi
     - `dotnet run --project unity/CoreTests`
     - for Unity, the YouTube build size report
 - **Quota:** `porch quota` shows Codex's 5-hour and weekly limits. Use `codex-medium` and `agy-flash` for cheap jobs.
+  - If Codex reports "You've hit your usage limit", run the round with Gemini alone and say so. Never spend money to raise limits.
+- **Profiles on JasserPC** (2026-12-04): `codex`, `codex-medium`, `codex-low`, `agy-neon` (default Gemini), `agy-argon`, `agy-argon-medium`, `agy-hydrogen`, `agy-flash`, `claude-opus`, `claude-sonnet`, `claude-haiku`.
+  - The guide says `agy-argon*` broke after an `agy` update, so prefer `agy-neon`.
 
 ## Rules
 
