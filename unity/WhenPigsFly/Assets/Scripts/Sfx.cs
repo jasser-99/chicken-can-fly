@@ -74,13 +74,21 @@ namespace WhenPigsFly
             var c = AudioClip.Create("burst", n, 1, Rate, false); c.SetData(d, 0); return c;
         }
 
+        /// <summary>Restart the loops after the first tap: iPhone browsers can drop sounds started before the player touched the page.</summary>
+        public void Wake()
+        {
+            if (!engine.isPlaying) engine.Play();
+            if (!wind.isPlaying) wind.Play();
+        }
+
         /// <summary>Per frame: engine on/off, speed (m/s) and air density (wind fades in thin air).</summary>
         public void SetFlight(bool thrust, float speed, float rho)
         {
             engineVol = Mathf.MoveTowards(engineVol, thrust ? .55f : 0, Time.deltaTime * 4);
             windVol = Mathf.MoveTowards(windVol, Mathf.Min(.5f, speed * speed * rho / 22000f), Time.deltaTime * 2);
-            engine.volume = engineVol; engine.pitch = .9f + Random.value * .08f;
-            wind.volume = windVol; wind.pitch = .7f + Mathf.Min(1.3f, speed / 200f);
+            // smooth wobble instead of a new random pitch every frame; skip writes while silent
+            if (engineVol > .001f || engine.volume > 0) { engine.volume = engineVol; engine.pitch = .9f + Mathf.Min(.25f, speed * .0012f) + Mathf.Sin(Time.time * 18f) * .02f; }
+            if (windVol > .001f || wind.volume > 0) { wind.volume = windVol; wind.pitch = .7f + Mathf.Min(1.3f, speed / 200f); }
         }
 
         public void Play(string name, float vol = 1f)

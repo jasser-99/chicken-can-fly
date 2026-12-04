@@ -56,7 +56,8 @@ namespace WhenPigsFly
         Text hudBig, hudSmall, centre, banner, toast, fpsText, dropText; float bannerT, toastT, boltT, boltNext = 2, shake, fovKick, flashT;
         Image dropBtn, flash;
         readonly Dictionary<Obstacle, Transform> obsLive = new Dictionary<Obstacle, Transform>();
-        readonly List<Transform> coinPool = new List<Transform>();
+        readonly List<Transform> coinPool = new List<Transform>(), fuelPool = new List<Transform>();
+        readonly List<Obstacle> gone = new List<Obstacle>();
         Vector3 camOff, lookOff; bool camInit;
         double nextArc, nextHaz;
         readonly System.Random rnd = new System.Random();
@@ -104,11 +105,13 @@ namespace WhenPigsFly
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(.62f, .72f, .9f); RenderSettings.ambientEquatorColor = new Color(.6f, .64f, .7f); RenderSettings.ambientGroundColor = new Color(.45f, .5f, .4f);
+            DynamicGI.UpdateEnvironment();   // ambient set in code: rebuild the ambient probe the toon shader reads
             // post-processing: soft bloom on bright things, richer colour, gentle vignette
             foreach (var old in FindObjectsByType<Volume>(FindObjectsSortMode.None)) old.enabled = false;
             var vol = new GameObject("PostFX").AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var bloom = prof.Add<Bloom>(true); bloom.intensity.Override(.55f); bloom.threshold.Override(.92f); bloom.scatter.Override(.6f);
+            bloom.maxIterations.Override(3); bloom.downscale.Override(BloomDownscaleMode.Quarter);   // cheaper bloom on phones
             var grade = prof.Add<ColorAdjustments>(true); grade.saturation.Override(14f); grade.contrast.Override(8f);
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(.22f); vig.smoothness.Override(.45f);
             vol.profile = prof;
@@ -323,7 +326,7 @@ namespace WhenPigsFly
         void Launch()
         {
             run.Launch(88 * Math.PI / 180); centre.text = "";
-            sfx.Play("launch"); shake = .6f; fovKick = 10;
+            sfx.Wake(); sfx.Play("launch"); shake = .6f; fovKick = 10;
             for (int i = 0; i < 34; i++) smoke.Spawn(new Vector3(UnityEngine.Random.Range(-3f, 3f), 6, UnityEngine.Random.Range(-3f, 3f)), new Vector3(UnityEngine.Random.Range(-9f, 9f), UnityEngine.Random.Range(-3f, 2f), UnityEngine.Random.Range(-9f, 9f)), UnityEngine.Random.Range(1f, 2f), .8f, UnityEngine.Random.Range(2f, 3.4f), 0, 1.6f);
             for (int i = 0; i < 20; i++) sparks.Spawn(new Vector3(0, 6, 0), new Vector3(UnityEngine.Random.Range(-8f, 8f), UnityEngine.Random.Range(10f, 30f), UnityEngine.Random.Range(-8f, 8f)), UnityEngine.Random.Range(.3f, .7f), .2f, .05f, 10, 1);
         }
@@ -484,7 +487,6 @@ namespace WhenPigsFly
             float inDeck = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(DeckLo - 40, DeckLo + 60, (float)y)) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(DeckHi - 20, DeckHi + 60, (float)y)));
             if (skyDome != null)
             {
-                skyDome.position = cam.transform.position;
                 skyMat.SetFloat("_Alt", (float)y); skyMat.SetFloat("_K", k); skyMat.SetFloat("_Storm", storm);
                 skyMat.SetFloat("_Aurora", Mathf.InverseLerp(15000, 20000, (float)y) * (1 - Mathf.InverseLerp(30000, 36000, (float)y)));
                 skyMat.SetFloat("_MoonSize", .03f * (1 + k * 2.2f));
@@ -513,7 +515,7 @@ namespace WhenPigsFly
             if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) banner.text = ""; }
             if (toastT > 0) { toastT -= dt; if (toastT <= 0) toast.text = ""; }
             // obstacles near Pip
-            var gone = new List<Obstacle>();
+            gone.Clear();
             foreach (var kv in obsLive) if (kv.Key.Got || Math.Abs(kv.Key.Y - run.Y) > 420 || Math.Abs(kv.Key.X - run.X) > 320) gone.Add(kv.Key);
             foreach (var o in gone) { Destroy(obsLive[o].gameObject); obsLive.Remove(o); }
             foreach (var o in world.Obs)
@@ -534,6 +536,21 @@ namespace WhenPigsFly
                 if (ci >= 120) break;
             }
             for (int i = ci; i < coinPool.Count; i++) coinPool[i].gameObject.SetActive(false);
+            // fuel cans near Pip (pooled): a red can with a yellow cap
+            int fi = 0;
+            foreach (var f in world.Fuel)
+            {
+                if (f.Got || Math.Abs(f.Y - run.Y) > 260 || Math.Abs(f.X - run.X) > 200) continue;
+                if (fi >= fuelPool.Count)
+                {
+                    var can = Looks.Shape(null, "Cube", Looks.Toon(0xe74c3c, .2f), Vector3.zero, new Vector3(1.4f, 1.9f, .8f));
+                    Looks.Shape(can, "Cylinder", 0xffd23f, new Vector3(.25f, .58f, 0), new Vector3(.25f, .12f, .4f));
+                    fuelPool.Add(can);
+                }
+                var t = fuelPool[fi++]; t.gameObject.SetActive(true); t.position = new Vector3((float)f.X, (float)f.Y, 0); t.rotation = Quaternion.Euler(0, Time.time * 90 + (float)f.Y * 13, Mathf.Sin(Time.time * 3 + (float)f.Y) * 12);
+                if (fi >= 40) break;
+            }
+            for (int i = fi; i < fuelPool.Count; i++) fuelPool[i].gameObject.SetActive(false);
             // camera: beside Pip, tilting down to show the curved Earth as you climb
             Vector3 P = ship.position, u = sp > 3 ? new Vector3((float)(run.VX / sp), (float)(run.VY / sp), 0) : new Vector3(Mathf.Cos((float)run.Th), Mathf.Sin((float)run.Th), 0);
             Vector3 tp, tl;
@@ -550,6 +567,7 @@ namespace WhenPigsFly
             float sk = shake + (thr ? .06f * Mathf.Clamp((float)sp / 60, .3f, 1) : 0); shake = Mathf.Max(0, shake - dt * 1.4f);
             cam.transform.position = cp + (sk > 0 ? UnityEngine.Random.insideUnitSphere * sk : Vector3.zero);
             cam.transform.LookAt(P + lookOff, Vector3.up);
+            if (skyDome != null) skyDome.position = cam.transform.position;   // after the camera moves, so the sky never lags a frame
             float fov = aim ? 62 : 62 + Mathf.Min(30, (float)sp * .11f * (.4f + .6f * Mathf.Min(1, rho * 1.5f + .3f)));
             fov += fovKick; fovKick = Mathf.Max(0, fovKick - dt * 30);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, Mathf.Min(1, dt * 5));

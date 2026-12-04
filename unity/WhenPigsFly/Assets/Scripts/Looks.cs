@@ -72,6 +72,7 @@ namespace WhenPigsFly
                 m.SetFloat("_OutlineWidth", outline * OutlineScale);
                 m.SetColor("_OutlineColor", Hex(outlineHex));
                 m.SetFloat("_UseVertexColor", vertexColor ? 1 : 0);
+                m.SetShaderPassEnabled("SRPDefaultUnlit", outline * OutlineScale > 0f);   // no outline: skip the second pass entirely
             }
             else m = Lit(Hex(hex), emission);
             cache[key] = m; return m;

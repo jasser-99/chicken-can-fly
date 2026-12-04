@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace WhenPigsFly
 {
@@ -125,11 +126,11 @@ namespace WhenPigsFly
 
         static void ApplyAudio() { AudioListener.pause = Paused; AudioListener.volume = PlatformAudioOn ? 1f : 0f; }
 
-        // ---- called from the browser (SendMessage) ----
-        void OnYTPause() { Paused = true; Time.timeScale = 0f; ApplyAudio(); }
-        void OnYTResume() { Paused = false; Time.timeScale = 1f; ApplyAudio(); }
-        void OnYTAudio(string on) { PlatformAudioOn = on == "1"; ApplyAudio(); }
-        void OnYTLoaded(string data) { SaveJson = data ?? ""; Loaded = true; OnLoaded?.Invoke(SaveJson); }
-        void OnYTAdDone(string ok) { var cb = adCallback; adCallback = null; cb?.Invoke(ok == "1"); }
+        // ---- called from the browser (SendMessage). [Preserve] stops IL2CPP stripping them: nothing in C# calls them. ----
+        [Preserve] void OnYTPause() { Paused = true; Time.timeScale = 0f; ApplyAudio(); }
+        [Preserve] void OnYTResume() { Paused = false; Time.timeScale = 1f; ApplyAudio(); }
+        [Preserve] void OnYTAudio(string on) { PlatformAudioOn = on == "1"; ApplyAudio(); }
+        [Preserve] void OnYTLoaded(string data) { SaveJson = data ?? ""; Loaded = true; OnLoaded?.Invoke(SaveJson); }
+        [Preserve] void OnYTAdDone(string ok) { var cb = adCallback; adCallback = null; cb?.Invoke(ok == "1"); }
     }
 }

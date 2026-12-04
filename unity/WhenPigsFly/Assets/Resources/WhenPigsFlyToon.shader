@@ -50,7 +50,7 @@ Shader "WhenPigsFly/Toon"
                 float3 viewWS : TEXCOORD1;
                 half fog : TEXCOORD2;
                 half4 color : COLOR;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_INSTANCE_ID
             };
 
             Varyings vert (Attributes v)
@@ -77,7 +77,8 @@ Shader "WhenPigsFly/Toon"
                 half3 band = nl > 0.3h ? lit : (nl > -0.15h ? mid : _ShadeColor.rgb);
                 half3 baseC = _BaseColor.rgb * lerp(half3(1, 1, 1), i.color.rgb, _UseVertexColor);
                 half3 col = baseC * band * (l.color * 0.75h + SampleSH(n) * 0.55h);
-                half rim = pow(1.0h - saturate(dot(n, normalize(i.viewWS))), 3.0h);
+                half r1 = 1.0h - saturate(dot(n, normalize(i.viewWS)));
+                half rim = r1 * r1 * r1;                                  // no pow(): pow(0, y) can give NaN on some GPUs
                 col += _RimColor.rgb * rim * _RimStrength + baseC * _Emission;
                 col = MixFog(col, i.fog);
                 return half4(col, 1);
@@ -97,7 +98,7 @@ Shader "WhenPigsFly/Toon"
             #pragma multi_compile_fog
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; half fog : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; half fog : TEXCOORD0; UNITY_VERTEX_OUTPUT_INSTANCE_ID };
 
             Varyings vert (Attributes v)
             {
@@ -117,7 +118,7 @@ Shader "WhenPigsFly/Toon"
             half4 frag (Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                clip(_OutlineWidth - 0.00001);
+                // no clip(): materials without an outline switch this pass off (Looks.Toon), which keeps phone GPUs' hidden-surface removal working
                 return half4(MixFog(_OutlineColor.rgb, i.fog), 1);
             }
             ENDHLSL
