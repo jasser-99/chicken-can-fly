@@ -10,6 +10,7 @@
 *.csproj
 !CoreTests/CoreTests.csproj
 !Sim/Sim.csproj
+!TypeCheck/TypeCheck.csproj
 *.sln
 *.slnx
 *.pidb
@@ -24,3 +25,5 @@ CoreTests/bin/
 CoreTests/obj/
 Sim/bin/
 Sim/obj/
+TypeCheck/bin/
+TypeCheck/obj/
