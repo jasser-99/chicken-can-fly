@@ -21,7 +21,6 @@ namespace WhenPigsFly
         Cat tab = Cat.Frame; bool settingsTab;
         readonly List<GameObject> rows = new List<GameObject>();
         readonly Dictionary<string, Button> tabs = new Dictionary<string, Button>();
-        const float FT = 3.28084f;
 
         static readonly Color Ink = new Color(.12f, .14f, .19f, 1), Paper = new Color(.98f, .96f, .9f, .97f), Green = new Color(.3f, .75f, .4f), Yellow = new Color(1f, .83f, .25f), Grey = new Color(.75f, .76f, .78f);
 
@@ -78,8 +77,8 @@ namespace WhenPigsFly
             foreach (var r in rows) Destroy(r); rows.Clear();
             var F = Hangar.Frames[save.Fit.Frame];
             var K = Hangar.StatsOf(save.Fit, save.Own);
-            header.text = $"${save.Cash:N0}    best {save.Best * FT:N0} ft    flight {save.Flights + 1}";
-            info.text = $"{F.Name} · stages {K.Nst}/{F.StageMounts} · gadgets {Count(save.Fit.Gadgets)}/{F.GadgetMounts} · climb about {Flight.Predict(K) * FT:N0} ft";
+            header.text = $"${save.Cash:N0}    best {Units.Len(save.Best)}    flight {save.Flights + 1}";
+            info.text = $"{F.Name} · stages {K.Nst}/{F.StageMounts} · gadgets {Count(save.Fit.Gadgets)}/{F.GadgetMounts} · climb about {Units.Len(Flight.Predict(K))}";
             foreach (var kv in tabs)
             {
                 bool on = kv.Key == "MORE" ? settingsTab : !settingsTab && kv.Key == TabName(tab);
@@ -152,7 +151,7 @@ namespace WhenPigsFly
                 case Cat.Frame: var f = Hangar.Frames[i]; return $"{f.StageMounts} stages · {f.GadgetMounts} gadgets · {f.Blurb}";
                 case Cat.Stage: var s = Hangar.Stages[i]; return $"push {s.Thrust:0} · burn {s.Burn:0.#} s · {s.Blurb}";
                 case Cat.Gadget: return Hangar.Gadgets[i].Blurb;
-                default: return $"launch speed {24 * Math.Pow(1.24, i) * 2.23694:0} mph";
+                default: return $"launch speed {Units.Spd(24 * Math.Pow(1.24, i))}";
             }
         }
 
@@ -170,6 +169,7 @@ namespace WhenPigsFly
                 Place(b, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(-140, 4), new Vector2(-4, -4));
             }
             Setting("Graphics (Low: no outlines or glow, faster on older phones)", save.Gfx == 0 ? "LOW" : save.Gfx == 1 ? "HIGH" : "AUTO", () => save.Gfx = save.Gfx == -1 ? 0 : save.Gfx == 0 ? 1 : -1);
+            Setting("Units", save.Units == "met" ? "METRES" : "FEET", () => save.Units = save.Units == "met" ? "imp" : "met");
             Setting("Show frame rate", Prefs.ShowFps ? "ON" : "OFF", () => Prefs.ShowFps = !Prefs.ShowFps);
         }
 
@@ -216,6 +216,15 @@ namespace WhenPigsFly
         {
             var rt = (RectTransform)b.transform; rt.pivot = pivot; rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
         }
+    }
+
+    /// <summary>Lengths and speeds for display. The game works in metres and m/s; feet and mph are the default
+    /// (save.Units "met" switches to metres and km/h, as in the web game).</summary>
+    public static class Units
+    {
+        public static bool Metric;
+        public static string Len(double m) => Metric ? (Math.Abs(m) >= 10000 ? $"{m / 1000:0.0} km" : $"{m:N0} m") : $"{m * 3.28084:N0} ft";
+        public static string Spd(double mps) => Metric ? $"{mps * 3.6:N0} km/h" : $"{mps * 2.23694:N0} mph";
     }
 
     /// <summary>Per-device settings that don't belong in the cloud save.</summary>

@@ -52,7 +52,22 @@ Labels:
   - The flight ends on the Moon at 50 km.
   - The full save goes to YouTube's cloud save. Old saves that only stored the best height are carried over.
   - Graphics setting: Low, High or Auto.
-- **Status:** NOT VERIFIED (build 3 running).
+- **Hooks from Gemini's review:**
+  - a glowing ring in the sky at the next new chapter
+  - parts clank on with a bounce in the hangar
+  - the Moon keeps growing until the 50 km finale
+  - a feet/metres toggle under MORE
+- **Status:**
+  - **Type-checked:** `dotnet build unity/TypeCheck` compiles every game script against stand-ins for Unity's API, with and without the WebGL code paths. That's not a real Unity compile.
+  - **Not built yet:** builds 3 and 4 need Jasser's approval (see "Waiting for Jasser").
+  - The fitting rules (fit, remove, frame-change trimming, strongest stage at the bottom) moved into the core and are VERIFIED BY TEST.
+
+## Waiting for Jasser on JasserPC
+Two relay sessions wait for a permission approval that nobody could give overnight. In the Claude app, open each one and approve:
+1. **"Relay: Unity build 3 (hangar screen), read-only"**: runs the Unity WebGL build. It builds the commit it fetched (`ac9c5f6`), which is older than the branch tip, so building the latest commit instead is better. It's read-only.
+2. **"Council relay: Gemini code-reviews the hangar screen"**: lets it write its brief file, then Gemini reviews the new code.
+
+**"Relay: Unity rebuild 2"** finished its build but waits for an OK to commit `.meta` files. Codex can do that instead.
 
 ## Decisions for Jasser
 1. **Game length:** the Moon in about 57 flights (default), or about 44 (Gemini's view)? It's one setting, `Economy.PayScale`, where 1.3 gives about 44 flights.

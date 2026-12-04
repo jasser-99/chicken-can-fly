@@ -33,7 +33,7 @@ namespace WhenPigsFly
         const float DeckLo = 620, DeckHi = 800;
 
         Camera cam; Light sun; float sunBase;
-        Transform farm, ship, flame, flameCore, skyDome, deckRoot, stormRoot, bolt;
+        Transform farm, ship, flame, flameCore, skyDome, deckRoot, stormRoot, bolt, goalRing; float fitPunch;
         Material skyMat;
         Sfx sfx;
         Run run; World world;
@@ -66,7 +66,7 @@ namespace WhenPigsFly
             BuildHud();
             hangar = HangarScreen.Create(canvasT, hudFont);
             hangar.OnFly = () => { inHangar = false; hangar.Hide(); NewRun(); };
-            hangar.OnFitChanged = NewRun;
+            hangar.OnFitChanged = () => { NewRun(); fitPunch = 1; sfx.Play("hit", .35f); };   // parts clank on
             hangar.OnSettingsChanged = ApplyGraphics;
             sfx = Sfx.Create();
             smoke = new InstancedPool(Looks.Builtin("Sphere"), Looks.Toon(0xeef1f4, .55f, 0), 160);
@@ -110,6 +110,7 @@ namespace WhenPigsFly
         /// Auto starts on High and switches to Low if the frame rate stays under 40 while flying.</summary>
         void ApplyGraphics()
         {
+            Units.Metric = save.Units == "met";
             bool low = save.Gfx == 0 || (save.Gfx == -1 && autoLow);
             Looks.SetOutlines(!low);
             if (bloomFx != null) bloomFx.active = !low;
@@ -225,6 +226,14 @@ namespace WhenPigsFly
                 Looks.Shape(stormRoot, "Sphere", stormMat, new Vector3(x, y, z), new Vector3(s * 1.7f, s * .8f, s * 1.3f));
             }
             StaticBatchingUtility.Combine(stormRoot.gameObject);
+            // the next chapter you haven't reached yet: a glowing ring in the sky at its height
+            goalRing = new GameObject("Goal ring").transform;
+            for (int i = 0; i < 24; i++)
+            {
+                float a = i * Mathf.PI * 2 / 24;
+                Looks.Shape(goalRing, "Cube", Looks.Glow(0xffd43b, 1.2f), new Vector3(Mathf.Cos(a) * 26, 0, Mathf.Sin(a) * 26), new Vector3(7.2f, .5f, .5f), new Vector3(0, -a * Mathf.Rad2Deg + 90, 0));
+            }
+            goalRing.gameObject.SetActive(false);
             bolt = new GameObject("Lightning").transform; bolt.gameObject.SetActive(false);
             for (int i = 0; i < 12; i++) Looks.Shape(bolt, "Cube", Looks.Glow(0xeaf2ff, 2.5f), Vector3.zero, Vector3.one);
         }
@@ -545,7 +554,7 @@ namespace WhenPigsFly
             if (newBest) YouTube.SendScore(save.Best * FT);
             string reached = ""; foreach (var ch in Chapters) if (run.MaxAlt >= ch.y) reached = ch.n;
             string title = run.End == "moon" ? "PIGS ON THE MOON!" : run.End == "boom" ? "KABOOM!" : run.Space ? "SPACE!" : newBest ? "NEW BEST!" : "Nice climb!";
-            centre.text = title + $"\n{run.MaxAlt * FT:N0} ft" + (reached != "" ? $" · {reached}" : "") +
+            centre.text = title + $"\n{Units.Len(run.MaxAlt)}" + (reached != "" ? $" · {reached}" : "") +
                           $"\n+${pay:N0}" + (bonus > 0 ? $"   +${bonus:N0} for {fresh} new chapter{(fresh > 1 ? "s" : "")}!" : "") +
                           $"\ntap for the hangar";
             if (run.End == "moon") { sfx.Play("chapter"); banner.text = "THE MOON\n<size=15>One small trot for a pig...</size>"; bannerT = 4f; }
@@ -557,12 +566,13 @@ namespace WhenPigsFly
             float dt = Time.deltaTime;
             bool aim = run.St == Phase.Aim, fly = run.St == Phase.Fly && run.End == null;
             double sp = Math.Sqrt(run.VX * run.VX + run.VY * run.VY), y = Math.Max(0, run.Y);
-            float k = (float)Math.Min(1.2, y / Rules.SPACE), rho = (float)Rules.Rho(y);
+            float k = (float)Math.Min(Economy.MoonAlt / Rules.SPACE, y / Rules.SPACE), rho = (float)Rules.Rho(y);   // past 1 the Moon keeps growing toward the finale
             // ship and engine
             if (ship.gameObject.activeSelf)
             {
                 ship.position = aim ? new Vector3(0, 6.85f, 0) : new Vector3((float)run.X, (float)Math.Max(.6, run.Y), 0);
                 ship.rotation = Quaternion.Euler(0, 0, (float)((aim ? 88 * Math.PI / 180 : run.Th) * Mathf.Rad2Deg));
+                if (fitPunch > 0) { fitPunch = Mathf.Max(0, fitPunch - dt * 3); ship.localScale = Vector3.one * 1.25f * (1 + .12f * Mathf.Sin(fitPunch * 9) * fitPunch); }
             }
             bool thr = fly && run.Thrusting;
             flame.gameObject.SetActive(thr); flameCore.gameObject.SetActive(thr);
@@ -592,6 +602,11 @@ namespace WhenPigsFly
             RenderSettings.fogStartDistance = Mathf.Lerp(Mathf.Lerp(160, 2500, clear), 12, Mathf.Max(inDeck, storm * .6f));
             RenderSettings.fogEndDistance = Mathf.Lerp(Mathf.Lerp(1400, 8500, clear), 110, Mathf.Max(inDeck, storm * .5f));
             farm.gameObject.SetActive(cam.transform.position.y < 9000);
+            // goal ring at the next unreached chapter, centred on Pip's column of air
+            int gi = save.Chapters; while (gi < Chapters.Length && Chapters[gi].y <= run.MaxAlt) gi++;
+            bool ringOn = !aim && gi < Chapters.Length;
+            if (goalRing.gameObject.activeSelf != ringOn) goalRing.gameObject.SetActive(ringOn);
+            if (ringOn) { goalRing.position = new Vector3((float)run.X, (float)Chapters[gi].y, 0); goalRing.Rotate(new Vector3(0, dt * 20, 0)); }
             deckRoot.gameObject.SetActive(y < DeckHi + 3000); stormRoot.gameObject.SetActive(y > 1400 && y < 4500);
             // lightning in the storm
             boltT -= dt;
@@ -696,13 +711,13 @@ namespace WhenPigsFly
             flashT = Mathf.Max(0, flashT - dt * 2.2f); flash.color = new Color(1, 1, 1, flashT);
             if (!aim)
             {
-                hudBig.text = $"{y * FT:N0} ft";
+                hudBig.text = Units.Len(y);
                 string next = "Beyond space!";
-                foreach (var ch in Chapters) if (ch.y > Math.Max(run.MaxAlt, y)) { next = $"{(ch.y - y) * FT:N0} ft to {ch.n}"; break; }
+                foreach (var ch in Chapters) if (ch.y > Math.Max(run.MaxAlt, y)) { next = $"{Units.Len(ch.y - y)} to {ch.n}"; break; }
                 double fuel = run.FuelLeft(), fuelMax = 0; for (int i = 0; i < run.Stages.Length; i++) fuelMax += run.K.FuelOf(i);
-                hudSmall.text = $"{sp * MPH:N0} mph · {run.Coins} coins · hull {run.Hp}/{run.HpMax}\nfuel {Math.Round(100 * fuel / Math.Max(1e-6, fuelMax))}% · {next}";
+                hudSmall.text = $"{Units.Spd(sp)} · {run.Coins} coins · hull {run.Hp}/{run.HpMax}\nfuel {Math.Round(100 * fuel / Math.Max(1e-6, fuelMax))}% · {next}";
             }
-            else { hudBig.text = save.Best > 0 ? $"best {save.Best * FT:N0} ft" : "When Pigs Fly"; hudSmall.text = inHangar ? "" : $"${save.Cash:N0}"; }
+            else { hudBig.text = save.Best > 0 ? $"best {Units.Len(save.Best)}" : "When Pigs Fly"; hudSmall.text = inHangar ? "" : $"${save.Cash:N0}"; }
             bool showFps = Prefs.ShowFps; if (fpsText.gameObject.activeSelf != showFps) fpsText.gameObject.SetActive(showFps);
             fpsAcc += Time.unscaledDeltaTime; fpsN++;
             if (fpsAcc > .5f)
