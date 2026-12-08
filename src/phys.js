@@ -4,11 +4,11 @@ const A1U=.6;   /* one reference px/frame in m/s (1 m = 1 reference foot, 30 fps
 const LAYERS=[{y:0,n:'Low Sky'},{y:600,n:'Cloud Deck'},{y:1500,n:'High Sky'},{y:4000,n:'Jet Stream'},{y:8000,n:'Upper Sky'},{y:13000,n:'Stratosphere'},{y:20000,n:'Mesosphere'},{y:26000,n:'Edge of Space'},{y:SPACE,n:'SPACE'}];
 /* parts: each item has a tier i; owned items can be upgraded 0..3 */
 const ITEMS={
-  launcher:['Slingshot','Catapult','Trebuchet','Cannon','Steam Piston','Air Cannon','Mag Rail','Railgun'],
-  body:['Cardboard Box','Bucket','Oil Barrel','Tin Capsule','Bathtub Racer','Alloy Pod','Shuttle Nose','Titan Shell'],
-  engine:['Soda Rocket','Firework','Model Rocket','Jet Engine','Afterburner','Ion Drive','Plasma Drive','Fusion Torch'],
-  fins:['Paper Fins','Wood Fins','Steel Fins','Carbon Wings','Swept Wings','Glider Wings'],
-  boost:['Spring Kick','Gas Canister','Nitro Bottle','Pulse Charge','Warp Kick'],
+  launcher:['Fence-Post Slingshot','Hay Catapult','Barn Trebuchet','Hay Cannon','Steam Piston','Air Cannon','Mag Rail','Railgun'],
+  body:['Apple Crate','Milk Pail','Feed Barrel','Silo Capsule','Pig Trough Racer','Milk Churn','Stovepipe Stack','Pig Iron Moonship'],
+  engine:['Soda Bottle','County-Fair Fireworks','Propane Tank','Crop Duster Jet','Tractor Turbo','Pigpen Biogas','Steam Thresher','Blue-Moon Boiler'],
+  fins:['Feed-Sack Fins','Barn-Door Fins','Weathervane Fins','Windmill Wings','Scarecrow Wings','Crop Duster Wings'],
+  boost:['Bedspring Kick','Kettle Kicker','Pressure Cooker','Seltzer Siphon','Thunder Churn'],
   stages:['1 Stage','2 Stages','3 Stages','4 Stages']
 };
 /* special parts (#1): alternatives you can equip instead of the ladder part in that slot. Their index sits just past the ladder.

@@ -157,7 +157,7 @@ function play(seed) {
   }
   let streak = 0, worst = 0; for (const x of flights) { if (x.act !== 1) break; if (x.goals || x.chapters.length) streak = 0; else worst = Math.max(worst, ++streak) }
   const gl = flights.slice(0, 20).map(x => x.goals || 0);
-  const early = flights.slice(0, 17).map(x => x.bought.length), cat = flights.findIndex(x => x.bought.includes('Catapult')) + 1;
+  const early = flights.slice(0, 17).map(x => x.bought.length), cat = flights.findIndex(x => x.bought.includes('Hay Catapult')) + 1;
   const inc = flights.slice(0, 17).map(x => x.earned / Math.max(1, flights[0].earned)), parts = s.partRatios || [];
   return { reach, flights: flights.length, minutes, air, done: s.chap >= CHAPTERS.length, early, cat, inc, parts, worst, gl };
 }
@@ -176,7 +176,7 @@ console.log(`\nShape (median): income vs flight 1 for flights 1-17: ${[...Array(
 console.log(`New parts in Act 1 cost (in flights of the last flight's income): median ${pr.length ? pr[pr.length >> 1].toFixed(1) : '-'}, middle half ${pr.length ? pr[pr.length >> 2].toFixed(1) + '-' + pr[(pr.length * 3) >> 2].toFixed(1) : '-'}`);
 console.log(`Act 1 goals met per flight (median, flights 1-20): ${[...Array(20).keys()].map(k => med(runs.map(r => r.gl[k] || 0))).join(' ')}   (reference 15-day guide: 1 or 2 a day, all 20 by day 16)`);
 console.log(`Longest Act 1 run of flights with no goal or landmark (worst run): ${Math.max(...runs.map(r => r.worst))}   (target: 2 or fewer)`);
-console.log(`Early game (median): items bought before flights 1-17: ${[...Array(17).keys()].map(k => med(runs.map(r => r.early[k] || 0))).join(' ')}; Catapult bought before flight ${med(runs.map(r => r.cat))}`);
+console.log(`Early game (median): items bought before flights 1-17: ${[...Array(17).keys()].map(k => med(runs.map(r => r.early[k] || 0))).join(' ')}; Hay Catapult bought before flight ${med(runs.map(r => r.cat))}`);
 console.log(`Act 1 done: ${a1.reached ? `${a1.flights} flights, ${a1.minutes.toFixed(0)} min` : 'not reached'}   target ~17 flights (Learn to Fly 1 'good player' pace)`);
 const sp = rows[rows.length - 1];
 const ma = med(runs.map(r => r.air)), mm = med(runs.map(r => r.minutes));
