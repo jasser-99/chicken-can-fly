@@ -1,49 +1,58 @@
-# HANDOFF: Chicken Can Fly (for any new Claude session/account)
+# HANDOFF: When Pigs Fly, formerly Chicken Can Fly (for any new Claude session/account)
 
 Start here. Then read `AGENTS.md` (rules, code map, build/test) before changing anything.
 
 ## TL;DR
-- **Game:** original HTML5 launch-and-upgrade game for **YouTube Playables** (Learn-to-Fly-3-style loop). Pip the chicken builds a rocket and climbs through 9 sky layers to space (30 km).
+- **Game:** original HTML5 launch-and-upgrade game for **YouTube Playables** (Learn-to-Fly-3-style loop). Pip the pig builds a rocket, crosses the farm valley (Act 1), then climbs to space (30 km, Act 2).
 - **Repo:** https://github.com/jasser-99/chicken-can-fly · **Live (GitHub Pages):** https://jasser-99.github.io/chicken-can-fly/ (Pages must be enabled: Settings → Pages → Deploy from branch → `main` / root)
-- **Owner:** Jasser (@jasser-99). Plans to submit to the YouTube Playables partner form (3 games: Chicken Can Fly, Smash Lab, Power Wash Park).
+- **Owner:** Jasser (@jasser-99). Plans to submit to the YouTube Playables partner form (3 games: When Pigs Fly, Smash Lab, Power Wash Park).
 - **Build:** `python3 build.py` (src/ → index.html, needs node) · **Test:** `python3 tests/smoke.py` (Playwright) · CI runs both on every PR.
 
-## Current state (as of 2026-12-01 ~04:20 ET)
+## Update 2026-12-02 (branch `claude/optimistic-davinci-etok4s`, not on `main` yet)
+- **Hero is now Pip the pig** and the game is **When Pigs Fly** (working title; a couple of small games already use that name). Story, logo, icons, achievements and store images redone. Mud: belly bounces (`skip` event) and belly slides spray mud and leave a trail (`ART.setMud`, `mudTick`).
+- **Permission:** both Light Bringer emails name "Chicken Can Fly". Ask Jean-Marie to confirm the permission covers the renamed game before release (see `docs/PERMISSIONS.md`).
+- **Two acts:** Act 1 (distance) uses Learn to Fly 1's economy and flight physics (`motionA1`), Act 2 (height) our own. Sim: Act 1 ≈ 28 flights, space ≈ 90 (see `AGENTS.md` Balance).
+- **Flight feel:** air streaks, low clouds, depth ground + closer Act 1 camera (`#flat` in the URL shows the old look). Units: feet/mph by default, MPH/KM/H toggle.
+- **Playtest links:** `#newgame`, `#money`, `#flat` (combinable).
+- **3D test:** `proto3d/` (separate page, same physics). Jasser is comparing it with the 2D game.
+- **Backlog:** contraption-builder idea saved for a future game (`AGENTS.md`).
+- **Unity: paused (2026-12-05).** Jasser went back to the 2D HTML5 game as the main track. The Unity project built clean but is not maintained; see the AGENTS.md section "Unity version (paused)". The hangar design (`docs/design/HANGAR.md`) may move into the 2D game.
+- **Open:** PR to `main` when Jasser asks; real-phone check of feel and frame rate; tune early Act 1 stalls (worst run 12 flights without a goal).
+
+## Earlier state (as of 2026-12-01 ~04:20 ET)
 Done and on `main`:
 - Full game: intro (3 comic panels, skippable; the first run goes straight into a flight), hangar (8 launchers / 8 bodies / 8 engines / 6 fins / 5 boosts, each upgradable ×3, up to 4 auto-firing stages), research (8 tracks, RP), 44 achievements, 9 story chapters, Classic / Payload / Sandbox modes after space, welcome-back ×2, results count-up and history chart.
 - Flight: aim by drag, steer ◀ ▶, BOOST (perfect-boost window), free fast-forward, path-spawned coin arcs and fuel, in-path hazards with off-screen warnings, goal lines, flights end shortly after apex (like LtF3).
-- Art/FX (procedural Canvas 2D in `src/d_draw.js`): layered sky to space, god rays, clouds, animated chicken, layered flames, shock diamonds, vapor cone, explosions, stage drops, etc.
+- Art/FX (procedural Canvas 2D in `src/d_draw.js`): layered sky to space, god rays, clouds, animated pilot, layered flames, shock diamonds, vapor cone, explosions, stage drops, etc.
 - UI overhaul: bright panels, gauges HUD (altimeter, speed dial), workshop hangar, comic intro; tested at 9:16, 1:1, 16:9, landscape.
 - Playables compliance: SDK firstFrameReady → gameReady order, global system pause (stops render+audio+gameplay), platform mute respected, saves via SDK, rewarded "double it" + interstitial every 3rd flight after flight 5 (no timers), no external calls, ~0.26 MB single file.
 - Balance: story ≈ **74 flights / ~65 min** for a bot (matches the LtF3 walkthrough: beaten at 1:05:38, Day ~72). Post-game modes extend toward 3–4 h.
 
-In progress (started 04:19 ET from the original Claude session; one agent per GitHub issue, each on its own branch):
-| Issue | Branch | Task |
-|---|---|---|
-| #1 | `claude/1-special-parts` | Charge Cannon launcher (hold-to-charge meter), Parachute, Glider wing + equip switching |
-| #2 | `claude/2-cosmetics` | Style tab: hats, trails, paint (post-space cash sink) |
-| #3 | `claude/3-daily` | Daily Sky Challenge (date seed, 3 stars, streak) |
-| #4 | `claude/4-music` | Synthesized music engine (title/hangar/flight) |
-| #5 | `claude/5-obstacles` | 6+ new obstacles per layer |
-| #6 | `claude/6-perf` | Low-end phone quality level + HUD DOM-write reduction |
-| #7 | `claude/7-assets` | Icon + thumbnails (16:9, 1:1, 9:16), `tools/render_assets.html`, `assets/` |
-| #8 | `claude/8-sim` | `tools/sim.js` balance simulator + pacing report |
-
-These branches get pushed to GitHub as PRs when each agent finishes. **Check open PRs and branches first.** If a branch for an issue exists, continue it rather than starting over. If an issue has no branch/PR after a few hours, assume it wasn't finished and pick it up fresh from `main`.
-
-Merge order that minimises conflicts: 8 → 7 → 4 → 6 → 5 → 3 → 2 → 1 (#1 and #2 touch the most code).
+Update 2026-12-01 (afternoon ET): none of the 8 task branches from the original session ever reached GitHub, so a second session redid all 8 on branch **`claude/optimistic-davinci-etok4s`**, one commit per issue in merge order (all pushed, build + smoke test green on each). **No PR opened yet.**
+| Issue | Commit summary |
+|---|---|
+| #8 sim | `node tools/sim.js` (15 seeds, hangar-guided bot, 2× FF): space in **~69 flights / ~53 min**, spread 61–85 |
+| #7 assets | `assets/` icon 512 + thumbnails 16:9 / 1:1 / 9:16, rendered by `tools/render_assets.html` + `.py` |
+| #4 music | `MUS` in `b_core.js`: farm theme (title/hangar/results) + flight theme that layers up per sky layer |
+| #6 perf | auto quality tiers (`qTier`, saved): DPR 2 → 1 → `ART.setQuality('low')` → 0.75×; HUD write cache; `tools/perf.html` |
+| #5 obstacles | 9 new kinds (kite, paper plane, crop duster, hot-air balloon, helicopter, blimp, research rocket, dust cloud, station panel), `HB` hitboxes, `newObs()`, collision-course glow, `tools/obstacles.html` |
+| #3 daily | Daily mode: `makeDaily(dateKey)` course, 3 stars, streak (`save.daily`, `dStreak`, `dLast`) |
+| #2 cosmetics | Style tab: 8 hats, 6 trails, 5 paints (`save.cos`), 4 unlocked by achievements |
+| #1 specials | Charge Cannon (power meter), Albatross Wing, Parachute; equip switching (`save.equip`, `save.sp`) |
 
 ## Next steps (priority)
-1. Merge the 8 task PRs (rebase on main, `python3 build.py`, smoke test, merge).
-2. QA pass on the merged build at 405×720, 700×700, 1280×720, 780×390; fix regressions.
-3. Re-run `node tools/sim.js` after #1/#5 merge; keep space ≈ 70–75 flights.
-4. Submission prep: Pages link live, assets from #7, final Playables checklist (see AGENTS.md).
-5. Optional: second wave: polish new features, more achievements for them, accessibility, localization.
+1. Ask Jasser whether to open one PR from `claude/optimistic-davinci-etok4s` (or split per issue); close #1–#8 when merged.
+2. Pacing: story is ~69 flights / ~53 min (median of 15 seeds), slightly under the 70–75 / ~60 min target. The seeds are bimodal (61 vs 81), so judge medians over 15 seeds. A small economy nudge would fix it; it was left alone so Jasser can decide.
+3. Real-device check: music levels and mix, the 0.75× quality tier on a budget Android phone, the Charge Cannon timing feel.
+4. Watch item: in an early headless run the saved cosmetics were missing after a reload; it did not reproduce in 10 later runs. If a player reports lost cosmetics/daily progress, look at save timing around reloads.
+5. Submission prep: Pages link live, `assets/` images, final Playables checklist (AGENTS.md).
+6. Optional second wave: localization, accessibility pass, more achievements.
 
 ## Key decisions (don't undo without asking Jasser)
-- Hero is an **original chicken** (not the LtF penguin); no LtF names/assets anywhere.
-- **LtF3-style**: auto-firing stages, flight ends after apex, free fast-forward (players hated paid FF in LtF3).
-- Story length ≈ **1 hour** (Jasser pointed at the walkthrough beating the game at 1:05:38).
+- Hero is an **original pig** (was a chicken until 2026-12-02; never the LtF penguin or anything penguin-like); no LtF names/assets anywhere.
+- **Two acts (changed by Jasser 2026-12-01)**: Act 1 = Learn to Fly 1's economy rules (goal stages, payout, unlocks, price ladders; permission in `docs/PERMISSIONS.md`, sources in `docs/ECONOMY_PROVENANCE.md`) with our landmarks and an original hay-bale-wall finale; Act 2 = climb to space (LtF3-style). Chosen after a 4-adviser council (designer, Playables product, IP, player) voted unanimously for this.
+- **Open item for Jasser**: ask an officer at Light Bringer to confirm the permission email (it came from a developer), and keep the original email with headers.
+- Story length: Act 1 ≈ LtF1 pace (~20 flights), Act 2 ≈ LtF3 pace; space ≈ 60 flights for the sim bot since 2026-12-08 (~45 min; people take longer). Early shop rhythm matches LtF1 (one small upgrade after flight 1). Research notes: Jayisgames reviews of Learn to Fly 1 and 2 (day-by-day buy list, player day counts).
 - Next tier always beats the previous tier maxed (an earlier bug made new parts downgrades).
 - Repo is public (required for free GitHub Pages and the "public link" on the YouTube form). Only the built game + source are here; no secrets.
 

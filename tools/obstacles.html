@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Obstacle gallery</title>
+<style>body{margin:0;background:#1d2230;color:#eef;font:13px system-ui,sans-serif}canvas{display:block}p{margin:8px 12px}</style></head><body>
+<p>Every obstacle drawn by the game's <code>drawScene</code>, with its physics hitbox (<code>HB</code> in phys.js) in red. Danger glow shown on the right column. Zoom: <a href="?z=1">1×</a> · <a href="?z=0.35">zoomed out</a></p>
+<canvas id="c"></canvas>
+<script src="../src/phys.js"></script><script src="../src/d_draw.js"></script>
+<script>
+const KINDS = ['bird','balloon','kite','paperplane','duster','plane','hotair','heli','blimp','jet','wballoon','ufo','rocket','dust','meteor','panel','sat'];
+const R0 = { bird: 4, balloon: 5, kite: 6, paperplane: 6, duster: 9, plane: 9, hotair: 8, heli: 9, blimp: 14, jet: 10, wballoon: 6, ufo: 8, rocket: 7, dust: 30, meteor: 7, panel: 10, sat: 8 };
+const z = +(new URLSearchParams(location.search).get('z') || 1), DPR = 2, COLS = 6, CW = 220, CH = 190, W = CW * COLS, H = CH * Math.ceil(KINDS.length / COLS * 1);
+const c = document.getElementById('c'), g = c.getContext('2d'); c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px';
+const sc = 3.2 * z, cam = { x: 0, y: 3000, sc }, Wd = { coins: [], fuel: [], obs: [], jets: [], k: ART.objK(sc) };
+const at = (i) => { const col = i % COLS, row = (i / COLS) | 0; return [cam.x + ((col + .5) * CW - W / 2) / sc, cam.y - ((row + .55) * CH - H / 2) / sc] };
+KINDS.forEach((k, i) => { const [x, y] = at(i); const o = newObs(k, x, y, 1, R0[k], 1.1, 0, i % 5); o.m = 0; o.dng = (i % COLS === COLS - 1) ? 1 : 0; Wd.obs.push(o) });
+function frame(ts) {
+  const t = ts / 1000; g.setTransform(DPR, 0, 0, DPR, 0, 0); ART.updateFx(1 / 60);
+  ART.drawScene(g, W, H, cam, null, Wd, { launcher: [0, 0], body: [0, 0], engine: null, fins: [0, 0], boost: null, stages: 1 }, t, {});
+  g.lineWidth = 1.5; g.font = '12px system-ui'; g.textAlign = 'center';
+  for (const o of Wd.obs) {
+    const hb = hbOf(o), k = Wd.k, X = W / 2 + (o.x - cam.x) * sc, Y = H / 2 - (o.y - cam.y) * sc, hx = o.r * hb[0] * k * sc, hy = o.r * hb[1] * k * sc;
+    g.strokeStyle = 'rgba(255,40,40,.9)'; g.strokeRect(X - hx, Y - hy, hx * 2, hy * 2);
+    g.fillStyle = '#16181d'; g.fillText(`${o.k}  r=${o.r}  dmg=${o.dmg}`, X, Y + CH * .45);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

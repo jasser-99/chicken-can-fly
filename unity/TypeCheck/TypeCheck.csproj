@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Type-checks the game scripts (Assets/Scripts) and the core against hand-written stand-ins for the Unity API
+       (UnityStubs.cs), so cloud sessions without Unity catch our own mistakes: float vs double, names, scopes.
+       NOT a Unity compile: a wrong stand-in can hide or invent an error. The real check is a Unity build.
+       Run: dotnet build unity/TypeCheck   (add -p:DefineConstants=UNITY_WEBGL for the WebGL code paths) -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0067;CS0649;CS0169;CS0414;CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Packages/com.whenpigsfly.core/Runtime/**/*.cs" />
+    <Compile Include="../WhenPigsFly/Assets/Scripts/*.cs" />
+  </ItemGroup>
+</Project>

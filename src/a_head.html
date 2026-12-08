@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Chicken Can Fly</title>
+<title>When Pigs Fly</title>
 <script src="https://www.youtube.com/game_api/v1"></script>
 <style>
 :root{--ink:#16181d;--ink2:#262a36;--y:#ffcf33;--y2:#fff08a;--o:#ff8a3d;--r:#ff4d5e;--rd:#d92b3a;--g:#5fd36b;--gd:#2f9e48;--b:#3d9bff;--p:#8b5cf6;--pl:#d6c8ff;--paper:#fff8ea;--cream:#fff1d2;
@@ -68,6 +68,8 @@ b,strong{font-weight:900}
 @keyframes ring{0%{opacity:.9;transform:scale(.92)}100%{opacity:0;transform:scale(1.25)}}
 .play:active{animation:none}
 #tSnd{position:absolute;top:calc(var(--sat) + 14px);right:calc(var(--sar) + 14px)}
+#tUnit{position:absolute;top:calc(var(--sat) + 14px);right:calc(var(--sar) + 70px)}
+.sq.unit{font-weight:900;font-size:11px;letter-spacing:.02em;color:var(--ink);font-family:inherit}
 @media(min-aspect-ratio:6/5){#sTitle{align-items:flex-start;padding-left:calc(var(--sal) + 5vw)}.tCol{margin-top:-4vh;width:min(56vw,620px)}.logo{font-size:clamp(40px,8.4vw,104px)}}
 @media(min-aspect-ratio:6/5) and (max-height:500px){.tCol{gap:10px;margin-top:-2vh}.logo{font-size:min(15vh,9vw)}.play{font-size:26px;padding:10px 34px 10px 26px}}
 /* ---------- hangar ---------- */
@@ -200,6 +202,14 @@ b,strong{font-weight:900}
 .node .buy{width:100%;margin-top:auto}
 /* achievements */
 .parts.tab-ach{grid-template-columns:repeat(3,minmax(0,1fr))}
+.parts.tab-style{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cosH{grid-column:1/-1;margin:6px 2px -4px;font-size:15px;font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink)}
+.cos{align-items:center;text-align:center;padding:10px 8px 8px;gap:6px}
+.cos .cpic{width:72px;height:72px;border-radius:50%;border:3px solid var(--ink);background:radial-gradient(circle at 50% 35%,#ffffff,#cfe8ff);display:grid;place-items:center;overflow:hidden}
+.cos .cpic canvas{width:72px;height:72px}
+.cos .nm{font-size:14px;white-space:normal;line-height:1.15;min-height:32px;display:grid;place-items:center}
+.cos .buy{width:100%;margin-top:auto;justify-content:center}
+.cos.on{background:var(--noise),linear-gradient(180deg,#fffbe6,#ffe9a8)}
 .ach{display:flex;gap:10px;align-items:flex-start;padding:10px}
 .ach.lock{background:var(--noise),linear-gradient(180deg,#efe6d2,#e2d6bd);box-shadow:0 3px 0 var(--ink)}
 .ach.lock .medal{filter:grayscale(1);opacity:.5}
@@ -221,10 +231,22 @@ b,strong{font-weight:900}
 .mb{position:relative;z-index:1;border:0;background:transparent;color:#e9ebf0;font-weight:900;font-size:12.5px;padding:4px 2px;min-height:44px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px;transition:color .2s}
 .mb.on{color:var(--ink)}
 .mb.lock{color:#80869a}.mb .ic{width:13px;height:13px}
+.seg[style*="--n:5"] .mb{font-size:11.5px;letter-spacing:-.2px;gap:1px}
+.seg[style*="--n:5"] .mb.lock .ic{display:none}
+.mb .dcount{display:block}
 .mdesc{font-size:12.5px;font-weight:800;opacity:.75;margin-top:8px;line-height:1.3;min-height:16px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{border:2.5px solid var(--ink);border-radius:20px;padding:5px 11px;font-weight:900;font-size:12.5px;background:#fff;min-height:36px;box-shadow:0 2px 0 var(--ink)}
 .chip.on{background:var(--y)}.chip.done::after{content:' \2713';color:var(--gd)}
+.eqRow{display:flex;gap:5px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:thin}
+.eqRow .chip{min-height:32px;padding:3px 9px;font-size:11.5px;white-space:nowrap;flex:none}
+.eqRow .chip.sp{background:#efe4ff}.eqRow .chip.sp.on{background:#c4a6ff}
+.spTag{display:inline-block;font-size:10px;font-weight:900;background:#8b5cf6;color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.dstars{display:grid;gap:5px;margin-top:8px}
+.dstar{display:flex;align-items:center;gap:7px;font-weight:900;font-size:12.5px;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:5px 9px;box-shadow:0 2px 0 var(--ink)}
+.dstar .ic{width:16px;height:16px;color:#9aa1b0;flex:none}
+.dstar.on{background:#fff3c4}.dstar.on .ic{color:#e8a200}
+.mb .dcount{font-size:10px;font-weight:900;opacity:.8;margin-left:2px}
 /* launch */
 .launch{--bg:#ff6a3d;width:100%;color:#fff;font-size:30px;padding:14px 18px;border-width:4px;border-radius:22px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 6px 0 var(--ink);text-shadow:0 3px 0 rgba(0,0,0,.3);overflow:hidden}
 .launch::before{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 3s ease-in-out infinite}
@@ -247,6 +269,17 @@ b,strong{font-weight:900}
 .rung.cur .dot{background:var(--y);animation:curPulse 1.4s ease-in-out infinite}
 @keyframes curPulse{50%{box-shadow:0 0 0 5px rgba(255,207,51,.5)}}
 .rung.lock{opacity:.55}
+.gboard{display:grid;gap:6px;margin-top:8px}
+.gstage{background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:6px 8px;box-shadow:0 2px 0 var(--ink);font-size:12.5px;font-weight:800;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.gstage b{font-size:13px}.gstage .gpay{margin-left:auto;display:flex;align-items:center;gap:3px}.gstage .gpay .ic{width:14px;height:14px}
+.gstage.lock{opacity:.7}.gstage.fin{background:#fff3c4}.gstage>.ic{width:16px;height:16px}
+.gchips{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+.gch{display:inline-flex;align-items:center;gap:3px;background:#eef3ff;border:2px solid var(--ink);border-radius:9px;padding:2px 6px;font-size:11.5px;font-weight:900;white-space:nowrap}
+.gch .ic{width:13px;height:13px}.gch.done{background:#b8f0c0;text-decoration:line-through;opacity:.75}
+#gBar{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 8px);display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,520px);pointer-events:none;z-index:3}
+#gBar .gch{background:rgba(255,255,255,.92)}
+@media(max-width:560px){#gBar{left:calc(var(--sal) + 10px);transform:none;top:calc(var(--sat) + 250px);max-width:210px;justify-content:flex-start}}
+.rung.sep{height:30px;padding-left:40px;font-size:11.5px;opacity:.7;letter-spacing:.01em}
 .rung .rn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rung.ok .rn{opacity:.6}
 .rung .ra{font-size:12px;opacity:.7;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -272,8 +305,9 @@ b,strong{font-weight:900}
  .hTop::before{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--sab) + 96px);background:linear-gradient(180deg,transparent,rgba(60,30,12,.85));pointer-events:none;z-index:6}
  .parts.tab-lab{grid-template-columns:repeat(2,minmax(0,1fr))}
  .parts.tab-ach{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .parts.tab-style{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:560px){.parts{grid-template-columns:1fr}.parts.tab-ach{grid-template-columns:1fr 1fr}.ach{flex-direction:column;align-items:center;text-align:center}.ach .rw{justify-content:center}.ach .medal{width:40px;height:40px}.tabb{font-size:11px;gap:1px;padding:4px 2px;flex-direction:column;min-height:52px}.tabb .bdg{position:absolute;top:2px;right:4px;min-width:20px;height:20px;font-size:11px;padding:0 5px}.tabb .ic{width:22px;height:22px}.chipC{font-size:17px}}
+@media(max-width:560px){.parts{grid-template-columns:1fr}.parts.tab-ach{grid-template-columns:1fr 1fr}.parts.tab-style{grid-template-columns:1fr 1fr}.ach{flex-direction:column;align-items:center;text-align:center}.ach .rw{justify-content:center}.ach .medal{width:40px;height:40px}.tabb{font-size:11px;gap:1px;padding:4px 2px;flex-direction:column;min-height:52px}.tabb .bdg{position:absolute;top:2px;right:4px;min-width:20px;height:20px;font-size:11px;padding:0 5px}.tabb .ic{width:22px;height:22px}.chipC{font-size:17px}}
 @media(max-height:500px) and (min-width:561px){
  #sHangar{overflow:hidden}
  .hTop{min-height:50px;padding-top:calc(var(--sat) + 4px);padding-bottom:5px}.hTop .sq{width:44px;height:44px}
@@ -359,6 +393,8 @@ b,strong{font-weight:900}
 @keyframes bReady{50%{transform:scale(1.08)}}
 .cb.bst.fired::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:rgba(255,255,255,.8);animation:flash .4s ease-out forwards}
 .cb.dis{filter:grayscale(1);opacity:.45}
+.cb.bst.drop{background:radial-gradient(circle at 50% 35%,#ffd76a,#e8891c)}.cb.bst.drop b{display:none}
+.cb.bst.drop.ready{background:radial-gradient(circle at 50% 35%,#9be8a4,#2fa84f)}
 .hint.aimh{top:auto;bottom:24%}
 .hint{position:absolute;left:50%;top:36%;transform:translateX(-50%);background:rgba(22,24,29,.9);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(22,24,29,.5);color:#fff;font-weight:900;font-size:17px;padding:9px 16px 9px 12px;border-radius:999px;white-space:nowrap;animation:bob .8s ease-in-out infinite alternate;display:flex;align-items:center;gap:8px}
 .hint::before{content:'';width:22px;height:22px;flex:none;border-radius:50%;background:var(--y) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 4v9.5l-2-2a1.6 1.6 0 0 0-2.3 2.3L9.5 19A5 5 0 0 0 13 20.5h1.5a4.5 4.5 0 0 0 4.5-4.5v-4a1.5 1.5 0 0 0-3 0v-1a1.5 1.5 0 0 0-3 0v-.5a1.5 1.5 0 0 0-3 0V4a1.5 1.5 0 0 0-3 0z' fill='%2316181d'/%3E%3C/svg%3E") center/16px no-repeat;border:2px solid var(--ink)}
@@ -595,7 +631,7 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
 <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 13h16a3 3 0 1 1-3 3M3 18h7" fill="none" stroke="#3d9bff" stroke-width="2.8" stroke-linecap="round"/><path d="M3 8h11a3 3 0 1 0-3-3M3 13h16a3 3 0 1 1-3 3M3 18h7" fill="none" stroke="#16181d" stroke-width="1" stroke-linecap="round" opacity=".5"/></symbol>
 <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2 1 3 2 3-1-3 0-6 1-9z" fill="#ff8a3d" stroke="#16181d" stroke-width="2" stroke-linejoin="round"/><path d="M12 12c.5 2 3 3 3 5.5a3 3 0 0 1-6 0c0-1.5 1-2.5 3-5.5z" fill="#ffcf33"/></symbol>
 <symbol id="i-sling" viewBox="0 0 24 24"><path d="M12 22v-8M12 14 6 4M12 14l6-10" stroke="#a0672e" stroke-width="3" stroke-linecap="round"/><path d="M12 14 6 4M12 14l6-10M12 22v-8" stroke="#16181d" stroke-width="1" stroke-linecap="round" opacity=".5"/><path d="M6 4.5q6 8 12 0" fill="none" stroke="#ff4d5e" stroke-width="2.2"/></symbol>
-<symbol id="i-chick" viewBox="0 0 24 24"><path d="M9 4.5c0-1.6 1.6-2.4 2.6-1.4.4-1.4 2.6-1.4 2.8.2 1.4-.4 2.2 1.2 1.2 2.2" fill="#ff4d5e" stroke="#16181d" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="7" fill="#fff" stroke="#16181d" stroke-width="2"/><path d="M18.5 11.5l4 1.5-4 1.5z" fill="#ffb21a" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/><circle cx="14.5" cy="10.5" r="1.5" fill="#16181d"/><circle cx="11.5" cy="14.5" r="1.4" fill="#ffb3bd"/></symbol>
+<symbol id="i-pip" viewBox="0 0 24 24"><path d="M6.5 7.5 5 2.8l4.6 2.6z" fill="#e07d96" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 5.4l4.2-2.6-.9 4.9z" fill="#f6a8b8" stroke="#16181d" stroke-width="1.5" stroke-linejoin="round"/><circle cx="11.5" cy="12.5" r="7.2" fill="#f6a8b8" stroke="#16181d" stroke-width="2"/><ellipse cx="18.6" cy="13.6" rx="3" ry="3.4" fill="#ff9fb4" stroke="#16181d" stroke-width="1.6"/><ellipse cx="19.3" cy="12.4" rx=".6" ry=".9" fill="#8c3b52"/><ellipse cx="19.3" cy="14.8" rx=".6" ry=".9" fill="#8c3b52"/><circle cx="13.6" cy="10" r="1.5" fill="#16181d"/><circle cx="10" cy="15.2" r="1.4" fill="#ff7f9c"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 2.5l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.3 2.5 1.3 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.5l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6.1 13 4.8 10.5l2.3-1.6.6-2.7 2.7.6z" fill="#c9d1dc" stroke="#16181d" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="#16181d" stroke-width="1.8"/></symbol>
 <symbol id="i-l" viewBox="0 0 24 24"><path d="M18.5 13.5a7 7 0 1 1-2.6-7.6" fill="none" stroke="#16181d" stroke-width="3.2" stroke-linecap="round"/><path d="M17.5 2.5v5h-5" fill="none" stroke="#16181d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-r" viewBox="0 0 24 24"><path d="M5.5 13.5a7 7 0 1 0 2.6-7.6" fill="none" stroke="#16181d" stroke-width="3.2" stroke-linecap="round"/><path d="M6.5 2.5v5h5" fill="none" stroke="#16181d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -605,12 +641,13 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
 <div id="sTitle" class="screen">
   <div class="tVig"></div>
   <div class="tCol">
-    <h1 class="logo" aria-label="Chicken Can Fly"><span class="w w1" aria-hidden="true"><i class="lt" data-t="C" style="--i:0">C</i><i class="lt" data-t="H" style="--i:1">H</i><i class="lt" data-t="I" style="--i:2">I</i><i class="lt" data-t="C" style="--i:3">C</i><i class="lt" data-t="K" style="--i:4">K</i><i class="lt" data-t="E" style="--i:5">E</i><i class="lt" data-t="N" style="--i:6">N</i></span><span class="w w2" aria-hidden="true"><i class="lt" data-t="C" style="--i:8">C</i><i class="lt" data-t="A" style="--i:9">A</i><i class="lt" data-t="N" style="--i:10">N</i><i class="lt sp" data-t=" " style="--i:11"> </i><i class="lt" data-t="F" style="--i:12">F</i><i class="lt" data-t="L" style="--i:13">L</i><i class="lt" data-t="Y" style="--i:14">Y</i></span></h1>
-    <div class="ribbon">Build a rocket. Reach space.</div>
+    <h1 class="logo" aria-label="When Pigs Fly"><span class="w w1" aria-hidden="true"><i class="lt" data-t="W" style="--i:0">W</i><i class="lt" data-t="H" style="--i:1">H</i><i class="lt" data-t="E" style="--i:2">E</i><i class="lt" data-t="N" style="--i:3">N</i></span><span class="w w2" aria-hidden="true"><i class="lt" data-t="P" style="--i:5">P</i><i class="lt" data-t="I" style="--i:6">I</i><i class="lt" data-t="G" style="--i:7">G</i><i class="lt" data-t="S" style="--i:8">S</i><i class="lt sp" data-t=" " style="--i:9"> </i><i class="lt" data-t="F" style="--i:10">F</i><i class="lt" data-t="L" style="--i:11">L</i><i class="lt" data-t="Y" style="--i:12">Y</i></span></h1>
+    <div class="ribbon">Build a rocket. Cross the valley. Fly to space!</div>
     <div class="tProg" id="tProg" hidden></div>
     <button class="btn play" id="bPlay"><svg class="ic" style="color:#fff"><use href="#i-play"/></svg><span>PLAY</span></button>
   </div>
   <button class="sq" id="tSnd" aria-label="Sound"></button>
+  <button class="sq unit" id="tUnit" aria-label="Units">MPH</button>
 </div>
 <div id="sHangar" class="screen" hidden>
   <header class="hTop">
@@ -618,6 +655,7 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
     <div class="hTopR">
       <div class="chipC rp" title="Research points"><svg class="ic"><use href="#i-rp"/></svg><b id="hRp">0</b></div>
       <div class="chipC cash" id="hCashBox" title="Cash"><svg class="ic"><use href="#i-coin"/></svg><b id="hCash">0</b></div>
+      <button class="sq unit" id="hUnit" aria-label="Units">MPH</button>
       <button class="sq" id="hSnd" aria-label="Sound"></button>
     </div>
   </header>
@@ -638,20 +676,20 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
     </aside>
   </div>
 </div>
-<div id="hud" hidden>
+<div id="hud" hidden><div id="gBar" hidden></div>
   <div class="hudTL" id="hudTL">
-    <div class="altCard glass"><svg class="ic"><use href="#i-alt"/></svg><div><div class="v"><b id="hAlt">0</b><small>m</small></div><div class="l" id="hLayer">Low Sky</div></div></div>
+    <div class="altCard glass"><svg class="ic"><use href="#i-alt"/></svg><div><div class="v"><b id="hAlt">0</b><small class="uL">ft</small></div><div class="l" id="hLayer">Low Sky</div></div></div>
     <div class="hRow">
-      <div class="dial glass" aria-label="Speed"><svg viewBox="0 0 100 56"><path d="M10 50a40 40 0 0 1 80 0" fill="none" stroke="#3a3f4b" stroke-width="9" stroke-linecap="round"/><path id="hArc" d="M10 50a40 40 0 0 1 80 0" fill="none" stroke="url(#dg)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><defs><linearGradient id="dg"><stop offset="0" stop-color="#5fd36b"/><stop offset=".6" stop-color="#ffcf33"/><stop offset="1" stop-color="#ff4d5e"/></linearGradient></defs><g id="hTicks" stroke="#fff" stroke-width="1.6" opacity=".7"></g><g class="needle" id="hNeedle"><path d="M50 50 L50 16" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M50 50 L50 16" stroke="#ff4d5e" stroke-width="1.4" stroke-linecap="round"/></g><circle cx="50" cy="50" r="4.5" fill="#fff" stroke="#16181d" stroke-width="2"/></svg><div class="dv"><b id="hSpd">0</b><small>KM/H</small></div></div>
-      <div class="hCol"><div class="hchip glass"><svg class="ic"><use href="#i-dist"/></svg><span id="hDist">0</span><small>m</small></div><div class="hchip glass" id="hCoinBox"><svg class="ic"><use href="#i-coin"/></svg><span id="hCoins">0</span></div></div>
+      <div class="dial glass" aria-label="Speed"><svg viewBox="0 0 100 56"><path d="M10 50a40 40 0 0 1 80 0" fill="none" stroke="#3a3f4b" stroke-width="9" stroke-linecap="round"/><path id="hArc" d="M10 50a40 40 0 0 1 80 0" fill="none" stroke="url(#dg)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><defs><linearGradient id="dg"><stop offset="0" stop-color="#5fd36b"/><stop offset=".6" stop-color="#ffcf33"/><stop offset="1" stop-color="#ff4d5e"/></linearGradient></defs><g id="hTicks" stroke="#fff" stroke-width="1.6" opacity=".7"></g><g class="needle" id="hNeedle"><path d="M50 50 L50 16" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M50 50 L50 16" stroke="#ff4d5e" stroke-width="1.4" stroke-linecap="round"/></g><circle cx="50" cy="50" r="4.5" fill="#fff" stroke="#16181d" stroke-width="2"/></svg><div class="dv"><b id="hSpd">0</b><small class="uS">MPH</small></div></div>
+      <div class="hCol"><div class="hchip glass"><svg class="ic"><use href="#i-dist"/></svg><span id="hDist">0</span><small class="uL">ft</small></div><div class="hchip glass" id="hCoinBox"><svg class="ic"><use href="#i-coin"/></svg><span id="hCoins">0</span></div></div>
     </div>
     <div class="bars"><div class="fuel glass" id="hFuel"></div><div class="hp glass" id="hHp"></div></div>
   </div>
   <div class="hudTR"><button class="hbtn" id="hFF" aria-label="Fast forward"></button><button class="hbtn" id="hPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button></div>
-  <div class="meter" id="hMeter"><div class="mBar"><i class="mFill" id="mFill"></i></div><div class="mTop" id="mTop"></div><i class="mBest" id="mBest"><span>BEST</span></i><i class="mPeak" id="mPeak"></i><i class="mYou" id="mYou"><svg class="ic"><use href="#i-chick"/></svg></i></div>
+  <div class="meter" id="hMeter"><div class="mBar"><i class="mFill" id="mFill"></i></div><div class="mTop" id="mTop"></div><i class="mBest" id="mBest"><span>BEST</span></i><i class="mPeak" id="mPeak"></i><i class="mYou" id="mYou"><svg class="ic"><use href="#i-pip"/></svg></i></div>
   <div id="banner" hidden></div>
   <div class="ctl l" id="ctlL"><button class="cb" id="cL" aria-label="Rotate left"><svg><use href="#i-l"/></svg></button><button class="cb" id="cR" aria-label="Rotate right"><svg><use href="#i-r"/></svg></button></div>
-  <div class="ctl r" id="ctlR"><button class="cb bst" id="cB" aria-label="Boost"><svg><use href="#i-boost"/></svg>BOOST<b id="cBn">0</b></button></div>
+  <div class="ctl r" id="ctlR"><button class="cb bst" id="cB" aria-label="Boost"><svg><use href="#i-boost"/></svg><span id="cBl">BOOST</span><b id="cBn">0</b></button></div>
   <div class="hint" id="hHint" hidden></div>
 </div>
 <div class="ov" id="oRes" hidden><div class="card res" id="rCard">
@@ -659,7 +697,7 @@ body[data-scr=hud] #toasts{top:calc(var(--sat) + 12px)}
   <div class="rBody" id="rBody"><div class="rMain"><div class="rows" id="rRows"></div><div id="rExtra"></div></div><div class="rSideCol"><div id="rSpark"></div><div id="rProg"></div></div></div>
   <div class="rFoot"><div class="total"><span>Earned</span><span class="tv" id="rTotBox"><svg class="ic"><use href="#i-coin"/></svg><b id="rTot">0</b></span></div><div class="btns"><button class="btn alt" id="rAd" hidden>Watch ad: double it</button><button class="btn" id="rOk">TO THE HANGAR</button></div></div>
 </div></div>
-<div class="ov" id="oSpace" hidden><div class="card space"><div class="confetti" id="spConf"></div><div class="planet"></div><h2>YOU REACHED SPACE!</h2><div class="sub" id="spSub"></div><p>The chicken that couldn't fly is now in orbit. New records await: higher, farther, faster.</p><div class="btns"><button class="btn" id="spOk">KEEP FLYING</button></div></div></div>
+<div class="ov" id="oSpace" hidden><div class="card space"><div class="confetti" id="spConf"></div><div class="planet"></div><h2>YOU REACHED SPACE!</h2><div class="sub" id="spSub"></div><p>The pig that couldn't fly is now in orbit. New records await: higher, farther, faster.</p><div class="btns"><button class="btn" id="spOk">KEEP FLYING</button></div></div></div>
 <div class="ov" id="oIntro" hidden><div class="card comic">
   <div class="cHead"><span class="cTitle">PIP'S BIG DREAM</span><div class="dots" id="iDots"><i></i><i></i><i></i></div></div>
   <div class="panelC" id="iPanel"><canvas id="iCv"></canvas><div class="halftone"></div><div class="capBox" id="iCap">1</div></div>
