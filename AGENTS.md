@@ -71,8 +71,13 @@ Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
 Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules **and physics**, `node tools/sim.js`, 15 seeds): **Act 1 in 28 flights; space in 90 flights / ~72 min** (spread 84–102). Longest Act 1 run without a goal: 12 flights. Act 1 flights use `motionA1()` (reference glide model, skip, slide); Act 2 uses our own model. Sources in `docs/ECONOMY_PROVENANCE.md`.
 
-## Unity version (in progress)
-Jasser chose to move the game to **Unity 6** (WebGL build for YouTube Playables with Google's Unity wrapper), 2026-12-02. See `unity/README.md`. The game rules are ported to plain C# in `unity/Packages/com.whenpigsfly.core` and checked against `src/phys.js` by `unity/CoreTests` (`node unity/CoreTests/make_golden.js`, then `dotnet run --project unity/CoreTests`). **If you change `src/phys.js`, update the C# port and re-run that check.** Hangar, money and save rules are in the same package and tested by CoreTests too; `dotnet run -c Release --project unity/Sim` replays the economy (flight per chapter). Without Unity, `dotnet build unity/TypeCheck` type-checks the game scripts against Unity stand-ins (not a real Unity compile). The HTML5 game stays the working fallback until the Unity version ships.
+## Unity version (paused)
+**Paused 2026-12-05: Jasser chose to go back to the 2D HTML5 game as the main track.** The Unity work stays on the branch for reference and is not maintained. Do not change it, and you no longer need to keep the C# port in step with `src/phys.js`. It holds:
+- `unity/WhenPigsFly`: built clean on JasserPC, 28.1 MiB
+- `unity/Packages/com.whenpigsfly.core`: rules, plus the frames-and-mounts hangar and economy
+- `unity/CoreTests`, `unity/Sim` and `unity/TypeCheck`
+
+The design ideas live on in `docs/design/HANGAR.md` and `docs/decisions/2026-12-04-*.md` and may be brought into the 2D game.
 
 ## 3D test
 `proto3d/` is a separate prototype (not part of the game build): Act 1 rendered in 3D with three.js, using `src/phys.js` unchanged. Build with `python3 proto3d/build.py`; see `proto3d/README.md`.
