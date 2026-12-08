@@ -88,6 +88,7 @@ The design ideas live on in `docs/design/HANGAR.md` and `docs/decisions/2026-12-
 - **Special parts** live in `SPECIAL` (`phys.js`) at the index just past each slot's ladder (launcher 8, fins 6, boost 5); `statsOf` maps them. Keep the sim's shop on ladder parts only so story pacing stays comparable.
 - **Daily** must stay deterministic per date: no `Math.random` in `makeDaily`, and path spawns are off in Daily mode.
 - **Obstacles**: create with `newObs()`, append new kinds at the end of `makeWorld`, add hitboxes to `HB`, check `tools/obstacles.html`.
+- **DROP STAGE** (timing tap): rules in `phys.js` (`canDrop`, `inDropWin`, `dropStage`, `DROP_WIN`). The boost button `#cB` turns into DROP when 40% or less of a tank is left and another stage sits above it, and glows green in the perfect window. A perfect drop adds 8% speed and the leftover fuel moves to the next stage. Untouched stages burn out as before. The simulator's bot taps it with `--skill` (default 0.5).
 - **Music** (`MUS` in `b_core.js`) is ticked from the frame loop and uses the shared AudioContext, so pause/mute work for free. Don't add timers.
 
 ## Backlog ideas (check GitHub Issues for the live list)

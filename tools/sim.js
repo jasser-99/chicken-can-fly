@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /* Balance simulator: a bot plays Story mode with the real physics and economy and reports pacing.
-   Usage: node tools/sim.js [--strategy smart|cheap] [--ff 2|1|4] [--overhead 20] [--seeds 15] [--max 300] [--verbose] [--json]
+   Usage: node tools/sim.js [--strategy smart|cheap] [--ff 2|1|4] [--overhead 20] [--seeds 15] [--max 300] [--skill .5] [--verbose] [--json]
    - Physics, parts, costs, research, payouts and milestones come from src/phys.js.
    - Chapters and achievements are read from src/e_game.js, so the report follows the game's real numbers.
    - The bot launches at 86 degrees, holds the nose near vertical while it has fuel, then follows its velocity,
      fires boosts at the apex (the perfect-boost window) and never steers toward coins.
      Path-spawned coin arcs, fuel cans and in-path hazards are simulated the same way the game spawns them.
+   - --skill: chance the bot hits each PERFECT DROP (0 never taps DROP, 1 always perfect).
    - Time per flight = overhead (aim + results + hangar shopping, seconds) + air time / fast-forward. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -13,7 +14,7 @@ const P = require('../src/phys.js');
 const ROOT = path.join(__dirname, '..');
 
 /* ---------- options ---------- */
-const argv = process.argv.slice(2), opt = { strategy: 'smart', ff: 2, overhead: 20, seeds: 15, max: 300, verbose: false, json: false };
+const argv = process.argv.slice(2), opt = { strategy: 'smart', ff: 2, overhead: 20, seeds: 15, max: 300, skill: .5, verbose: false, json: false };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i].replace(/^--/, '');
   if (a === 'verbose' || a === 'json') opt[a] = true;
@@ -110,6 +111,8 @@ function fly(s, R) {
           const o = P.newObs(k, S.x + ux * ahead + px * side, S.y + uy * ahead + py * side, dmg, r, R() * 7, HAZSP[k] ? (R() < .5 ? -1 : 1) * HAZSP[k] : 0, (R() * 5) | 0, 1); W.obs.push(o); V.obs.push(o) }
       }
     }
+    // DROP STAGE: once per stage, when a tenth of a tank is left (inside the green window), with probability opt.skill
+    if (S.st === 'fly' && P.canDrop(S) && run.dropTried !== S.stage && S.stages[S.stage] <= .1 * K.fuel) { run.dropTried = S.stage; if (R() < opt.skill) { const dv = []; P.dropStage(S, dv); for (const e of dv) { run.stagesDropped++; run.stageT = S.t } } }
     // pilot: hold ~88 deg while burning, then follow velocity; boost in the perfect window at the apex
     const va = Math.atan2(S.vy, S.vx), tg = P.fuelLeft(S) > 0 ? 88 * Math.PI / 180 : va;
     if (act === 1) { ev.length = 0; P.flyStep(S, { pitch: P.pilot(S, md) }, h, V, ev); P.stepWorld(W, h); i++ }

@@ -78,6 +78,14 @@ function newRun(K){
 }
 function launch(S,ang){const v=S.K.v0;S.th=ang;S.lastTh=ang;S.vx=Math.cos(ang)*v;S.vy=Math.sin(ang)*v;S.st='fly'}
 const fuelLeft=S=>S.stages.slice(S.stage).reduce((a,b)=>a+b,0);
+/* DROP STAGE (our timing tap): drop the burning stage early. In the green window (DROP_WIN of a full tank or less left) it is a
+   PERFECT DROP: +8% speed and the leftover fuel moves to the next stage, so good timing never costs fuel. Too early: the fuel is lost.
+   Never needed: an untouched stage burns out on its own as before. Returns 1 perfect, 0 too early, -1 nothing to drop. */
+const DROP_WIN=.2;
+const canDrop=S=>S.st==='fly'&&!S.end&&S.stage<S.stages.length-1&&S.stages[S.stage]>0;
+const inDropWin=S=>canDrop(S)&&S.stages[S.stage]<=DROP_WIN*S.K.fuel;
+function dropStage(S,ev){if(!canDrop(S))return -1;const perfect=inDropWin(S),left=S.stages[S.stage];S.stages[S.stage]=0;S.stage++;if(ev)ev.push(['stage',S.stage]);
+  if(!perfect)return 0;S.stages[S.stage]+=left;S.vx*=1.08;S.vy*=1.08;return 1}
 const mass=S=>S.K.m+.12*(S.stages.length-S.stage)+S.K.payload;
 function useBoost(S){if(S.st!=='fly'||S.boosts<=0)return false;S.boosts--;S.vx+=Math.cos(S.th)*S.K.bp;S.vy+=Math.sin(S.th)*S.K.bp;return true}
 /* ===== Act 1 flight model: Learn to Fly 1's glide formulas and tuning values (permission: docs/PERMISSIONS.md; sources: docs/ECONOMY_PROVENANCE.md), our own code.
@@ -289,4 +297,4 @@ function payout(S){const kmh=S.maxV*3.6,c=S.K.cash,PAY=S.act===1?PAY1:PAYB;
   const cu=S.cur||1;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c*cu)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c*cu)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c*cu)],['Air time',Math.round(S.air),'s',S.act===1?Math.round((S.maxAlt*PAY.alt+S.dist*PAY.dist)*c*airBonus(S.air)):Math.round(S.air*PAY.time*c*cu)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.3,dist:.15,spd:.3,time:6};
-if(typeof module!=='undefined')module.exports={wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(typeof module!=='undefined')module.exports={DROP_WIN,canDrop,inDropWin,dropStage,wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};

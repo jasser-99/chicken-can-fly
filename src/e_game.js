@@ -302,7 +302,7 @@ function startFlight(){
   cam={x:6,y:22,sc:14};try{ART.clearFx()}catch(e){}
   screen='fly';show('hud');MUS.play('flight');MUS.level(0);
   goalBar();
-  $('cB').style.display=K.nb||K.chute?'':'none';$('cBl').textContent=K.chute?'CHUTE':'BOOST';$('cB').setAttribute('aria-label',K.chute?'Parachute':'Boost');$('cB').querySelector('use').setAttribute('href',K.chute?'#i-wind':'#i-boost');chg={t:0,c:0};slingOn=!spOn('launcher')&&act('launcher')===0;lastPull=1;ff=1;ffLabel();
+  $('cB').style.display=K.nb||K.chute?'':'none';cbDrop=null;cbVis=null;$('cBl').textContent=K.chute?'CHUTE':'BOOST';$('cB').setAttribute('aria-label',K.chute?'Parachute':'Boost');$('cB').querySelector('use').setAttribute('href',K.chute?'#i-wind':'#i-boost');chg={t:0,c:0};slingOn=!spOn('launcher')&&act('launcher')===0;lastPull=1;ff=1;ffLabel();
   setCtl(false);buildBars();
   $('hHint').classList.add('aimh');hint(K.cannon?'Hold and drag to aim: release at the top of the POWER meter':S.act===1&&!save.tut.far?'Fly as FAR as you can: aim low and long, then glide':slingOn&&!save.tut.pull?'Pull back to aim: pull further for more power, then let go':save.tut.aim?'':'Drag back to aim, release to launch');
 }
@@ -317,12 +317,19 @@ function buildBars(){
   requestAnimationFrame(()=>{const r=$('hudTL').getBoundingClientRect();$('toasts').style.setProperty('--tt',Math.round(r.bottom+10)+'px')});
 }
 function updBars(){
-  const f=he('hFuel').querySelectorAll('i');S.stages.forEach((v,i)=>{const e=f[i];if(!e)return;sty(e.firstChild,'transform',`scaleX(${Math.max(0,v/K.fuel).toFixed(3)})`);e.classList.toggle('act',i===S.stage&&S.thrusting);e.classList.toggle('used',i<S.stage)});
+  const f=he('hFuel').querySelectorAll('i');S.stages.forEach((v,i)=>{const e=f[i];if(!e)return;sty(e.firstChild,'transform',`scaleX(${Math.min(1,Math.max(0,v/K.fuel)).toFixed(3)})`);e.classList.toggle('act',i===S.stage&&S.thrusting);e.classList.toggle('used',i<S.stage)});
   if(S.hpMax>10){const u=he('hHp').querySelector('u');if(u)sty(u,'transform',`scaleX(${Math.max(0,S.hp/S.hpMax).toFixed(3)})`);const b=he('hHp').querySelector('.hpn');if(b&&b._t!==S.hp){b._t=S.hp;b.textContent=`${Math.max(0,S.hp)}/${S.hpMax}`}}else{const h=$('hHp').querySelectorAll('i');h.forEach((e,i)=>e.classList.toggle('off',i>=S.hp))}
   if(S.hp<lastHp)replay($('hHp'),'hit');lastHp=S.hp;
+  /* the boost button turns into DROP STAGE near the end of each stage (not the last); green = perfect window */
+  const dm=!aiming&&dropMode(),vis=dm||!!K.nb||!!K.chute;if(vis!==cbVis){cbVis=vis;$('cB').style.display=vis?'':'none'}
+  if(dm!==cbDrop){cbDrop=dm;$('cBl').textContent=dm?'DROP':K.chute?'CHUTE':'BOOST';$('cB').querySelector('use').setAttribute('href',dm?'#i-stack':K.chute?'#i-wind':'#i-boost');$('cB').classList.toggle('drop',dm);$('cB').setAttribute('aria-label',dm?'Drop stage':K.chute?'Parachute':'Boost')}
+  if(dm){he('cB').classList.toggle('dis',false);$('cB').classList.toggle('ready',inDropWin(S));
+    if(!save.tut.drop&&inDropWin(S)){save.tut.drop=1;hint('Tap DROP while it glows green for a PERFECT DROP!')}return}
   txt('cBn',String(K.chute?(S.chuteUsed?0:1):S.boosts));he('cB').classList.toggle('dis',K.chute?!!S.chuteUsed||!S.apex:S.boosts<=0);
   $('cB').classList.toggle('ready',K.chute?!!S.apex&&!S.chuteUsed&&!S.end:S.boosts>0&&S.st==='fly'&&!S.end&&!aiming&&S.t>1&&Math.abs(S.vy)<6);
 }
+let cbDrop=null,cbVis=null;
+const dropMode=()=>!!S&&canDrop(S)&&S.stages[S.stage]<=.4*K.fuel;
 function boostFx(){replay($('cB'),'fired')}
 /* Charge Cannon: the power meter swings 0 -> 1 -> 0 every 1.3 s while you hold; release near the top for a PERFECT LAUNCH */
 let chg={t:0,c:0};
@@ -547,6 +554,9 @@ hold('cR',()=>{inp.pitch=-1;save.tut.steer=1;hintClear('Steer')},()=>{if(inp.pit
 $('cB').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();doBoost()});
 function hintClear(p){if($('hHint').textContent.startsWith(p))hint('')}
 function doBoost(){if(!S||S.end||aiming||S.st!=='fly')return;
+  if(dropMode()){const ev=[],r=dropStage(S,ev);ev.forEach(handleEv);hintClear('Tap');
+    if(r===1){toast('PERFECT DROP! +8% speed','boost');SND.mile();shake=10;if(!window.__flat)punch=.1;boostFx();run.perfDrops=(run.perfDrops||0)+1}
+    else if(r===0)toast('Too early! That fuel is lost','fuel');return}
   if(S.K.chute){if(deployChute(S)){run.chute=1;boostFx();SND.balloon();toast('Parachute open!','wind');hintClear('Tap')}return}
  const perfect=S.boosts>0&&(Math.abs(S.vy)<6||(run.stageT&&S.t-run.stageT<.4&&S.stage<=S.stages.length));const bp=S.K.bp;if(perfect)S.K.bp*=1.3;const ok=useBoost(S);S.K.bp=bp;if(ok&&!window.__flat)punch=.1;
   if(ok&&perfect){const c=Math.round((40+S.y*.02)*S.cur);S.bonus.push(['Perfect boost',c]);toast(`PERFECT BOOST! +$${fmt(c)}`,'boost');SND.mile()}
