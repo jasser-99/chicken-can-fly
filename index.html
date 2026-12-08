@@ -891,6 +891,9 @@ const itemCost=(cat,i)=>cat==='stages'?STAGE_PRICE[i]||0:i===0&&freeT0(cat)?0:i<
 const upCost=(cat,i,l)=>stepPrice(cat,stepOf(cat,i,l+1));
 const RESEARCH={aero:{n:'Aerodynamics',d:'-2.5% drag per level',max:10},fuel:{n:'Fuel Tanks',d:'+2.5% fuel per level',max:10},thrust:{n:'Thrust',d:'+2% thrust per level',max:10},hull:{n:'Hull Plating',d:'+1 hull per level',max:8},launch:{n:'Launch Power',d:'+3% launch speed per level',max:10},magnet:{n:'Coin Magnet',d:'Bigger coin pickup radius',max:6},cash:{n:'Sponsorships',d:'+6% cash per level',max:10},boost:{n:'Boost Power',d:'+10% boost kick per level',max:6}};
 const rpCost=(k,l)=>1+l;
+/* frames decide mounts: how many rocket stages each body (frame) tier has room for. Stages you own beyond that stay in the barn. */
+const MOUNTS=[1,2,2,3,3,4,4,4];
+const mountsOf=g=>MOUNTS[Math.max(0,Math.min(MOUNTS.length-1,(g.body||[0])[0]))];
 /* gear = {launcher:[i,l], body:[i,l], engine:[i,l]|null, fins:[i,l], boost:[i,l]|null, stages:n} ; rs = research levels */
 function statsOf(gear,rs={}){
   const r=k=>rs[k]||0,B=gear.body,E=gear.engine;
@@ -904,7 +907,7 @@ function statsOf(gear,rs={}){
     m:1+.05*B[0],hp:2+B[0]*3+B[1]+r('hull'),
     th:E?18*Math.pow(1.17,E[0])*(1+.05*E[1])*(1+.02*r('thrust')):0,
     fuel:E?(2.5+.4*E[0]+.12*E[1])*(1+.025*r('fuel')):0,
-    nst:E?gear.stages:0,
+    nst:E?Math.min(gear.stages,mountsOf(gear)):0,mounts:mountsOf(gear),
     kl:.0006+.0007*F[0]+.00015*F[1],rot:1.7+.32*F[0]+.08*F[1],aoa:1.6-.2*F[0]-.05*F[1],
     nb:X?1+Math.floor((X[0]+(X[1]>=3?1:0))/2):0,bp:X?(24+10*X[0]+3*X[1])*(1+.1*r('boost')):0,
     mag:1+.35*r('magnet'),cash:1+.06*r('cash'),payload:0,cannon:cannon?1:0,chute:chute?1:0
@@ -1145,7 +1148,7 @@ function payout(S){const kmh=S.maxV*3.6,c=S.K.cash,PAY=S.act===1?PAY1:PAYB;
   const cu=S.cur||1;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c*cu)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c*cu)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c*cu)],['Air time',Math.round(S.air),'s',S.act===1?Math.round((S.maxAlt*PAY.alt+S.dist*PAY.dist)*c*airBonus(S.air)):Math.round(S.air*PAY.time*c*cu)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.3,dist:.15,spd:.3,time:6};
-if(false)module.exports={DROP_WIN,canDrop,inDropWin,dropStage,wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(false)module.exports={MOUNTS,mountsOf,DROP_WIN,canDrop,inDropWin,dropStage,wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
 
 const ART=(()=>{
 /* ================= When Pigs Fly: procedural art (Canvas 2D only) ================= */
@@ -2921,7 +2924,7 @@ function maxK(){if(MAXK)return MAXK;const g={stages:4};for(const c of CATS)g[c]=
 // [icon, label, value(k), format, lowerIsBetter]
 const SD={
   launcher:[['speed','Launch speed',k=>k.v0*3.6,v=>fS(v)]],
-  body:[['hull','Hull',k=>k.hp,v=>fmt(v)],['wind','Drag',k=>k.cd*1e4,v=>v.toFixed(1),1]],
+  body:[['stack','Stage mounts',k=>k.mounts,v=>fmt(v)],['hull','Hull',k=>k.hp,v=>fmt(v)],['wind','Drag',k=>k.cd*1e4,v=>v.toFixed(1),1]],
   engine:[['flame','Thrust',k=>k.th,v=>fmt(v)],['fuel','Burn / stage',k=>k.fuel,v=>v.toFixed(1)+' s']],
   fins:[['loop','Turn',k=>k.rot,v=>v.toFixed(1)],['wind','Lift',k=>k.kl*1e4,v=>fmt(v)]],
   boost:[['boost','Kicks',k=>k.nb,v=>fmt(v)],['speed','Kick power',k=>k.bp*3.6,v=>'+'+fS(v)]],
@@ -2959,12 +2962,13 @@ function partCard(c,acts){
   wireCard(el,c,k0);return el;
 }
 function stageCard(acts){
-  const n=save.stages,eng=act('engine')>=0,k0=Object.assign({},statsOf(gearOf(),save.rs),{nst:n});
+  const n=save.stages,eng=act('engine')>=0,k0=statsOf(gearOf(),save.rs),room=k0.mounts,fr=ITEMS.body[Math.max(0,act('body'))];
   const el=cardShell('stages','stages','Stages',ITEMS.stages[n-1],pips(n,4),false);
-  el.querySelector('.stats').innerHTML=statBars('stages',k0)+`<div class="desc">${eng?'Each stage holds a full tank. Empty stages drop off, making you lighter.':'Buy an engine first.'}</div>`;
+  el.querySelector('.stats').innerHTML=statBars('stages',k0)+`<div class="desc">${!eng?'Buy an engine first.':n>room?`Your ${fr} has room for ${room}: ${n-room} stage${n-room>1?'s wait':' waits'} in the barn. A bigger frame fits more.`:`Your ${fr} has room for ${room} stage${room>1?'s':''}. Each holds a full tank; empty ones drop off.`}</div>`;
   iconTo(el,'stages',n-1);const A=el.querySelector('.acts');
   if(n<4){if(!eng)A.insertAdjacentHTML('beforeend',`<div class="buy lock">${ic('lock')} Needs an engine</div>`);
-    else{const mut=g=>{g.stages++};const b=buyBtn({t:'Add stage',s:`Stage ${n+1}`,cost:itemCost('stages',n),fn:()=>{save.stages++},gain:gainOf(mut),k2:Object.assign(sim(mut),{nst:n+1}),key:'stages'});A.appendChild(b);acts.push(b)}}
+    else if(n>=room)A.insertAdjacentHTML('beforeend',`<div class="buy lock">${ic('lock')} Needs a bigger frame</div>`);
+    else{const mut=g=>{g.stages++};const b=buyBtn({t:'Add stage',s:`Stage ${n+1}`,cost:itemCost('stages',n),fn:()=>{save.stages++},gain:gainOf(mut),k2:sim(mut),key:'stages'});A.appendChild(b);acts.push(b)}}
   else{el.insertAdjacentHTML('afterbegin','<div class="ribbonMax">MAX</div>');A.insertAdjacentHTML('beforeend',`<div class="buy max">${ic('star')} FULLY MAXED</div>`)}
   wireCard(el,'stages',k0);return el;
 }
@@ -2979,7 +2983,7 @@ function buyBtn(o){const b=document.createElement('button');const bal=o.rp?save.
   b.onclick=()=>{unlockAudio();const have=o.rp?save.rp:save.cash;if(have<o.cost){SND.no();replay(b,'shake');toast(`Need ${o.rp?'':'$'}${fmt(o.cost-have)}${o.rp?' RP':''} more`,o.rp?'rp':'coin');return}
     if(o.rp)save.rp-=o.cost;else save.cash-=o.cost;o.fn();SND.buy();lastBuy=o.key;checkAch(null);persist();renderHangar()};return b}
 function affordCount(){let n=0;for(const c of CATS){const i=act(c),tp=topOf(c),l=i>=0?save.own[c][i]:0;if(!spOn(c)&&i>=0&&l<3&&save.cash>=upCost(c,i,l))n++;if(tp+1<ITEMS[c].length&&save.cash>=itemCost(c,tp+1))n++}
-  if(save.stages<4&&act('engine')>=0&&save.cash>=itemCost('stages',save.stages))n++;return n}
+  if(save.stages<4&&act('engine')>=0&&save.stages<mountsOf(gearOf())&&save.cash>=itemCost('stages',save.stages))n++;return n}
 function renderTabs(){const T=$('tabs'),na=Object.keys(save.ach).length;if(achSeen===null)achSeen=na;if(tab==='ach')achSeen=na;
   const nAff=affordCount(),nRes=Object.keys(RESEARCH).filter(k=>(save.rs[k]||0)<RESEARCH[k].max&&save.rp>=rpCost(k,save.rs[k]||0)).length;
   const D=[['parts','Parts','wrench',nAff?`<span class="bdg">${nAff}</span>`:''],['lab','Research','rp',nRes?`<span class="bdg rp">${nRes}</span>`:''],['style','Style','star',''],['ach','Awards','trophy',na>achSeen?`<span class="bdg">${na-achSeen}</span>`:`<span class="bdg mute">${na}/${ACH.length}</span>`],['log','Log','ladder','']];
@@ -3042,10 +3046,10 @@ function renderHangar(){if(window.__rich&&save.cash<1e8){save.cash=1e9;save.rp=M
   renderModes();drawPreview();
   if(lastBuy){const c=P.querySelector(`[data-key="${lastBuy}"]`);if(c)replay(c,'bought');replay($('stage'),'flash');lastBuy=null}
 }
-const TIPS=['Empty stages drop off and make you lighter. More stages beat a bigger engine late on.','Fly through coin arcs: a little steering pays.','Save a boost for the top of your climb: boost when you are barely moving up for a PERFECT kick.','A red ! means something is coming. Nudge left or right.','Research is permanent. Aerodynamics and Thrust pay off the most.','The green +m on each button shows how much higher it should take you.','Air gets thin up high: drag drops, so speed keeps climbing.','Upgrading the part you own can beat buying the next one.'];
+const TIPS=['Empty stages drop off and make you lighter. More stages beat a bigger engine late on.','Bigger frames have room for more rocket stages: check Stage mounts on the Body card.','Fly through coin arcs: a little steering pays.','Save a boost for the top of your climb: boost when you are barely moving up for a PERFECT kick.','A red ! means something is coming. Nudge left or right.','Research is permanent. Aerodynamics and Thrust pay off the most.','The green +m on each button shows how much higher it should take you.','Air gets thin up high: drag drops, so speed keeps climbing.','Upgrading the part you own can beat buying the next one.'];
 function tipHtml(){return `<div class="tip"><b>TIP</b><span>${TIPS[(save.day+Math.floor(Date.now()/20000))%TIPS.length]}</span></div>`}
 function drawPreview(){const c=$('pv'),r=c.getBoundingClientRect();if(!r.width)return;c.width=r.width*DPR;c.height=r.height*DPR;const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,r.width,r.height);
-  try{const gg=gearOf(),cs=cosOf(),st={stagesLeft:gg.engine?save.stages:0,flame:0,hpFrac:1,speed:0,payload:mode==='payload'?plTier:0,hat:cs.hat,paint:cs.paint};const px=ART.fitPx?Math.min(ART.fitPx(gg,Math.PI*.12,r.width*.66,r.height*.6,st),300):Math.min(r.width*.5,220);ART.drawShip(g,r.width/2,r.height*.47,Math.PI*.12,gg,px,st)}catch(e){}}
+  try{const gg=gearOf(),cs=cosOf(),st={stagesLeft:gg.engine?Math.min(save.stages,mountsOf(gg)):0,flame:0,hpFrac:1,speed:0,payload:mode==='payload'?plTier:0,hat:cs.hat,paint:cs.paint};const px=ART.fitPx?Math.min(ART.fitPx(gg,Math.PI*.12,r.width*.66,r.height*.6,st),300):Math.min(r.width*.5,220);ART.drawShip(g,r.width/2,r.height*.47,Math.PI*.12,gg,px,st)}catch(e){}}
 
 /* ===================== flight ===================== */
 function startFlight(){

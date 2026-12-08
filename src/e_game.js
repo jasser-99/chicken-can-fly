@@ -164,7 +164,7 @@ function maxK(){if(MAXK)return MAXK;const g={stages:4};for(const c of CATS)g[c]=
 // [icon, label, value(k), format, lowerIsBetter]
 const SD={
   launcher:[['speed','Launch speed',k=>k.v0*3.6,v=>fS(v)]],
-  body:[['hull','Hull',k=>k.hp,v=>fmt(v)],['wind','Drag',k=>k.cd*1e4,v=>v.toFixed(1),1]],
+  body:[['stack','Stage mounts',k=>k.mounts,v=>fmt(v)],['hull','Hull',k=>k.hp,v=>fmt(v)],['wind','Drag',k=>k.cd*1e4,v=>v.toFixed(1),1]],
   engine:[['flame','Thrust',k=>k.th,v=>fmt(v)],['fuel','Burn / stage',k=>k.fuel,v=>v.toFixed(1)+' s']],
   fins:[['loop','Turn',k=>k.rot,v=>v.toFixed(1)],['wind','Lift',k=>k.kl*1e4,v=>fmt(v)]],
   boost:[['boost','Kicks',k=>k.nb,v=>fmt(v)],['speed','Kick power',k=>k.bp*3.6,v=>'+'+fS(v)]],
@@ -202,12 +202,13 @@ function partCard(c,acts){
   wireCard(el,c,k0);return el;
 }
 function stageCard(acts){
-  const n=save.stages,eng=act('engine')>=0,k0=Object.assign({},statsOf(gearOf(),save.rs),{nst:n});
+  const n=save.stages,eng=act('engine')>=0,k0=statsOf(gearOf(),save.rs),room=k0.mounts,fr=ITEMS.body[Math.max(0,act('body'))];
   const el=cardShell('stages','stages','Stages',ITEMS.stages[n-1],pips(n,4),false);
-  el.querySelector('.stats').innerHTML=statBars('stages',k0)+`<div class="desc">${eng?'Each stage holds a full tank. Empty stages drop off, making you lighter.':'Buy an engine first.'}</div>`;
+  el.querySelector('.stats').innerHTML=statBars('stages',k0)+`<div class="desc">${!eng?'Buy an engine first.':n>room?`Your ${fr} has room for ${room}: ${n-room} stage${n-room>1?'s wait':' waits'} in the barn. A bigger frame fits more.`:`Your ${fr} has room for ${room} stage${room>1?'s':''}. Each holds a full tank; empty ones drop off.`}</div>`;
   iconTo(el,'stages',n-1);const A=el.querySelector('.acts');
   if(n<4){if(!eng)A.insertAdjacentHTML('beforeend',`<div class="buy lock">${ic('lock')} Needs an engine</div>`);
-    else{const mut=g=>{g.stages++};const b=buyBtn({t:'Add stage',s:`Stage ${n+1}`,cost:itemCost('stages',n),fn:()=>{save.stages++},gain:gainOf(mut),k2:Object.assign(sim(mut),{nst:n+1}),key:'stages'});A.appendChild(b);acts.push(b)}}
+    else if(n>=room)A.insertAdjacentHTML('beforeend',`<div class="buy lock">${ic('lock')} Needs a bigger frame</div>`);
+    else{const mut=g=>{g.stages++};const b=buyBtn({t:'Add stage',s:`Stage ${n+1}`,cost:itemCost('stages',n),fn:()=>{save.stages++},gain:gainOf(mut),k2:sim(mut),key:'stages'});A.appendChild(b);acts.push(b)}}
   else{el.insertAdjacentHTML('afterbegin','<div class="ribbonMax">MAX</div>');A.insertAdjacentHTML('beforeend',`<div class="buy max">${ic('star')} FULLY MAXED</div>`)}
   wireCard(el,'stages',k0);return el;
 }
@@ -222,7 +223,7 @@ function buyBtn(o){const b=document.createElement('button');const bal=o.rp?save.
   b.onclick=()=>{unlockAudio();const have=o.rp?save.rp:save.cash;if(have<o.cost){SND.no();replay(b,'shake');toast(`Need ${o.rp?'':'$'}${fmt(o.cost-have)}${o.rp?' RP':''} more`,o.rp?'rp':'coin');return}
     if(o.rp)save.rp-=o.cost;else save.cash-=o.cost;o.fn();SND.buy();lastBuy=o.key;checkAch(null);persist();renderHangar()};return b}
 function affordCount(){let n=0;for(const c of CATS){const i=act(c),tp=topOf(c),l=i>=0?save.own[c][i]:0;if(!spOn(c)&&i>=0&&l<3&&save.cash>=upCost(c,i,l))n++;if(tp+1<ITEMS[c].length&&save.cash>=itemCost(c,tp+1))n++}
-  if(save.stages<4&&act('engine')>=0&&save.cash>=itemCost('stages',save.stages))n++;return n}
+  if(save.stages<4&&act('engine')>=0&&save.stages<mountsOf(gearOf())&&save.cash>=itemCost('stages',save.stages))n++;return n}
 function renderTabs(){const T=$('tabs'),na=Object.keys(save.ach).length;if(achSeen===null)achSeen=na;if(tab==='ach')achSeen=na;
   const nAff=affordCount(),nRes=Object.keys(RESEARCH).filter(k=>(save.rs[k]||0)<RESEARCH[k].max&&save.rp>=rpCost(k,save.rs[k]||0)).length;
   const D=[['parts','Parts','wrench',nAff?`<span class="bdg">${nAff}</span>`:''],['lab','Research','rp',nRes?`<span class="bdg rp">${nRes}</span>`:''],['style','Style','star',''],['ach','Awards','trophy',na>achSeen?`<span class="bdg">${na-achSeen}</span>`:`<span class="bdg mute">${na}/${ACH.length}</span>`],['log','Log','ladder','']];
@@ -285,10 +286,10 @@ function renderHangar(){if(window.__rich&&save.cash<1e8){save.cash=1e9;save.rp=M
   renderModes();drawPreview();
   if(lastBuy){const c=P.querySelector(`[data-key="${lastBuy}"]`);if(c)replay(c,'bought');replay($('stage'),'flash');lastBuy=null}
 }
-const TIPS=['Empty stages drop off and make you lighter. More stages beat a bigger engine late on.','Fly through coin arcs: a little steering pays.','Save a boost for the top of your climb: boost when you are barely moving up for a PERFECT kick.','A red ! means something is coming. Nudge left or right.','Research is permanent. Aerodynamics and Thrust pay off the most.','The green +m on each button shows how much higher it should take you.','Air gets thin up high: drag drops, so speed keeps climbing.','Upgrading the part you own can beat buying the next one.'];
+const TIPS=['Empty stages drop off and make you lighter. More stages beat a bigger engine late on.','Bigger frames have room for more rocket stages: check Stage mounts on the Body card.','Fly through coin arcs: a little steering pays.','Save a boost for the top of your climb: boost when you are barely moving up for a PERFECT kick.','A red ! means something is coming. Nudge left or right.','Research is permanent. Aerodynamics and Thrust pay off the most.','The green +m on each button shows how much higher it should take you.','Air gets thin up high: drag drops, so speed keeps climbing.','Upgrading the part you own can beat buying the next one.'];
 function tipHtml(){return `<div class="tip"><b>TIP</b><span>${TIPS[(save.day+Math.floor(Date.now()/20000))%TIPS.length]}</span></div>`}
 function drawPreview(){const c=$('pv'),r=c.getBoundingClientRect();if(!r.width)return;c.width=r.width*DPR;c.height=r.height*DPR;const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,r.width,r.height);
-  try{const gg=gearOf(),cs=cosOf(),st={stagesLeft:gg.engine?save.stages:0,flame:0,hpFrac:1,speed:0,payload:mode==='payload'?plTier:0,hat:cs.hat,paint:cs.paint};const px=ART.fitPx?Math.min(ART.fitPx(gg,Math.PI*.12,r.width*.66,r.height*.6,st),300):Math.min(r.width*.5,220);ART.drawShip(g,r.width/2,r.height*.47,Math.PI*.12,gg,px,st)}catch(e){}}
+  try{const gg=gearOf(),cs=cosOf(),st={stagesLeft:gg.engine?Math.min(save.stages,mountsOf(gg)):0,flame:0,hpFrac:1,speed:0,payload:mode==='payload'?plTier:0,hat:cs.hat,paint:cs.paint};const px=ART.fitPx?Math.min(ART.fitPx(gg,Math.PI*.12,r.width*.66,r.height*.6,st),300):Math.min(r.width*.5,220);ART.drawShip(g,r.width/2,r.height*.47,Math.PI*.12,gg,px,st)}catch(e){}}
 
 /* ===================== flight ===================== */
 function startFlight(){

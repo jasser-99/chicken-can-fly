@@ -43,6 +43,9 @@ const itemCost=(cat,i)=>cat==='stages'?STAGE_PRICE[i]||0:i===0&&freeT0(cat)?0:i<
 const upCost=(cat,i,l)=>stepPrice(cat,stepOf(cat,i,l+1));
 const RESEARCH={aero:{n:'Aerodynamics',d:'-2.5% drag per level',max:10},fuel:{n:'Fuel Tanks',d:'+2.5% fuel per level',max:10},thrust:{n:'Thrust',d:'+2% thrust per level',max:10},hull:{n:'Hull Plating',d:'+1 hull per level',max:8},launch:{n:'Launch Power',d:'+3% launch speed per level',max:10},magnet:{n:'Coin Magnet',d:'Bigger coin pickup radius',max:6},cash:{n:'Sponsorships',d:'+6% cash per level',max:10},boost:{n:'Boost Power',d:'+10% boost kick per level',max:6}};
 const rpCost=(k,l)=>1+l;
+/* frames decide mounts: how many rocket stages each body (frame) tier has room for. Stages you own beyond that stay in the barn. */
+const MOUNTS=[1,2,2,3,3,4,4,4];
+const mountsOf=g=>MOUNTS[Math.max(0,Math.min(MOUNTS.length-1,(g.body||[0])[0]))];
 /* gear = {launcher:[i,l], body:[i,l], engine:[i,l]|null, fins:[i,l], boost:[i,l]|null, stages:n} ; rs = research levels */
 function statsOf(gear,rs={}){
   const r=k=>rs[k]||0,B=gear.body,E=gear.engine;
@@ -56,7 +59,7 @@ function statsOf(gear,rs={}){
     m:1+.05*B[0],hp:2+B[0]*3+B[1]+r('hull'),
     th:E?18*Math.pow(1.17,E[0])*(1+.05*E[1])*(1+.02*r('thrust')):0,
     fuel:E?(2.5+.4*E[0]+.12*E[1])*(1+.025*r('fuel')):0,
-    nst:E?gear.stages:0,
+    nst:E?Math.min(gear.stages,mountsOf(gear)):0,mounts:mountsOf(gear),
     kl:.0006+.0007*F[0]+.00015*F[1],rot:1.7+.32*F[0]+.08*F[1],aoa:1.6-.2*F[0]-.05*F[1],
     nb:X?1+Math.floor((X[0]+(X[1]>=3?1:0))/2):0,bp:X?(24+10*X[0]+3*X[1])*(1+.1*r('boost')):0,
     mag:1+.35*r('magnet'),cash:1+.06*r('cash'),payload:0,cannon:cannon?1:0,chute:chute?1:0
@@ -297,4 +300,4 @@ function payout(S){const kmh=S.maxV*3.6,c=S.K.cash,PAY=S.act===1?PAY1:PAYB;
   const cu=S.cur||1;const r=[['Max height',Math.round(S.maxAlt),'m',Math.round(S.maxAlt*PAY.alt*c*cu)],['Distance',Math.round(S.dist),'m',Math.round(S.dist*PAY.dist*c*cu)],['Top speed',Math.round(kmh),'km/h',Math.round(kmh*PAY.spd*c*cu)],['Air time',Math.round(S.air),'s',S.act===1?Math.round((S.maxAlt*PAY.alt+S.dist*PAY.dist)*c*airBonus(S.air)):Math.round(S.air*PAY.time*c*cu)],['Coins',S.coins,'',S.coins]];for(const b of S.bonus)r.push([b[0],'','',b[1]]);return r}
 const MILES={alt:[25,50,100,200,400,700,1000,1500,2500,4000,6000,8000,10000,13000,16000,20000,24000,27000,30000,35000,40000],dist:[100,250,500,1000,2500,5000,10000,20000,40000,70000,100000],spd:[100,150,200,300,500,800,1200,1800,2500,3500,5000],time:[10,20,30,60,120,240,400]};
 const MILE_PAY={alt:.3,dist:.15,spd:.3,time:6};
-if(typeof module!=='undefined')module.exports={DROP_WIN,canDrop,inDropWin,dropStage,wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};
+if(typeof module!=='undefined')module.exports={MOUNTS,mountsOf,DROP_WIN,canDrop,inDropWin,dropStage,wallNeed,wallAfterHit,A2CUR,predictStats,A1,a1Need,a1Done,a1Open,a1Check,a1Pay,LADDER,stepPrice,makeValley,pilot,predictFlight,AIM,PAYB,PAY1,SPECIAL,chargeMul,deployChute,HB,hbOf,newObs,obsVel,makeDaily,G,ITEMS,itemCost,upCost,statsOf,RESEARCH,rpCost,LAYERS,SPACE,newRun,launch,flyStep,useBoost,makeWorld,stepWorld,payout,MILES,MILE_PAY,wrap,fuelLeft,rhoAt};

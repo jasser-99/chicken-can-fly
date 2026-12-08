@@ -49,7 +49,7 @@ function offers(s) {
     if (i >= 0 && l < 3) o.push({ name: `${P.ITEMS[c][i]} Mk ${l + 1}`, cost: P.upCost(c, i, l), fn: () => s.own[c][i]++, mut: g => g[c][1]++ });
     if (i + 1 < P.ITEMS[c].length) o.push({ name: P.ITEMS[c][i + 1], cost: P.itemCost(c, i + 1), fn: () => s.own[c].push(0), mut: g => { g[c] = [i + 1, 0] } });
   }
-  if (s.stages < 4 && act(s, 'engine') >= 0) o.push({ name: `Stage ${s.stages + 1}`, cost: P.itemCost('stages', s.stages), fn: () => s.stages++, mut: g => g.stages++ });
+  if (s.stages < 4 && act(s, 'engine') >= 0 && s.stages < P.mountsOf(gearOf(s))) o.push({ name: `Stage ${s.stages + 1}`, cost: P.itemCost('stages', s.stages), fn: () => s.stages++, mut: g => g.stages++ });
   return o;
 }
 const predCache = new Map();
