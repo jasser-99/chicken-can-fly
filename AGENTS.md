@@ -55,7 +55,7 @@ Everything shares one scope: don't redeclare top-level names that already exist 
 
 ## Balance
 The story has **two acts** (Jasser's call, 2026-12-01): **Act 1, distance**: 5 landmark stages, each with 4 one-time goals (distance, height, speed, air time) using Learn to Fly 1's payout, rewards, stage unlocks and price ladders (`A1` in `phys.js`), then smash the hay-bale wall to finish; flights last until you land. **Act 2, height**: climb through 10 sky chapters (Thunderhead 3 km … SPACE 30 km).
-Targets come from the Learn to Fly series' pacing (not its content): Act 1 ≈ Learn to Fly 1 (good players 15–18 days; first-timers 20–40), the early shop rhythm of LtF1 (one small upgrade after flight 1, a new part every few flights), Act 2 ≈ Learn to Fly 3 (space around day 70). Bot targets: **Act 1 ≈ 17–20 flights, space ≈ 80–90 flights total (~1 h for the bot, longer for people)**.
+Targets come from the Learn to Fly series' pacing (not its content): Act 1 ≈ Learn to Fly 1 (good players 15–18 days; first-timers 20–40), the early shop rhythm of LtF1 (one small upgrade after flight 1, a new part every few flights), Act 2 ≈ Learn to Fly 3 (space around day 70). Bot targets: **Act 1 ≈ 17–28 flights, space ≈ 60 flights total (Jasser's call, 2026-12-08: shorter, about 45 min for the bot, longer for people)**. Act 2 length is set by `A2CUR`.
 Prices: `itemCost`/`upCost` run raw prices through `early()` in `phys.js` (`EARLY_A/EARLY_P` make cheap items relatively dearer; `LATE_L/LATE_P` make big-ticket parts dearer for Act 2). Act 1 pays mostly for distance (`PAY1`) plus the air-time bonus (`AIR_S`), Act 2 for height (`PAYB`). `node tools/sim.js` also prints the economy's *shape*: income vs flight 1, purchases per flight, part price in flights of income.
 `phys.js` exports for Node (`require('./src/phys.js')`). Report flights and minutes to each chapter before/after any number change, using the simulator:
 
@@ -69,7 +69,7 @@ The bot uses the real physics, costs, payouts, milestones, chapters and achievem
 `--strategy smart` (default) buys what the hangar's **BEST** badge suggests (most predicted metres per dollar); research always goes to the cheapest node.
 Minutes = `overhead` (aim + results + shopping) + air time ÷ fast-forward.
 
-Baseline (2026-12-01, Act 1 on Learn to Fly 1's rules **and physics**, `node tools/sim.js`, 15 seeds): **Act 1 in 28 flights; space in 90 flights / ~72 min** (spread 84–102). Longest Act 1 run without a goal: 12 flights. Act 1 flights use `motionA1()` (reference glide model, skip, slide); Act 2 uses our own model. Sources in `docs/ECONOMY_PROVENANCE.md`.
+Baseline (2026-12-08, `node tools/sim.js`, 15 seeds, bot skill 0.5 on DROP STAGE, frames decide stage mounts, `A2CUR` 11): **Act 1 in 27 flights; space in 58 flights / ~43 min** (spread 54–62; skill 0: 65, skill 1: 55). Before 2026-12-08: Act 1 28, space 90 / ~72 min. Longest Act 1 run without a goal: 12 flights. Act 1 flights use `motionA1()` (reference glide model, skip, slide); Act 2 uses our own model. Sources in `docs/ECONOMY_PROVENANCE.md`.
 
 ## Unity version (paused)
 **Paused 2026-12-05: Jasser chose to go back to the 2D HTML5 game as the main track.** The Unity work stays on the branch for reference and is not maintained. Do not change it, and you no longer need to keep the C# port in step with `src/phys.js`. It holds:

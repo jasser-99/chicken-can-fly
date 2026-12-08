@@ -41,7 +41,7 @@ With this model the Act 1 goal and payout numbers are used unchanged (`A1.KD = K
 - **3D test options** (not used by the game): `S.a1free` lifts the 85° steering limit so loops work, and then uses `sin(heading)` in place of `heading/90` in the energy trade (the same near level flight, sensible upside down); `inp.thr` makes the engine burn only while the player holds.
 - **Hay-bale wall**: arrive at `A1.WALL_V` (90 km/h) or faster to smash it; each failed hit knocks bales loose and lowers the speed needed (`wallNeed`, `wallAfterHit`). Our design.
 - **Act 1 has no cash from milestones** (RP only), **coins are worth $1**, **achievements pay 10% of their cash**: the reference pays none of these.
-- **Act 2** (height) keeps our own economy at a ×`A2CUR` (8.5) money scale so it continues from the Act 1 price ladders.
+- **Act 2** (height) keeps our own economy at a ×`A2CUR` money scale (8.5 until 2026-12-08, now 11 for a shorter game) so it continues from the Act 1 price ladders.
 
 ## Pacing check (`node tools/sim.js`, 15 runs, 2026-12-01, with the Act 1 physics)
-Act 1 in 28 flights (reference: good players 15–18 days, first-timers 20–40); space in 90 flights (84–102). The bot rarely uses skipping, so people who skip well should be faster. Longest run without a goal: 12 flights.
+Act 1 in 27 flights (reference: good players 15–18 days, first-timers 20–40); space in 58 flights (54–62) since 2026-12-08 (was 90). The bot rarely uses skipping, so people who skip well should be faster. Longest run without a goal: 12 flights.

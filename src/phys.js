@@ -276,7 +276,7 @@ const PAYB={alt:.2,dist:.06,spd:.5,time:1},PAY1={alt:.4,dist:1,spd:.3,time:1};
 const A1={KD:1,KA:1,KV:1/(3.6*A1U),SM:[1,1,1,1,1],
   STAGES:[{d:40,a:10,v:45,t:5},{d:200,a:25,v:70,t:8},{d:650,a:45,v:100,t:15},{d:1500,a:100,v:150,t:25},{d:4000,a:225,v:225,t:35}],
   REWARD:[25,100,500,2000,5000],OPEN:[0,2,6,10,16],FINISH:6000,FIN_M:1,FINISH_PAY:10000,WALL_V:90};
-const A1G=['d','a','v','t'],A2CUR=8.5;
+const A1G=['d','a','v','t'],A2CUR=11;
 /* goal k of stage s as a threshold in OUR units: metres, metres, km/h, seconds */
 /* SM: per-stage difficulty factor (our gear starts relatively stronger, so early goals are raised to spread them out) */
 const A1DMIN=[45,0,0,0,0];   /* the first two landmarks need room beside the launch pad */

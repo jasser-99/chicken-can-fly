@@ -180,10 +180,10 @@ console.log(`New parts in Act 1 cost (in flights of the last flight's income): m
 console.log(`Act 1 goals met per flight (median, flights 1-20): ${[...Array(20).keys()].map(k => med(runs.map(r => r.gl[k] || 0))).join(' ')}   (reference 15-day guide: 1 or 2 a day, all 20 by day 16)`);
 console.log(`Longest Act 1 run of flights with no goal or landmark (worst run): ${Math.max(...runs.map(r => r.worst))}   (target: 2 or fewer)`);
 console.log(`Early game (median): items bought before flights 1-17: ${[...Array(17).keys()].map(k => med(runs.map(r => r.early[k] || 0))).join(' ')}; Hay Catapult bought before flight ${med(runs.map(r => r.cat))}`);
-console.log(`Act 1 done: ${a1.reached ? `${a1.flights} flights, ${a1.minutes.toFixed(0)} min` : 'not reached'}   target ~17 flights (Learn to Fly 1 'good player' pace)`);
+console.log(`Act 1 done: ${a1.reached ? `${a1.flights} flights, ${a1.minutes.toFixed(0)} min` : 'not reached'}   target ~17-28 flights (Learn to Fly 1 pace)`);
 const sp = rows[rows.length - 1];
 const ma = med(runs.map(r => r.air)), mm = med(runs.map(r => r.minutes));
 console.log(`\nWhole story: ${mm.toFixed(0)} min = ${ma.toFixed(0)} min in the air (at ${opt.ff}x) + ${(mm - ma).toFixed(0)} min on the pad, results and hangar`);
 const sf = runs.filter(r => r.done).map(r => r.flights).sort((x, y) => x - y);
 if (sf.length) console.log(`Spread over ${runs.length} seeds: ${sf[0]}-${sf[sf.length - 1]} flights to space (middle half ${sf[sf.length >> 2]}-${sf[(sf.length * 3) >> 2]})`);
-console.log(`Space: ${sp.reached ? `${sp.flights} flights, ${sp.minutes.toFixed(0)} min` : 'not reached'}   Act 2 target ~70 flights after Act 1 (~87 total)`);
+console.log(`Space: ${sp.reached ? `${sp.flights} flights, ${sp.minutes.toFixed(0)} min` : 'not reached'}   target ~60 flights total (Jasser, 2026-12-08)`);

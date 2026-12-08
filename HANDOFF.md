@@ -52,7 +52,7 @@ Update 2026-12-01 (afternoon ET): none of the 8 task branches from the original 
 - Hero is an **original pig** (was a chicken until 2026-12-02; never the LtF penguin or anything penguin-like); no LtF names/assets anywhere.
 - **Two acts (changed by Jasser 2026-12-01)**: Act 1 = Learn to Fly 1's economy rules (goal stages, payout, unlocks, price ladders; permission in `docs/PERMISSIONS.md`, sources in `docs/ECONOMY_PROVENANCE.md`) with our landmarks and an original hay-bale-wall finale; Act 2 = climb to space (LtF3-style). Chosen after a 4-adviser council (designer, Playables product, IP, player) voted unanimously for this.
 - **Open item for Jasser**: ask an officer at Light Bringer to confirm the permission email (it came from a developer), and keep the original email with headers.
-- Story length: Act 1 ≈ LtF1 pace (~20 flights), Act 2 ≈ LtF3 pace; space ≈ 80–90 flights for the sim bot (~1 h; people take longer). Early shop rhythm matches LtF1 (one small upgrade after flight 1). Research notes: Jayisgames reviews of Learn to Fly 1 and 2 (day-by-day buy list, player day counts).
+- Story length: Act 1 ≈ LtF1 pace (~20 flights), Act 2 ≈ LtF3 pace; space ≈ 60 flights for the sim bot since 2026-12-08 (~45 min; people take longer). Early shop rhythm matches LtF1 (one small upgrade after flight 1). Research notes: Jayisgames reviews of Learn to Fly 1 and 2 (day-by-day buy list, player day counts).
 - Next tier always beats the previous tier maxed (an earlier bug made new parts downgrades).
 - Repo is public (required for free GitHub Pages and the "public link" on the YouTube form). Only the built game + source are here; no secrets.
 
